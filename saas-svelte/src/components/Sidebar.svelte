@@ -101,10 +101,10 @@
 
 <aside 
   class="app-sidebar {$isMobileSidebarOpen ? 'mobile-open' : ''}" 
-  style="background: #0f172a; border-right: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column; width: {sidebarWidth}px; min-width: {sidebarWidth}px; max-width: {sidebarWidth}px; height: 100vh; position: relative; box-sizing: border-box; overflow-x: hidden; flex-shrink: 0; user-select: {isResizing ? 'none' : 'auto'}; transition: {isResizing ? 'none' : 'width 0.1s ease'};"
+  style="background: var(--bg-sidebar); border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column; width: {sidebarWidth}px; min-width: {sidebarWidth}px; max-width: {sidebarWidth}px; height: 100vh; position: relative; box-sizing: border-box; overflow-x: hidden; flex-shrink: 0; user-select: {isResizing ? 'none' : 'auto'}; transition: {isResizing ? 'none' : 'width 0.1s ease, background-color 0.2s ease'};"
 >
   <!-- SIDEBAR HEADER : LOGO & SWITCHER D'ORGANISATION (HAUT DE SIDEBAR) -->
-  <div style="padding: 16px 14px 14px 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 12px; position: relative; flex-shrink: 0;" id="org-switcher-container">
+  <div style="padding: 16px 14px 14px 14px; border-bottom: 1px solid var(--sidebar-divider); display: flex; flex-direction: column; gap: 12px; position: relative; flex-shrink: 0;" id="org-switcher-container">
     
     <!-- Bouton de fermeture mobile discret flottant en haut à droite -->
     <button 
@@ -119,40 +119,35 @@
 
     <!-- Logo brand Tito -->
     <div style="display: flex; align-items: center; justify-content: center; padding: 4px 0;">
-      <span style="font-family: inherit; font-size: 1.85rem; font-weight: 900; letter-spacing: -0.03em; color: #ffffff; user-select: none;">
-        Ti<span style="color: #38bdf8;">t</span>o
+      <span style="font-family: inherit; font-size: 1.85rem; font-weight: 900; letter-spacing: -0.03em; color: var(--sidebar-logo-color); user-select: none;">
+        Ti<span style="color: var(--sidebar-logo-accent);">t</span>o
       </span>
     </div>
 
-    <!-- SWITCHER D'ORGANISATION FLUIDE & DISCRET -->
+    <!-- SWITCHER D'ORGANISATION CLAIR & RECONNAISSABLE -->
     <button 
       type="button"
+      class="org-switcher-btn {showOrgDropdown ? 'open' : ''}"
       onclick={(e) => {
         e.stopPropagation();
         showOrgDropdown = !showOrgDropdown;
       }}
-      style="width: 100%; background: #162032; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 7px 10px; display: flex; align-items: center; gap: 9px; cursor: pointer; text-align: left; transition: all 0.15s; outline: none;"
-      onmouseenter={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.borderColor = 'rgba(255, 255, 255, 0.2)'}
-      onmouseleave={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.borderColor = 'rgba(255, 255, 255, 0.08)'}
-      title="Changer d'organisation ou en créer une"
+      title="Changer de structure ou en créer une nouvelle"
+      aria-expanded={showOrgDropdown}
     >
-      <!-- Avatar de la structure -->
-      <div style="width: 26px; height: 26px; border-radius: 6px; background: rgba(59, 130, 246, 0.2); color: #60a5fa; font-weight: 800; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        {activeEntity ? activeEntity.name.charAt(0).toUpperCase() : 'M'}
-      </div>
-
-      <!-- Nom & Badge -->
-      <div style="flex: 1; min-width: 0;">
-        <div style="font-weight: 700; font-size: 0.82rem; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px;">
+        <div style="width: 100%; font-weight: 700; font-size: 0.86rem; color: var(--sidebar-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">
           {activeEntity ? activeEntity.name : 'Ma structure'}
         </div>
-        <div style="font-size: 0.65rem; color: #94a3b8; line-height: 1.2;">
+        <span class="org-type-pill">
           {currentModelConfig ? currentModelConfig.title : 'Gestion'}
-        </div>
+        </span>
       </div>
 
-      <!-- Chevron -->
-      <i class="fa-solid fa-chevron-down" style="font-size: 0.65rem; color: #94a3b8; transition: transform 0.2s; transform: {showOrgDropdown ? 'rotate(180deg)' : 'rotate(0)'};"></i>
+      <!-- Icône universelle de sélecteur (double flèche) dans une pastille -->
+      <span class="org-switcher-caret" aria-hidden="true">
+        <i class="fa-solid fa-sort"></i>
+      </span>
     </button>
 
     <!-- POPOVER DU SWITCHER DE STRUCTURES -->
@@ -160,9 +155,9 @@
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div 
         onclick={(e) => e.stopPropagation()}
-        style="position: absolute; top: calc(100% + 4px); left: 14px; right: 14px; background: #111827; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55); z-index: 1000; overflow: hidden; animation: fadeIn 0.15s ease-out;"
+        style="position: absolute; top: calc(100% + 4px); left: 14px; right: 14px; background: var(--sidebar-popover-bg); border: 1px solid var(--sidebar-popover-border); border-radius: 10px; box-shadow: var(--sidebar-popover-shadow); z-index: 1000; overflow: hidden; animation: fadeIn 0.15s ease-out;"
       >
-        <div style="padding: 8px 10px 4px 10px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #64748b; letter-spacing: 0.05em;">
+        <div style="padding: 8px 10px 4px 10px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: var(--sidebar-muted); letter-spacing: 0.05em;">
           Mes structures
         </div>
 
@@ -170,9 +165,7 @@
           {#each $entities as entity}
             {@const isSelected = entity.id === $activeEntityId}
             <div 
-              style="width: 100%; border-radius: 6px; background: {isSelected ? '#1e293b' : 'transparent'}; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 2px 4px; transition: background 0.12s;"
-              onmouseenter={(e) => { if (!isSelected) /** @type {HTMLElement} */ (e.currentTarget).style.background = '#1a2333'; }}
-              onmouseleave={(e) => { if (!isSelected) /** @type {HTMLElement} */ (e.currentTarget).style.background = 'transparent'; }}
+              class="org-popover-row {isSelected ? 'selected' : ''}"
             >
               <button 
                 type="button"
@@ -186,20 +179,20 @@
                 style="flex: 1; min-width: 0; padding: 6px 4px; border: none; background: transparent; display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; text-align: left;"
               >
                 <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                  <div style="width: 22px; height: 22px; border-radius: 4px; background: {isSelected ? '#2563eb' : 'rgba(255, 255, 255, 0.08)'}; color: #ffffff; font-size: 0.7rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <div style="width: 22px; height: 22px; border-radius: 4px; background: {isSelected ? '#2563eb' : 'var(--sidebar-avatar-bg)'}; color: {isSelected ? '#ffffff' : 'var(--sidebar-avatar-color)'}; font-size: 0.7rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                     {entity.name.charAt(0).toUpperCase()}
                   </div>
                   <div style="min-width: 0;">
-                    <div style="font-weight: 700; font-size: 0.78rem; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                    <div style="font-weight: 700; font-size: 0.78rem; color: var(--sidebar-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                       {entity.name}
                     </div>
-                    <div style="font-size: 0.65rem; color: #94a3b8; line-height: 1.1;">
+                    <div style="font-size: 0.65rem; color: var(--sidebar-muted); line-height: 1.1;">
                       {MANAGEMENT_MODELS[entity.model]?.badge || entity.model}
                     </div>
                   </div>
                 </div>
                 {#if isSelected}
-                  <i class="fa-solid fa-check" style="font-size: 0.72rem; color: #38bdf8;"></i>
+                  <i class="fa-solid fa-check" style="font-size: 0.72rem; color: var(--sidebar-logo-accent);"></i>
                 {/if}
               </button>
 
@@ -212,9 +205,9 @@
                   closeMobileSidebar();
                   openDeleteStructureModal(entity);
                 }}
-                style="background: transparent; border: none; color: #64748b; padding: 6px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s ease;"
+                style="background: transparent; border: none; color: var(--sidebar-muted); padding: 6px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.15s ease;"
                 onmouseenter={(e) => { /** @type {HTMLElement} */ (e.currentTarget).style.color = '#ef4444'; /** @type {HTMLElement} */ (e.currentTarget).style.background = 'rgba(239, 68, 68, 0.15)'; }}
-                onmouseleave={(e) => { /** @type {HTMLElement} */ (e.currentTarget).style.color = '#64748b'; /** @type {HTMLElement} */ (e.currentTarget).style.background = 'transparent'; }}
+                onmouseleave={(e) => { /** @type {HTMLElement} */ (e.currentTarget).style.color = 'var(--sidebar-muted)'; /** @type {HTMLElement} */ (e.currentTarget).style.background = 'transparent'; }}
               >
                 <i class="fa-regular fa-trash-can" style="font-size: 0.72rem;"></i>
               </button>
@@ -223,14 +216,14 @@
         </div>
 
         <!-- Action Créer une nouvelle structure -->
-        <div style="border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 6px;">
+        <div style="border-top: 1px solid var(--sidebar-divider); padding: 6px;">
           <button 
             type="button"
             onclick={() => {
               showOrgDropdown = false;
               $showCreateEntityModal = true;
             }}
-            style="width: 100%; padding: 8px 10px; border-radius: 6px; border: none; background: transparent; color: #60a5fa; font-weight: 700; font-size: 0.76rem; display: flex; align-items: center; gap: 8px; cursor: pointer; transition: background 0.12s;"
+            style="width: 100%; padding: 8px 10px; border-radius: 6px; border: none; background: transparent; color: var(--sidebar-avatar-color); font-weight: 700; font-size: 0.76rem; display: flex; align-items: center; gap: 8px; cursor: pointer; transition: background 0.12s;"
             onmouseenter={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.background = 'rgba(59, 130, 246, 0.12)'}
             onmouseleave={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.background = 'transparent'}
           >
@@ -364,36 +357,34 @@
   </nav>
 
   <!-- BLOC BAS DE SIDEBAR : AIDE & RESSOURCES (FOND DISTINCT) -->
-  <div style="flex-shrink: 0; padding: 14px 12px 16px 12px; border-top: 1px solid rgba(56, 189, 248, 0.16); background: linear-gradient(180deg, rgba(16, 31, 58, 0.78) 0%, #0b1529 100%); display: flex; flex-direction: column; gap: 7px; box-sizing: border-box;">
-    <span style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; padding: 0 4px 2px 4px;">
+  <div style="flex-shrink: 0; padding: 14px 12px 16px 12px; border-top: 1px solid var(--sidebar-dock-border); background: var(--sidebar-dock-bg); display: flex; flex-direction: column; gap: 7px; box-sizing: border-box;">
+    <span style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--sidebar-muted); padding: 0 4px 2px 4px;">
       Aide & Ressources
     </span>
 
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <span 
-       class="menu-item" 
-       style="color: #e2e8f0; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);"
+       class="menu-item sidebar-help-item" 
        data-tooltip="Tutoriels vidéo"
        title="Ouvrir le tiroir des tutoriels vidéo express"
        onclick={() => {
          closeMobileSidebar();
          openVideoDrawer($activeView === 'categorize' || $activeView === 'books' || $activeView === 'activity' ? $activeView : 'dashboard');
        }}>
-      <i class="fa-solid fa-circle-play" style="color: #38bdf8;"></i>
+      <i class="fa-solid fa-circle-play"></i>
       <span class="menu-label-text" style="font-weight: 700;">Tutoriels vidéo</span>
     </span>
 
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <span 
-       class="menu-item" 
-       style="color: #38bdf8; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.22);"
+       class="menu-item sidebar-chat-item" 
        data-tooltip="Posez vos questions"
        title="Posez vos questions à l'équipe Tito"
        onclick={() => {
          closeMobileSidebar();
          openTitoChat(null);
        }}>
-      <i class="fa-regular fa-comment-dots" style="color: #38bdf8;"></i>
+      <i class="fa-regular fa-comment-dots"></i>
       <span class="menu-label-text" style="font-weight: 700;">Posez vos questions</span>
     </span>
   </div>
@@ -409,6 +400,100 @@
 </aside>
 
 <style>
+  .org-switcher-btn {
+    width: 100%;
+    background: var(--sidebar-switcher-bg);
+    border: 1.5px solid rgba(129, 140, 248, 0.45);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    outline: none;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
+  }
+
+  .org-switcher-btn:hover,
+  .org-switcher-btn.open {
+    border-color: #818cf8;
+    box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.18), 0 4px 12px rgba(15, 23, 42, 0.14);
+  }
+
+  .org-switcher-caret {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--sidebar-avatar-bg);
+    color: var(--sidebar-logo-accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    flex-shrink: 0;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .org-switcher-btn.open .org-switcher-caret {
+    background: var(--sidebar-logo-accent);
+    color: #ffffff;
+  }
+
+  .org-type-pill {
+    display: inline-block;
+    max-width: 100%;
+    font-size: 0.63rem;
+    font-weight: 700;
+    line-height: 1.2;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    background: var(--sidebar-avatar-bg);
+    color: var(--sidebar-logo-accent);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .org-popover-row {
+    width: 100%;
+    border-radius: 6px;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 2px 4px;
+    transition: background 0.12s;
+  }
+
+  .org-popover-row:hover {
+    background: var(--sidebar-popover-item-hover);
+  }
+
+  .org-popover-row.selected {
+    background: var(--sidebar-popover-item-active);
+  }
+
+  .sidebar-help-item {
+    color: var(--sidebar-help-btn-text) !important;
+    background: var(--sidebar-help-btn-bg) !important;
+    border-color: var(--sidebar-help-btn-border) !important;
+  }
+
+  .sidebar-chat-item {
+    color: var(--sidebar-chat-btn-text) !important;
+    background: var(--sidebar-chat-btn-bg) !important;
+    border-color: var(--sidebar-chat-btn-border) !important;
+  }
+
+  .sidebar-chat-item i {
+    color: var(--sidebar-chat-btn-text) !important;
+  }
+
   .menu-video-btn {
     margin-left: auto;
     width: 26px;
@@ -416,7 +501,7 @@
     border-radius: 6px;
     border: none;
     background: transparent;
-    color: #64748b;
+    color: var(--sidebar-muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -431,7 +516,7 @@
   }
 
   .menu-video-btn:hover {
-    color: #38bdf8;
+    color: var(--sidebar-logo-accent);
     background: rgba(56, 189, 248, 0.14);
   }
 
@@ -450,16 +535,16 @@
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    color: #ffffff;
+    background: var(--sidebar-switcher-bg);
+    border: 1px solid var(--sidebar-switcher-border);
+    color: var(--sidebar-text);
     font-size: 0.95rem;
     cursor: pointer;
     transition: background 0.15s ease;
   }
 
   .mobile-sidebar-close-btn:hover {
-    background: rgba(255, 255, 255, 0.16);
+    background: var(--sidebar-item-hover-bg);
   }
 
   .mobile-sidebar-spacer {
