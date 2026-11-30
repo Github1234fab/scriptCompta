@@ -43,19 +43,7 @@
     (/** @type {any} */ t) => (!t.entityId || t.entityId === $activeEntityId) && (t.compteAttribué === '699' || t.statut === 'non_attribue' || t.statut === 'suggere')
   ).length);
 
-  // Resizable Sidebar width state (320px de base pour afficher confortablement les libellés sans coupure)
-  let sidebarWidth = $state(320);
-  let isResizing = $state(false);
-
   onMount(() => {
-    const savedWidth = localStorage.getItem('sidebar_width');
-    if (savedWidth) {
-      const parsed = parseInt(savedWidth, 10);
-      if (parsed >= 260 && parsed <= 500) {
-        sidebarWidth = Math.max(parsed, 320);
-      }
-    }
-
     /** @param {any} e */
     function handleDocClick(e) {
       if (!e.target?.closest?.('#org-switcher-container')) {
@@ -66,32 +54,6 @@
     return () => window.removeEventListener('click', handleDocClick);
   });
 
-  /** @param {MouseEvent} e */
-  function startResizing(e) {
-    e.preventDefault();
-    isResizing = true;
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-
-    /** @param {MouseEvent} moveEvent */
-    function onMouseMove(moveEvent) {
-      const newWidth = Math.min(Math.max(moveEvent.clientX, 260), 480);
-      sidebarWidth = newWidth;
-    }
-
-    function onMouseUp() {
-      isResizing = false;
-      document.body.style.cursor = '';
-      document.body.style.userSelect = '';
-      localStorage.setItem('sidebar_width', String(sidebarWidth));
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-    }
-
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-  }
-
   /** @param {string} view */
   function handleNav(view) {
     switchView(view);
@@ -101,7 +63,7 @@
 
 <aside 
   class="app-sidebar {$isMobileSidebarOpen ? 'mobile-open' : ''}" 
-  style="background: var(--bg-sidebar); border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column; width: {sidebarWidth}px; min-width: {sidebarWidth}px; max-width: {sidebarWidth}px; height: 100vh; position: relative; box-sizing: border-box; overflow-x: hidden; flex-shrink: 0; user-select: {isResizing ? 'none' : 'auto'}; transition: {isResizing ? 'none' : 'width 0.1s ease, background-color 0.2s ease'};"
+  style="background: var(--bg-sidebar); border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column; width: 250px; min-width: 250px; max-width: 250px; height: 100vh; position: relative; box-sizing: border-box; overflow-x: hidden; flex-shrink: 0; transition: background-color 0.2s ease;"
 >
   <!-- SIDEBAR HEADER : LOGO & SWITCHER D'ORGANISATION (HAUT DE SIDEBAR) -->
   <div style="padding: 16px 14px 14px 14px; border-bottom: 1px solid var(--sidebar-divider); display: flex; flex-direction: column; gap: 12px; position: relative; flex-shrink: 0;" id="org-switcher-container">
@@ -251,19 +213,6 @@
            onclick={() => handleNav('dashboard')}>
           <i class="fa-solid fa-house"></i>
           <span class="menu-label-text">Accueil</span>
-          <button
-            type="button"
-            class="menu-video-btn"
-            title="Voir le tutoriel vidéo : Accueil"
-            aria-label="Voir le tutoriel vidéo : Accueil"
-            onclick={(e) => {
-              e.stopPropagation();
-              closeMobileSidebar();
-              openVideoDrawer('dashboard');
-            }}
-          >
-            <i class="fa-regular fa-circle-play"></i>
-          </button>
         </span>
       </li>
 
@@ -281,19 +230,6 @@
           {#if pendingTxBadgeCount > 0}
             <span class="badge" id="pending-tx-badge" style="margin-left: auto; background: #f59e0b; color: #ffffff; font-size: 0.62rem; padding: 2px 7px; border-radius: 10px; font-weight: 800; min-width: 18px; text-align: center; flex-shrink: 0;">{pendingTxBadgeCount}</span>
           {/if}
-          <button
-            type="button"
-            class="menu-video-btn {pendingTxBadgeCount > 0 ? 'has-sibling-badge' : ''}"
-            title="Voir le tutoriel vidéo : Attribution & import CSV"
-            aria-label="Voir le tutoriel vidéo : Attribution & import CSV"
-            onclick={(e) => {
-              e.stopPropagation();
-              closeMobileSidebar();
-              openVideoDrawer('categorize');
-            }}
-          >
-            <i class="fa-regular fa-circle-play"></i>
-          </button>
         </span>
       </li>
 
@@ -309,19 +245,6 @@
              onclick={() => handleNav('activity')}>
             <i class="fa-solid {activityIcon}"></i>
             <span class="menu-label-text">{activityLabel}</span>
-            <button
-              type="button"
-              class="menu-video-btn"
-              title="Voir le tutoriel vidéo : Adhérents, cotisations & dons"
-              aria-label="Voir le tutoriel vidéo : Adhérents, cotisations & dons"
-              onclick={(e) => {
-                e.stopPropagation();
-                closeMobileSidebar();
-                openVideoDrawer('activity');
-              }}
-            >
-              <i class="fa-regular fa-circle-play"></i>
-            </button>
           </span>
         </li>
       {/if}
@@ -337,19 +260,6 @@
            onclick={() => handleNav('books')}>
           <i class="fa-solid fa-scale-balanced"></i>
           <span class="menu-label-text">{booksLabel || 'Obligation'}</span>
-          <button
-            type="button"
-            class="menu-video-btn"
-            title="Voir le tutoriel vidéo : Obligations & exports"
-            aria-label="Voir le tutoriel vidéo : Obligations & exports"
-            onclick={(e) => {
-              e.stopPropagation();
-              closeMobileSidebar();
-              openVideoDrawer('books');
-            }}
-          >
-            <i class="fa-regular fa-circle-play"></i>
-          </button>
         </span>
       </li>
 
@@ -388,15 +298,6 @@
       <span class="menu-label-text" style="font-weight: 700;">Posez vos questions</span>
     </span>
   </div>
-
-  <!-- DRAG HANDLE POUR REDIMENSIONNER À LA SOURIS -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div 
-    class="sidebar-resizer" 
-    onmousedown={startResizing} 
-    style="position: absolute; top: 0; right: -4px; width: 8px; height: 100%; cursor: col-resize; z-index: 100; transition: background 0.2s;"
-    title="Glisser pour redimensionner la barre latérale"
-  ></div>
 </aside>
 
 <style>
@@ -494,36 +395,6 @@
     color: var(--sidebar-chat-btn-text) !important;
   }
 
-  .menu-video-btn {
-    margin-left: auto;
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
-    border: none;
-    background: transparent;
-    color: var(--sidebar-muted);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.85rem;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: all 0.15s ease;
-  }
-
-  .menu-video-btn.has-sibling-badge {
-    margin-left: 4px;
-  }
-
-  .menu-video-btn:hover {
-    color: var(--sidebar-logo-accent);
-    background: rgba(56, 189, 248, 0.14);
-  }
-
-  .sidebar-resizer:hover, .sidebar-resizer:active {
-    background: rgba(59, 130, 246, 0.4);
-  }
-
   .mobile-sidebar-close-btn {
     display: none;
     position: absolute;
@@ -575,10 +446,6 @@
     .app-sidebar.mobile-open {
       transform: translateX(0) !important;
       box-shadow: 0 0 50px rgba(0, 0, 0, 0.8) !important;
-    }
-
-    .sidebar-resizer {
-      display: none !important;
     }
 
     .mobile-sidebar-close-btn {
