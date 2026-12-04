@@ -13,10 +13,10 @@
     <div 
       class="modal-container" 
       onclick={(e) => e.stopPropagation()}
-      style="background: #0f172a; color: #f8fafc; border: 1.5px solid rgba(255, 255, 255, 0.14); border-radius: 16px; width: 100%; max-width: 820px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);"
+      style="background: var(--bg-modal); color: var(--text-main); border: 1px solid var(--border-color); border-radius: 24px; width: 100%; max-width: 820px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);"
     >
       <!-- HEADER -->
-      <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: space-between; background: #080e1e; border-top-left-radius: 16px; border-top-right-radius: 16px;">
+      <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; background: var(--bg-container); border-top-left-radius: 24px; border-top-right-radius: 24px;">
         <div style="display: flex; align-items: center; gap: 12px;">
           <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(37, 99, 235, 0.15); border: 1px solid rgba(37, 99, 235, 0.4); display: flex; align-items: center; justify-content: center; color: #38bdf8; font-size: 1.1rem;">
             <i class="fa-solid fa-scale-balanced"></i>
@@ -147,7 +147,7 @@
       </div>
 
       <!-- FOOTER -->
-      <div style="padding: 16px 24px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: space-between; background: #080e1e; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+      <div style="padding: 16px 24px; border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; background: var(--bg-container); border-bottom-left-radius: 24px; border-bottom-right-radius: 24px;">
         <span style="font-size: 0.78rem; color: #64748b;">
           Droit applicable : Droit français
         </span>

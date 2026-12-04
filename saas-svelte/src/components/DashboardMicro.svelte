@@ -195,12 +195,12 @@
   <!-- BLOC UNIFIÉ TITO : EN-TÊTE + TÂCHES COMPACT + VUMÈTRES SEUILS (? À DROITE) + FORMULE DU CA AU REVENU NET -->
   <div class="tito-hero-unified">
     <div class="tito-hero-top">
-      <!-- GAUCHE : TITRE + BADGE TÂCHES COMPACT -->
+      <!-- GAUCHE : TITRE + CHIPS DESSOUS -->
       <div class="tito-hero-left">
-        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-          <h1 style="margin: 0; font-family: var(--font-title); font-size: 1.55rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
-            {activeEntity.name}
-          </h1>
+        <h1 style="margin: 0; font-family: var(--font-title); font-size: 1.55rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+          {activeEntity.name}
+        </h1>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
           <span style="font-size: 0.74rem; font-weight: 700; color: var(--color-accent); background: rgba(99, 102, 241, 0.12); padding: 4px 10px; border-radius: 999px;">
             Micro-Entreprise
           </span>
@@ -219,9 +219,6 @@
             {/if}
           </button>
         </div>
-        <p style="margin: 6px 0 0 0; font-size: 0.84rem; color: var(--text-muted);">
-          Suivi du CA encaissé, cotisations Urssaf et seuils légaux.
-        </p>
       </div>
 
       <!-- DROITE : 2 JAUGES ARRONDIES (COMPTES À REBOURS TVA & STATUT) -->
@@ -373,12 +370,12 @@
       <div class="tito-formula-chain tito-num">
         <div class="tito-formula-step">
           <TitoMood mood="happy" size={22} />
-          <span class="tito-formula-val" style="color: var(--color-success);">{caEncaissé.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>CA encaissé</small></span>
+          <span class="tito-formula-pill" style="color: var(--color-success);">{caEncaissé.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>CA encaissé</small></span>
         </div>
         <span class="tito-formula-op">−</span>
         <div class="tito-formula-step">
           <TitoMood mood="ugh" size={22} />
-          <span class="tito-formula-val" style="color: var(--color-warning);">{depensesReelles.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Frais pro</small></span>
+          <span class="tito-formula-pill" style="color: var(--color-warning);">{depensesReelles.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Frais pro</small></span>
         </div>
         <span class="tito-formula-op">=</span>
         <div class="tito-formula-step">
@@ -388,7 +385,7 @@
         <span class="tito-formula-op">−</span>
         <div class="tito-formula-step">
           <TitoMood mood="cry" size={22} />
-          <span class="tito-formula-val" style="color: var(--color-warning);">{urssafEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>URSSAF</small></span>
+          <span class="tito-formula-pill" style="color: var(--color-warning);">{urssafEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>URSSAF</small></span>
         </div>
         <span class="tito-formula-op">=</span>
         <div class="tito-formula-step">
@@ -1329,20 +1326,20 @@
   .tito-tx-table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    border-radius: 16px;
-    background: var(--bg-card);
-    box-shadow: var(--neu-inset);
-    padding: 4px 6px;
+    background: transparent;
+    box-shadow: none;
+    padding: 0 2px;
   }
 
   .tito-tx-table {
     width: 100%;
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0 8px;
     border: none;
   }
 
   .tito-tx-table thead th {
-    padding: 9px 12px;
+    padding: 4px 14px 2px 14px;
     font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.05em;
@@ -1350,26 +1347,32 @@
     color: var(--text-muted);
     text-align: left;
     border: none;
-    border-bottom: 1px solid var(--border-color);
   }
 
   .tito-tx-table tbody tr {
-    transition: background-color 0.14s ease;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    border-radius: 14px;
+    transition: box-shadow 0.16s ease, transform 0.14s ease;
   }
 
   .tito-tx-table tbody tr:hover {
-    background: rgba(99, 102, 241, 0.04);
+    box-shadow: var(--neu-raised);
   }
 
   .tito-tx-table tbody td {
-    padding: 9px 12px;
+    padding: 11px 14px;
     border: none;
-    border-bottom: 1px solid var(--border-color);
     vertical-align: middle;
+    background: var(--bg-card);
   }
 
-  .tito-tx-table tbody tr:last-child td {
-    border-bottom: none;
+  .tito-tx-table tbody td:first-child {
+    border-radius: 14px 0 0 14px;
+  }
+
+  .tito-tx-table tbody td:last-child {
+    border-radius: 0 14px 14px 0;
   }
 
   .tito-tx-date {

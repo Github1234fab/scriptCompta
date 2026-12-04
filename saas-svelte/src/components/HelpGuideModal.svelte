@@ -35,10 +35,10 @@
         class="help-modal-card" 
         onclick={(e) => e.stopPropagation()}
         transition:scale={{ duration: 200, start: 0.96 }}
-        style="width: 100%; max-width: 860px; max-height: 90vh; background: #0f172a; border-radius: 18px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12);"
+        style="width: 100%; max-width: 860px; max-height: 90vh; background: var(--bg-modal); color: var(--text-main); border-radius: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-color);"
       >
         <!-- En-tête épuré sans texte superflu -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: #0f172a;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--border-color); background: var(--bg-container);">
           <div style="display: flex; align-items: center; gap: 14px;">
             <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(59, 130, 246, 0.15); color: #60a5fa; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; border: 1px solid rgba(59, 130, 246, 0.3);">
               <i class="fa-solid fa-house"></i>
@@ -144,10 +144,10 @@
         class="help-modal-card" 
         onclick={(e) => e.stopPropagation()}
         transition:scale={{ duration: 200, start: 0.96 }}
-        style="width: 100%; max-width: 860px; max-height: 90vh; background: #0f172a; border-radius: 18px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12);"
+        style="width: 100%; max-width: 860px; max-height: 90vh; background: var(--bg-modal); color: var(--text-main); border-radius: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-color);"
       >
         <!-- En-tête épuré -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: #0f172a;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--border-color); background: var(--bg-container);">
           <div style="display: flex; align-items: center; gap: 14px;">
             <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(99, 102, 241, 0.15); color: #818cf8; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; border: 1px solid rgba(99, 102, 241, 0.3);">
               <i class="fa-solid fa-arrows-split-up-and-left"></i>
@@ -240,10 +240,10 @@
         class="help-modal-card" 
         onclick={(e) => e.stopPropagation()}
         transition:scale={{ duration: 200, start: 0.96 }}
-        style="width: 100%; max-width: 860px; max-height: 90vh; background: #0f172a; border-radius: 18px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12);"
+        style="width: 100%; max-width: 860px; max-height: 90vh; background: var(--bg-modal); color: var(--text-main); border-radius: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-color);"
       >
         <!-- En-tête épuré -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: #0f172a;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--border-color); background: var(--bg-container);">
           <div style="display: flex; align-items: center; gap: 14px;">
             <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(16, 185, 129, 0.15); color: #34d399; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; border: 1px solid rgba(16, 185, 129, 0.3);">
               <i class="fa-solid fa-piggy-bank"></i>
@@ -316,10 +316,10 @@
         class="help-modal-card" 
         onclick={(e) => e.stopPropagation()}
         transition:scale={{ duration: 200, start: 0.96 }}
-        style="width: 100%; max-width: 860px; max-height: 90vh; background: #0f172a; border-radius: 18px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12);"
+        style="width: 100%; max-width: 860px; max-height: 90vh; background: var(--bg-modal); color: var(--text-main); border-radius: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-color);"
       >
         <!-- En-tête épuré -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: #0f172a;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--border-color); background: var(--bg-container);">
           <div style="display: flex; align-items: center; gap: 14px;">
             <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(245, 158, 11, 0.15); color: #fbbf24; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; border: 1px solid rgba(245, 158, 11, 0.3);">
               <i class="fa-solid fa-scale-balanced"></i>
@@ -399,10 +399,10 @@
         class="help-modal-card" 
         onclick={(e) => e.stopPropagation()}
         transition:scale={{ duration: 200, start: 0.96 }}
-        style="width: 100%; max-width: 860px; max-height: 90vh; background: #0f172a; border-radius: 18px; box-shadow: 0 25px 60px rgba(0,0,0,0.55); display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.12);"
+        style="width: 100%; max-width: 860px; max-height: 90vh; background: var(--bg-modal); color: var(--text-main); border-radius: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border-color);"
       >
         <!-- En-tête -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); background: #0f172a;">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 22px 28px; border-bottom: 1px solid var(--border-color); background: var(--bg-container);">
           <div style="display: flex; align-items: center; gap: 14px;">
             <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(59, 130, 246, 0.15); color: #60a5fa; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; border: 1px solid rgba(59, 130, 246, 0.3);">
               <i class="fa-solid fa-compass"></i>

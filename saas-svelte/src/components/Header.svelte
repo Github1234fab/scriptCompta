@@ -123,39 +123,47 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <header class="content-header">
-  <!-- Gauche : Hamburger (mobile) + Fil d'Ariane épuré -->
-  <div class="header-left" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0;">
-    <button 
-      type="button" 
-      class="mobile-menu-toggle-btn"
-      onclick={toggleMobileSidebar}
-      aria-label="Ouvrir le menu de navigation"
-      title="Ouvrir le menu"
-    >
-      <i class="fa-solid fa-bars"></i>
-    </button>
+  <!-- Gauche : Hamburger (mobile) + Logo Tito sur Accueil / Fil d'Ariane épuré -->
+  <div class="header-left" style="display: flex; align-items: center; gap: 10px; flex-shrink: 0; min-width: 0;">
+    {#if $activeView !== 'home'}
+      <button 
+        type="button" 
+        class="mobile-menu-toggle-btn"
+        onclick={toggleMobileSidebar}
+        aria-label="Ouvrir le menu de navigation"
+        title="Ouvrir le menu"
+      >
+        <i class="fa-solid fa-bars"></i>
+      </button>
+    {/if}
 
-    <div class="header-breadcrumb" style="display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--text-muted); min-width: 0;">
-      <!-- Logo Tito visible sur smartphone à côté du burger -->
-      <span class="header-mobile-brand" style="display: none; font-size: 1.35rem; font-weight: 900; letter-spacing: -0.03em; color: var(--text-main); user-select: none;">
-        Ti<span style="color: #38bdf8;">t</span>o
-      </span>
-      <span class="header-page-title" style="color: var(--text-main); font-weight: 700; white-space: nowrap;">
-        {#if $activeView === 'home'}
-          Accueil
-        {:else if $activeView === 'dashboard'}
-          Tableau de bord
-        {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces'}
-          Mon relevé
-        {:else if $activeView === 'activity' || $activeView.startsWith('workspace_')}
-          {activityLabel}
-        {:else if $activeView === 'books' || $activeView === 'recettes'}
-          Obligation
-        {:else}
-          Côme
-        {/if}
-      </span>
-    </div>
+    {#if $activeView === 'home'}
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span style="font-family: var(--font-title); font-size: 1.55rem; font-weight: 900; letter-spacing: -0.04em; color: var(--text-main); user-select: none;">
+          Ti<span style="color: #6366f1;">t</span>o
+        </span>
+      </div>
+    {:else}
+      <div class="header-breadcrumb" style="display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--text-muted); min-width: 0;">
+        <!-- Logo Tito visible sur smartphone à côté du burger -->
+        <span class="header-mobile-brand" style="display: none; font-size: 1.35rem; font-weight: 900; letter-spacing: -0.03em; color: var(--text-main); user-select: none;">
+          Ti<span style="color: #38bdf8;">t</span>o
+        </span>
+        <span class="header-page-title" style="color: var(--text-main); font-weight: 700; white-space: nowrap;">
+          {#if $activeView === 'dashboard'}
+            Tableau de bord
+          {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces'}
+            Mon relevé
+          {:else if $activeView === 'activity' || $activeView.startsWith('workspace_')}
+            {activityLabel}
+          {:else if $activeView === 'books' || $activeView === 'recettes'}
+            Obligation
+          {:else}
+            Côme
+          {/if}
+        </span>
+      </div>
+    {/if}
   </div>
 
   <!-- Right Header Actions -->
@@ -254,34 +262,6 @@
             </div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
               {$currentUser?.email || ''}
-            </div>
-          </div>
-
-          <!-- Option A : Choix du thème Clair / Sombre -->
-          <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 8px; margin-bottom: 12px;">
-            <span style="font-size: 0.76rem; font-weight: 700; color: var(--text-main);">Thème</span>
-            <div 
-              class="theme-segmented-control"
-              style="display: inline-flex; align-items: center; background: rgba(125, 125, 125, 0.15); border: 1px solid var(--border-color); border-radius: 9999px; padding: 2px; gap: 2px;"
-            >
-              <button 
-                type="button"
-                onclick={() => setAppTheme('light')}
-                class="theme-toggle-btn theme-btn-light {$appTheme === 'light' ? 'active' : ''}"
-                title="Thème clair"
-                aria-label="Thème clair"
-              >
-                <i class="fa-solid fa-sun"></i>
-              </button>
-              <button 
-                type="button"
-                onclick={() => setAppTheme('dark')}
-                class="theme-toggle-btn theme-btn-dark {$appTheme === 'dark' ? 'active' : ''}"
-                title="Thème sombre"
-                aria-label="Thème sombre"
-              >
-                <i class="fa-solid fa-moon"></i>
-              </button>
             </div>
           </div>
 

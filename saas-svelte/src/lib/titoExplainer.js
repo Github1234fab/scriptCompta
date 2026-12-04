@@ -125,7 +125,7 @@ export const TITO_ACCOUNT_KNOWLEDGE = {
     }
   },
   '6132': {
-    shortTitle: 'Logiciels, SaaS & Abonnements Web',
+    shortTitle: 'Site web, Logiciels & Abonnements',
     oneClickConfirm: '✓ Oui, logiciel pro',
     doubtPrompt: 'Cet abonnement logiciel / cloud est-il utilisé pour votre activité ?',
     byModel: {

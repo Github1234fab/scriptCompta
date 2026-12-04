@@ -1433,39 +1433,49 @@
       .sort((a, b) => a.compte.localeCompare(b.compte, undefined, { numeric: true })),
   );
 
+  let isBulkValidating = $state(false);
+
   // BATCH VALIDATION: Validate ALL recognized transactions in 1 Click!
   function validerToutEnUnClic() {
-    if (recognizedList.length === 0) return;
+    if (isBulkValidating || recognizedList.length === 0) return;
+    isBulkValidating = true;
 
-    lastStateTransactions = JSON.parse(JSON.stringify($transactions));
-    let count = 0;
+    setTimeout(() => {
+      try {
+        lastStateTransactions = JSON.parse(JSON.stringify($transactions));
+        const recognizedIds = new Set(recognizedList.map(r => r.id));
+        let count = 0;
 
-    const updated = $transactions.map(tx => {
-      const isRecognized = recognizedList.some(r => r.id === tx.id);
-      if (!isRecognized && tx.statut === 'attribue') return tx;
+        const updated = $transactions.map(tx => {
+          const isRecognized = recognizedIds.has(tx.id);
+          if (!isRecognized && tx.statut === 'attribue') return tx;
 
-      if (isRecognized || selectedCategoryMap[tx.id]) {
-        count++;
-        const targetCategory = selectedCategoryMap[tx.id] || (tx.compteAttribué && tx.compteAttribué !== '699' ? tx.compteAttribué : null) || getSuggestionForTx(tx)?.compte || (tx.credit > 0 ? '756' : '606');
+          if (isRecognized || selectedCategoryMap[tx.id]) {
+            count++;
+            const targetCategory = selectedCategoryMap[tx.id] || (tx.compteAttribué && tx.compteAttribué !== '699' ? tx.compteAttribué : null) || getSuggestionForTx(tx)?.compte || (tx.credit > 0 ? '756' : '606');
 
-        const kw = Categorizer.normaliserTexte(tx.libelle).split(' ').slice(0, 3).join(' ');
-        if (kw) {
-          Categorizer.ajouterRegle(kw, targetCategory, tx.debit > 0 ? 'debit' : 'credit');
-        }
+            const kw = Categorizer.normaliserTexte(tx.libelle).split(' ').slice(0, 3).join(' ');
+            if (kw) {
+              Categorizer.ajouterRegle(kw, targetCategory, tx.debit > 0 ? 'debit' : 'credit');
+            }
 
-        return {
-          ...tx,
-          compteAttribué: targetCategory,
-          statut: 'attribue',
-          regleAppliquee: tx.regleAppliquee || `Auto (1-Clic)`
-        };
+            return {
+              ...tx,
+              compteAttribué: targetCategory,
+              statut: 'attribue',
+              regleAppliquee: tx.regleAppliquee || `Auto (1-Clic)`
+            };
+          }
+
+          return tx;
+        });
+
+        updateTransactions(updated);
+        showToast(`Succès : ${count} écritures validées automatiquement !`);
+      } finally {
+        isBulkValidating = false;
       }
-
-      return tx;
-    });
-
-    updateTransactions(updated);
-    showToast(`Succès : ${count} écritures attribuées automatiquement en 1 clic !`);
+    }, 40);
   }
 
   // Helper to find similar pending transactions sharing vendor / label words
@@ -1712,11 +1722,18 @@
               <button 
                 type="button"
                 onclick={validerToutEnUnClic}
+                disabled={isBulkValidating}
                 class="pending-validate-all-btn"
-                title="Valider toutes les suggestions d'un clic"
+                title="Valider d'un clic toutes les opérations reconnues par Tito"
+                style="opacity: {isBulkValidating ? 0.8 : 1}; cursor: {isBulkValidating ? 'wait' : 'pointer'};"
               >
-                <i class="fa-solid fa-check-double"></i>
-                <span>Tout valider ({recognizedList.length})</span>
+                {#if isBulkValidating}
+                  <i class="fa-solid fa-circle-notch fa-spin"></i>
+                  <span>Validation en cours ({recognizedList.length})...</span>
+                {:else}
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  <span>Faire confiance à Tito et tout valider ({recognizedList.length})</span>
+                {/if}
               </button>
             </div>
           {/if}
@@ -4772,14 +4789,14 @@
 
   .tx-op-card {
     background: var(--bg-card);
-    border: none;
+    border: 1px solid rgba(148, 163, 184, 0.28);
     border-radius: 18px;
     padding: 14px 18px;
-    box-shadow: var(--neu-raised-sm);
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06), var(--neu-raised-sm);
     display: flex;
     flex-direction: column;
     gap: 12px;
-    transition: box-shadow 0.18s ease;
+    transition: box-shadow 0.18s ease, border-color 0.18s ease;
   }
 
   .tx-op-card:hover {
@@ -4976,10 +4993,21 @@
   .neu-action-pill.primary.ready {
     background: linear-gradient(135deg, #10b981, #059669);
     box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
+    animation: tito-valider-pulse 2.2s ease-in-out infinite;
   }
 
   .neu-action-pill.primary.ready:hover {
+    animation: none;
     box-shadow: 0 5px 14px rgba(16, 185, 129, 0.36);
+  }
+
+  @keyframes tito-valider-pulse {
+    0%, 100% {
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28), 0 0 0 0 rgba(16, 185, 129, 0.45);
+    }
+    55% {
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.42), 0 0 0 7px rgba(16, 185, 129, 0);
+    }
   }
 
   .neu-action-pill.map-pill {

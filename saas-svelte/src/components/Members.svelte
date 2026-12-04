@@ -10,6 +10,7 @@
     requirePremium
   } from "../lib/store.js";
   import InfoTip from "./InfoTip.svelte";
+  import VuMeterConsole from "./VuMeterConsole.svelte";
 
   // Deux modes : 'releve' (Journal des recettes bancaires réelles) ou 'pointage' (Suivi individuel des impayés avec forfaits)
   let displayMode = $state("releve");
@@ -1068,30 +1069,23 @@
     />
   </div>
 {:else}
-  <!-- ÉTAT D'IMPORT COMPACT QUAND AUCUN FICHIER N'EST ENCORE CHARGÉ -->
-  <div style="background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 12px; padding: 16px 22px; margin-bottom: 20px; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
-    <!-- À gauche : Texte explicatif didactique et concis -->
-    <div style="max-width: 640px; display: flex; flex-direction: column; justify-content: center;">
-      <div style="display: flex; align-items: center; gap: 8px;">
-        <span style="font-weight: 800; font-size: 0.95rem; color: var(--text-main);">
-          Outils de rapprochement & Pointage des cotisations
-        </span>
-        <InfoTip text="Optionnel : importez votre liste d'élèves/adhérents avec leur tarif annuel attendu (CSV à 2 colonnes : Nom ; Tarif annuel). Tito compare automatiquement avec vos écritures bancaires pour détecter les impayés." width="300px" />
-      </div>
-      <p style="margin: 4px 0 0 0; font-size: 0.82rem; color: var(--text-muted); line-height: 1.45;">
-        Optionnel : importez votre fichier témoin (CSV) pour confronter les montants facturés aux règlements bancaires réels et isoler les impayés.
-      </p>
+  <!-- BARRE COMPACTE RAPPROCHEMENT FICHIER TÉMOIN (SOFT NEUMORPHISM) -->
+  <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 20px; padding: 14px 20px; margin-bottom: 20px; box-shadow: var(--neu-raised); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.92rem; color: var(--text-main);">
+        Rapprochement & Pointage des cotisations
+      </span>
+      <InfoTip text="Optionnel : importez votre liste d'élèves/adhérents avec leur tarif annuel attendu (CSV à 2 colonnes : Nom ; Tarif annuel). Tito compare automatiquement avec vos écritures bancaires pour détecter les impayés." width="300px" />
     </div>
 
-    <!-- À droite : Modèle CSV + Dropzone centrée en hauteur -->
-    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0;">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
       <button 
         type="button"
         onclick={telechargerModeleCSV}
-        style="display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; background: var(--bg-subtle); border: 1.5px solid var(--border-color); color: var(--text-main); font-weight: 600; font-size: 0.8rem; border-radius: 8px; cursor: pointer; transition: all 0.15s ease; margin: 0;"
+        style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--bg-card); border: none; box-shadow: var(--neu-raised-sm); color: var(--text-main); font-family: var(--font-title); font-weight: 700; font-size: 0.78rem; border-radius: 999px; cursor: pointer;"
         title="Télécharger le modèle CSV standardisé à 2 colonnes (Nom ; Tarif annuel attendu)"
       >
-        <i class="fa-solid fa-download" style="color: #4f46e5;"></i>
+        <i class="fa-solid fa-download" style="color: var(--color-accent);"></i>
         <span>Modèle CSV</span>
       </button>
 
@@ -1108,33 +1102,15 @@
           isDropHover = false; 
           if (!isImporting) handleFileSelectDirect(e);
         }}
-        style="border: 2px dashed {isDropHover ? '#4f46e5' : '#6366f1'}; border-radius: 10px; padding: 10px 18px; min-height: 56px; background: {isDropHover ? 'rgba(79, 70, 229, 0.12)' : (isImporting ? 'rgba(79, 70, 229, 0.04)' : 'rgba(79, 70, 229, 0.05)')}; cursor: {isImporting ? 'wait' : 'pointer'}; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 12px; margin: 0 !important;"
+        style="padding: 8px 16px; border-radius: 999px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; cursor: {isImporting ? 'wait' : 'pointer'}; display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-title); font-weight: 700; font-size: 0.78rem; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
         title={isImporting ? "Importation en cours..." : "Glissez votre fichier CSV ici ou cliquez pour le parcourir"}
       >
         {#if isImporting}
-          <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border-color); color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;">
-            <i class="fa-solid fa-circle-notch fa-spin"></i>
-          </div>
-          <div style="text-align: left;">
-            <div style="font-weight: 800; font-size: 0.84rem; color: #4f46e5;">
-              Importation et analyse en cours...
-            </div>
-            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 1px;">
-              Détection des élèves et calcul du pointage
-            </div>
-          </div>
+          <i class="fa-solid fa-circle-notch fa-spin"></i>
+          <span>Importation...</span>
         {:else}
-          <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border-color); color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-          </div>
-          <div style="text-align: left; pointer-events: none;">
-            <div style="font-weight: 800; font-size: 0.84rem; color: #4f46e5;">
-              Déposer ou importer un fichier témoin
-            </div>
-            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 1px;">
-              Glissez votre CSV ici ou cliquez pour parcourir
-            </div>
-          </div>
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>{isDropHover ? 'Déposez votre CSV' : 'Importer fichier témoin CSV'}</span>
         {/if}
       </div>
 
@@ -1149,224 +1125,166 @@
   </div>
 {/if}
 
-<!-- BLOC 2 : KPIS (INDICATEURS CLÉS) -->
-<div class="members-kpi-container" style="background: var(--bg-container, #f8fafc); border: 1.5px solid var(--border-container, #e2e8f0); border-radius: 16px; padding: 18px 22px; margin-bottom: 22px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
-  <div class="members-kpi-header" style="margin-bottom: 12px;">
-    <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title, sans-serif); letter-spacing: -0.2px;">
+<!-- BLOC 2 : INDICATEURS CLÉS EN VUMÈTRES VERTICAUX -->
+<div class="members-kpi-container" style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; margin-bottom: 22px; box-shadow: var(--neu-raised);">
+  <div class="members-kpi-header" style="margin-bottom: 16px;">
+    <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title); display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-sliders" style="color: var(--color-accent); font-size: 0.92rem;"></i>
       Indicateurs clés
     </h3>
   </div>
 
-  <!-- Rangée 1 : Encaissements bancaires réels (4 colonnes équilibrées) -->
-  <div class="members-kpi-grid">
-    <!-- KPI 1 : Total Encaissé en 756 & 706 -->
-    <div class="kpi-box">
-      <div class="kpi-box-title">Total encaissé (756 & 706)</div>
-      <div>
-        <div class="kpi-box-value">
-          {totalGlobalRecettes.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-        </div>
-        <div class="kpi-box-sub">{allAssoTransactions.length} règlements réels</div>
-      </div>
-    </div>
-
-    <!-- KPI 2 : Cotisations 756 -->
-    <div class="kpi-box">
-      <div class="kpi-box-title">
-        <span>Cotisations (756)</span>
-        <InfoTip text="Cotisations pures et adhésions statutaires." width="220px" />
-      </div>
-      <div>
-        <div class="kpi-box-value">
-          {totalRecettes756.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-        </div>
-        <div class="kpi-box-sub">{countTx756} règlements</div>
-      </div>
-    </div>
-
-    <!-- KPI 3 : Cours & Forfaits 706 -->
-    <div class="kpi-box">
-      <div class="kpi-box-title">Cours & Forfaits (706)</div>
-      <div>
-        <div class="kpi-box-value">
-          {totalRecettes706.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-        </div>
-        <div class="kpi-box-sub">{countTx706} règlements</div>
-      </div>
-    </div>
-
-    <!-- KPI 4 : Reports saison suivante 487 -->
-    <div class="kpi-box">
-      <div class="kpi-box-title">Reports saison (487)</div>
-      <div>
-        <div class="kpi-box-value" style={totalRecettes487 > 0 ? 'color: #f59e0b;' : ''}>
-          {totalRecettes487.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-        </div>
-        <div class="kpi-box-sub">
-          {countTx487} règlement{countTx487 > 1 ? 's' : ''} neutralisé{countTx487 > 1 ? 's' : ''}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  {#if $members.length > 0}
-    <!-- Rangée 2 : Suivi et rapprochement du fichier témoin (3 colonnes équilibrées à 100%) -->
-    <div class="members-witness-kpi-grid">
-      <!-- KPI 5 : Total Attendu Témoin -->
-      <div class="kpi-box">
-        <div class="kpi-box-title">Total attendu (témoin)</div>
-        <div>
-          <div class="kpi-box-value">
-            {kpiTotalAttendu.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-          </div>
-          <div class="kpi-box-sub">{$members.length} inscrits au registre</div>
-        </div>
-      </div>
-
-      <!-- KPI 6 : Reste à Recouvrer -->
-      <div class="kpi-box">
-        <div class="kpi-box-title">Reste à recouvrer</div>
-        <div>
-          <div class="kpi-box-value" style="color: {kpiRestant > 0 ? '#dc2626' : '#10b981'};">
-            {kpiRestant.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-          </div>
-          <div class="kpi-box-sub">{report.filter(m => m.resteAPayer > 0).length} adhérents concernés</div>
-        </div>
-      </div>
-
-      <!-- KPI 7 : Adhérents en Retard -->
-      <div class="kpi-box">
-        <div class="kpi-box-title">Adhérents en retard</div>
-        <div>
-          <div class="kpi-box-value" style="color: {kpiImpayesCount > 0 ? '#dc2626' : 'var(--text-main)'};">
-            {kpiImpayesCount} <span style="font-size: 0.82rem; color: var(--text-muted); font-weight: 500;">personne{kpiImpayesCount > 1 ? 's' : ''}</span>
-          </div>
-          <div class="kpi-box-sub">{report.filter(m => m.statut === 'IMPAYÉ').length} impayés complets</div>
-        </div>
-      </div>
-    </div>
-  {/if}
+  <VuMeterConsole items={[
+    {
+      id: 'total',
+      label: 'Total encaissé',
+      value: `${totalGlobalRecettes.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      pct: totalGlobalRecettes > 0 ? 100 : 0,
+      subtext: `${allAssoTransactions.length} règlements réels (756 & 706)`,
+      guideTip: 'Total des cotisations et cours encaissés sur le compte bancaire.',
+      accent: 'emerald',
+      icon: 'fa-wallet'
+    },
+    {
+      id: 'cotis756',
+      label: 'Cotisations',
+      value: `${totalRecettes756.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      pct: totalGlobalRecettes > 0 ? Math.min(100, Math.max(totalRecettes756 > 0 ? 10 : 0, Math.round((totalRecettes756 / totalGlobalRecettes) * 100))) : 0,
+      subtext: `${countTx756} règlements (compte 756)`,
+      guideTip: 'Cotisations pures et adhésions statutaires.',
+      accent: 'indigo',
+      icon: 'fa-id-card'
+    },
+    {
+      id: 'cours706',
+      label: 'Activités & Forfaits',
+      value: `${totalRecettes706.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      pct: totalGlobalRecettes > 0 ? Math.min(100, Math.max(totalRecettes706 > 0 ? 10 : 0, Math.round((totalRecettes706 / totalGlobalRecettes) * 100))) : 0,
+      subtext: `${countTx706} règlements (compte 706)`,
+      guideTip: 'Activités, stages, ateliers et forfaits encaissés.',
+      accent: 'emerald',
+      icon: 'fa-calendar-check'
+    },
+    {
+      id: 'report487',
+      label: 'Reports saison',
+      value: `${totalRecettes487.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      pct: totalGlobalRecettes > 0 && totalRecettes487 > 0 ? Math.min(100, Math.max(10, Math.round((totalRecettes487 / Math.max(totalGlobalRecettes, totalRecettes487)) * 100))) : 0,
+      subtext: `${countTx487} règlement${countTx487 > 1 ? 's' : ''} neutralisé${countTx487 > 1 ? 's' : ''} (487)`,
+      guideTip: 'Paiements encaissés pour la saison suivante.',
+      accent: 'amber',
+      icon: 'fa-clock-rotate-left'
+    },
+    ...($members.length > 0 ? [
+      {
+        id: 'attendu',
+        label: 'Attendu',
+        value: `${kpiTotalAttendu.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+        pct: kpiTotalAttendu > 0 ? 100 : 0,
+        subtext: `${$members.length} inscrits au registre`,
+        guideTip: 'Montant total attendu selon votre fichier témoin.',
+        accent: 'indigo',
+        icon: 'fa-list-check'
+      },
+      {
+        id: 'restant',
+        label: 'À recouvrer',
+        value: `${kpiRestant.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+        pct: kpiTotalAttendu > 0 && kpiRestant > 0 ? Math.min(100, Math.max(10, Math.round((kpiRestant / kpiTotalAttendu) * 100))) : 0,
+        subtext: `${kpiImpayesCount} personne${kpiImpayesCount > 1 ? 's' : ''} en retard`,
+        guideTip: 'Montant restant dû par les adhérents.',
+        accent: kpiRestant > 0 ? 'coral' : 'emerald',
+        icon: 'fa-hourglass-half'
+      }
+    ] : [])
+  ]} />
 </div>
 
-<!-- BLOC 3 : TABLEAU DE GESTION DES COMPTES 756 ET 706 -->
-<div class="members-content-card">
+<!-- BLOC 3 : TABLEAU DE SUIVI DES ENCAISSEMENTS -->
+<div class="members-content-card" style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
   
-  <!-- En-tête officiel du tableau de gestion -->
-  <div style="margin-bottom: 20px;">
-    <h3 style="margin: 0; font-size: 1.18rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title, sans-serif); letter-spacing: -0.2px;">
-      Registre des Cotisations & Cours
-    </h3>
-    <p style="margin: 4px 0 0 0; font-size: 0.84rem; color: var(--text-muted); line-height: 1.45;">
-      Choisissez votre mode d'affichage pour contrôler vos recettes ou pointer les cotisations.
-    </p>
-  </div>
-
-  <!-- NIVEAU 1 : GRANDES CARTES DE MODE (50% / 50%) -->
-  <div class="members-mode-cards-grid">
-    
-    <!-- Carte Mode 1 : Journal des encaissements -->
-    <div 
-      role="button"
-      tabindex="0"
-      onclick={() => displayMode = 'releve'}
-      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') displayMode = 'releve'; }}
-      style="padding: 16px 20px; border-radius: 12px; cursor: pointer; transition: all 0.18s ease; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; {displayMode === 'releve' ? 'background: rgba(79, 70, 229, 0.08); border: 2px solid #4f46e5; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.18);' : 'background: var(--bg-card); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);'}"
-      onmouseenter={(e) => { if (displayMode !== 'releve') e.currentTarget.style.borderColor = '#6366f1'; }}
-      onmouseleave={(e) => { if (displayMode !== 'releve') e.currentTarget.style.borderColor = 'var(--border-color)'; }}
-    >
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; {displayMode === 'releve' ? 'background: #4f46e5; color: #ffffff;' : 'background: var(--bg-subtle); color: var(--text-muted);'}">
-            <i class="fa-solid fa-receipt"></i>
-          </div>
-          <span style="font-weight: 800; font-size: 0.98rem; color: var(--text-main); font-family: var(--font-title, sans-serif);">
-            Journal des encaissements
-          </span>
-        </div>
-        <span style="font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 8px; {displayMode === 'releve' ? 'background: #4f46e5; color: #ffffff;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}">
-          {allAssoTransactions.length} règlements
-        </span>
-      </div>
-      <p style="margin: 0; font-size: 0.81rem; color: var(--text-muted); line-height: 1.45; padding-left: 42px;">
-        Voir tous les virements et prélèvements bancaires reçus et gérer les reports (487).
-      </p>
+  <!-- En-tête compact + Sélecteur de mode intégré -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 16px;">
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title, sans-serif); letter-spacing: -0.2px;">
+        Suivi des encaissements
+      </h3>
+      <InfoTip text="Basculez entre le journal complet des encaissements bancaires (et la gestion des reports 487) et le suivi individuel des adhérents pour isoler les impayés." width="290px" />
     </div>
 
-    <!-- Carte Mode 2 : Suivi individuel & Impayés -->
-    <div 
-      role="button"
-      tabindex="0"
-      onclick={() => displayMode = 'pointage'}
-      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') displayMode = 'pointage'; }}
-      style="padding: 16px 20px; border-radius: 12px; cursor: pointer; transition: all 0.18s ease; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; {displayMode === 'pointage' ? 'background: rgba(79, 70, 229, 0.08); border: 2px solid #4f46e5; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.18);' : 'background: var(--bg-card); border: 1.5px solid var(--border-color); box-shadow: var(--shadow-sm);'}"
-      onmouseenter={(e) => { if (displayMode !== 'pointage') e.currentTarget.style.borderColor = '#6366f1'; }}
-      onmouseleave={(e) => { if (displayMode !== 'pointage') e.currentTarget.style.borderColor = 'var(--border-color)'; }}
-    >
-      <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.95rem; {displayMode === 'pointage' ? 'background: #4f46e5; color: #ffffff;' : 'background: var(--bg-subtle); color: var(--text-muted);'}">
-            <i class="fa-solid fa-users"></i>
-          </div>
-          <span style="font-weight: 800; font-size: 0.98rem; color: var(--text-main); font-family: var(--font-title, sans-serif);">
-            Suivi individuel & Impayés
-          </span>
-        </div>
-        <span style="font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 8px; {displayMode === 'pointage' ? 'background: #4f46e5; color: #ffffff;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}">
-          {$members.length} adhérents
+    <!-- Sélecteur de mode compact (Soft Neumorphism encastré) -->
+    <div style="display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--bg-container); box-shadow: var(--neu-inset); flex-wrap: wrap;">
+      <button
+        type="button"
+        onclick={() => displayMode = 'releve'}
+        style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-family: var(--font-title); font-size: 0.78rem; font-weight: 700; transition: all 0.16s ease; {displayMode === 'releve' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: var(--neu-raised-sm);' : 'background: transparent; color: var(--text-muted);'}"
+      >
+        <i class="fa-solid fa-receipt" style="color: {displayMode === 'releve' ? '#4f46e5' : 'var(--text-muted)'}; font-size: 0.76rem;"></i>
+        <span>Journal des encaissements</span>
+        <span class="tito-num" style="font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; {displayMode === 'releve' ? 'background: rgba(79, 70, 229, 0.12); color: #4f46e5;' : 'background: rgba(148, 163, 184, 0.14); color: var(--text-muted);'}">
+          {allAssoTransactions.length}
         </span>
-      </div>
-      <p style="margin: 0; font-size: 0.81rem; color: var(--text-muted); line-height: 1.45; padding-left: 42px;">
-        Comparer le tarif annuel attendu avec les paiements reçus pour isoler les retards.
-      </p>
-    </div>
+      </button>
 
+      <button
+        type="button"
+        onclick={() => displayMode = 'pointage'}
+        style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-family: var(--font-title); font-size: 0.78rem; font-weight: 700; transition: all 0.16s ease; {displayMode === 'pointage' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: var(--neu-raised-sm);' : 'background: transparent; color: var(--text-muted);'}"
+      >
+        <i class="fa-solid fa-users" style="color: {displayMode === 'pointage' ? '#4f46e5' : 'var(--text-muted)'}; font-size: 0.76rem;"></i>
+        <span>Suivi individuel & Impayés</span>
+        <span class="tito-num" style="font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; {displayMode === 'pointage' ? 'background: rgba(79, 70, 229, 0.12); color: #4f46e5;' : 'background: rgba(148, 163, 184, 0.14); color: var(--text-muted);'}">
+          {$members.length}
+        </span>
+      </button>
+    </div>
   </div>
 
   <!-- BARRE D'OUTILS CONTEXTUELLE : FILTRES SPÉCIFIQUES + RECHERCHE + EXPORT -->
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 16px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
     
     <!-- À GAUCHE : Pastilles de filtres contextuelles -->
     <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
       {#if displayMode === "releve"}
           <button 
-            style="padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s; {txFilter === 'tous' ? 'background: #4f46e5; color: #ffffff; border: 1px solid #4f46e5;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}"
+            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.15s; {txFilter === 'tous' ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
             onclick={() => txFilter = 'tous'}
           >
             Tous ({allAssoTransactions.length})
           </button>
           <button 
-            style="padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s; {txFilter === '756' ? 'background: #4f46e5; color: #ffffff; border: 1px solid #4f46e5;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}"
+            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.15s; {txFilter === '756' ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
             onclick={() => txFilter = '756'}
           >
             756 · Cotisations ({countTx756})
           </button>
           <button 
-            style="padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s; {txFilter === '706' ? 'background: #4f46e5; color: #ffffff; border: 1px solid #4f46e5;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}"
+            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.15s; {txFilter === '706' ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
             onclick={() => txFilter = '706'}
           >
-            706 · Cours ({countTx706})
+            706 · Activités ({countTx706})
           </button>
           <button 
-            style="padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; cursor: pointer; transition: all 0.15s; {txFilter === '487' ? 'background: #d97706; color: #ffffff; border: 1px solid #d97706;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}"
+            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.15s; {txFilter === '487' ? 'background: #d97706; color: #ffffff; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
             onclick={() => txFilter = '487'}
           >
             487 · Reports ({countTx487})
           </button>
         {:else}
           <button 
-            style="padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; cursor: pointer; {memberFilter === 'tous' ? 'background: #4f46e5; color: #ffffff; border: 1px solid #4f46e5;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}"
+            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; {memberFilter === 'tous' ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
             onclick={() => memberFilter = 'tous'}
           >
             Tous ({report.length})
           </button>
           <button 
-            style="padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; cursor: pointer; {memberFilter === 'payes' ? 'background: #16a34a; color: #ffffff; border: 1px solid #16a34a;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}"
+            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; {memberFilter === 'payes' ? 'background: #16a34a; color: #ffffff; box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
             onclick={() => memberFilter = 'payes'}
           >
             À jour ({report.filter(m => m.resteAPayer === 0).length})
           </button>
           <button 
-            style="padding: 6px 12px; border-radius: 20px; font-size: 0.82rem; font-weight: 700; cursor: pointer; {memberFilter === 'impayes' ? 'background: #dc2626; color: #ffffff; border: 1px solid #dc2626;' : 'background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-color);'}"
+            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; {memberFilter === 'impayes' ? 'background: #dc2626; color: #ffffff; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
             onclick={() => memberFilter = 'impayes'}
           >
             Impayés ({kpiImpayesCount})

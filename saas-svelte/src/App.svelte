@@ -335,9 +335,11 @@
 {:else if isFirstLaunch}
   <WelcomeScreen />
 {:else}
-  <div class="app-container">
-    <!-- SIDEBAR NAVIGATION -->
-    <Sidebar {switchView} {handleResetDb} {startTour} />
+  <div class="app-container" class:is-home-hub={$activeView === 'home'}>
+    <!-- SIDEBAR NAVIGATION (masquée sur l'écran d'accueil HomeHub) -->
+    {#if $activeView !== 'home'}
+      <Sidebar {switchView} {handleResetDb} {startTour} />
+    {/if}
 
     <!-- OVERLAY BACKDROP POUR MOBILE -->
     {#if $isMobileSidebarOpen}
@@ -356,33 +358,37 @@
       <Header {startTour} />
 
       <!-- CONTENT RENDER AREA -->
-      {#if $activeView === 'home'}
-        <HomeHub />
-      {:else if $activeView === 'dashboard'}
-        {#if accountingModel === 'micro'}
-          <DashboardMicro />
-        {:else if accountingModel === 'tpe'}
-          <DashboardTPE />
-        {:else if accountingModel === 'asso'}
-          <DashboardAsso />
-        {:else}
-          <DashboardTPE />
-        {/if}
-      {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces'}
-        <Categorize />
-      {:else if $activeView === 'activity' || $activeView === 'workspace_asso' || $activeView === 'workspace_micro' || $activeView === 'workspace_tpe' || $activeView === 'members' || $activeView === 'sales' || $activeView === 'donations'}
-        {#if accountingModel === 'asso'}
-          <EspaceAsso />
-        {:else if accountingModel === 'micro'}
-          <DashboardMicro />
-        {:else}
-          <DashboardTPE />
-        {/if}
-      {:else if $activeView === 'books' || $activeView === 'recettes'}
-        <Books />
-      {:else if $activeView === 'glossary'}
-        <Glossary />
-      {/if}
+      {#key $activeView}
+        <div class="tito-screen-transition">
+          {#if $activeView === 'home'}
+            <HomeHub />
+          {:else if $activeView === 'dashboard'}
+            {#if accountingModel === 'micro'}
+              <DashboardMicro />
+            {:else if accountingModel === 'tpe'}
+              <DashboardTPE />
+            {:else if accountingModel === 'asso'}
+              <DashboardAsso />
+            {:else}
+              <DashboardTPE />
+            {/if}
+          {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces'}
+            <Categorize />
+          {:else if $activeView === 'activity' || $activeView === 'workspace_asso' || $activeView === 'workspace_micro' || $activeView === 'workspace_tpe' || $activeView === 'members' || $activeView === 'sales' || $activeView === 'donations'}
+            {#if accountingModel === 'asso'}
+              <EspaceAsso />
+            {:else if accountingModel === 'micro'}
+              <DashboardMicro />
+            {:else}
+              <DashboardTPE />
+            {/if}
+          {:else if $activeView === 'books' || $activeView === 'recettes'}
+            <Books />
+          {:else if $activeView === 'glossary'}
+            <Glossary />
+          {/if}
+        </div>
+      {/key}
 
     </main>
   </div>
@@ -465,3 +471,27 @@
 <DeleteStructureModal />
 <HelpGuideModal {startTour} />
 <CguModal />
+
+<style>
+  .tito-screen-transition {
+    animation: titoScreenEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: opacity, transform;
+  }
+
+  @keyframes titoScreenEnter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tito-screen-transition {
+      animation: none;
+    }
+  }
+</style>

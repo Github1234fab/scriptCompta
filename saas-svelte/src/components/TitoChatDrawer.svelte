@@ -119,12 +119,12 @@
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div
       onclick={(e) => e.stopPropagation()}
-      style="width: 100%; max-width: 460px; height: 100%; background: #0f172a; color: #ffffff; border-left: 1px solid rgba(56, 189, 248, 0.3); display: flex; flex-direction: column; box-shadow: -20px 0 50px rgba(0, 0, 0, 0.6);"
+      style="width: 100%; max-width: 460px; height: 100%; background: var(--bg-modal); color: var(--text-main); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; box-shadow: -16px 0 40px rgba(15, 23, 42, 0.18);"
     >
       <!-- En-tête du panneau -->
-      <div style="padding: 18px 20px; background: #080e1e; border-bottom: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: space-between;">
+      <div style="padding: 18px 20px; background: var(--bg-container); border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #0891b2); display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #ffffff;">
+          <div style="width: 36px; height: 36px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #4f46e5); display: flex; align-items: center; justify-content: center; font-size: 1rem; color: #ffffff;">
             {#if $focusedChatTx}
               <i class="fa-solid fa-wand-magic-sparkles"></i>
             {:else}
@@ -132,14 +132,14 @@
             {/if}
           </div>
           <div>
-            <div style="font-weight: 800; font-size: 1rem; color: #ffffff;">
+            <div style="font-family: var(--font-title); font-weight: 800; font-size: 1rem; color: var(--text-main);">
               {#if $focusedChatTx}
                 Analyse Tito
               {:else}
                 Poser une question à Tito
               {/if}
             </div>
-            <div style="font-size: 0.74rem; color: #38bdf8; margin-top: 1px;">
+            <div style="font-size: 0.74rem; color: var(--color-accent); margin-top: 1px; font-weight: 600;">
               {#if $focusedChatTx}
                 Détail & justification comptable de l'opération
               {:else}
@@ -151,7 +151,7 @@
         <button
           type="button"
           onclick={closeTitoChat}
-          style="background: rgba(255, 255, 255, 0.08); border: none; color: #cbd5e1; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center;"
+          style="background: var(--bg-card); box-shadow: var(--neu-raised-sm); border: none; color: var(--text-muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 0.9rem; display: flex; align-items: center; justify-content: center;"
           title="Fermer"
         >
           ✕
@@ -214,56 +214,12 @@
           </div>
 
         {:else}
-          <!-- ======================================================== -->
-          <!-- MODE 2 : CENTRE D'AIDE GLOBAL & QUESTIONS DE L'UTILISATEUR -->
-          <!-- ======================================================== -->
-
-          <!-- ACCORDÉON DES QUESTIONS FRÉQUENTES SUR LA PAGE EN COURS -->
-          <div>
-            <div style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; margin-bottom: 8px;">
-              Questions fréquentes sur cet écran
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 8px;">
-              {#each viewSuggestions as item, idx}
-                {@const isOpen = expandedFaqIndex === idx}
-                <div style="flex-shrink: 0; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; overflow: hidden; transition: border-color 0.15s ease;">
-                  <button
-                    type="button"
-                    onclick={() => toggleFaq(idx)}
-                    style="width: 100%; text-align: left; background: transparent; border: none; padding: 12px 14px; color: #e2e8f0; font-weight: 600; font-size: 0.83rem; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;"
-                  >
-                    <span style="display: inline-flex; align-items: center; gap: 8px;">
-                      {#if item.icon}
-                        <i class="fa-solid {item.icon}" style="color: #38bdf8; font-size: 0.8rem; width: 14px;"></i>
-                      {/if}
-                      <span>{item.label}</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-down" style="font-size: 0.72rem; color: #94a3b8; transition: transform 0.2s; transform: {isOpen ? 'rotate(180deg)' : 'rotate(0)'};"></i>
-                  </button>
-                  {#if isOpen}
-                    <div style="padding: 0 14px 14px 14px; font-size: 0.8rem; color: #94a3b8; line-height: 1.55; white-space: pre-line; border-top: 1px dashed rgba(255, 255, 255, 0.06); padding-top: 10px;">
-                      {@html formatMarkdown(getInstantAnswer(item.question))}
-                    </div>
-                  {/if}
-                </div>
-              {/each}
-            </div>
-          </div>
-
           <!-- FORMULAIRE POUR ENVOYER SA QUESTION -->
-          <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; padding: 16px;">
-            <label for="tito-user-question" style="display: block; font-weight: 700; font-size: 0.88rem; color: #f8fafc; margin-bottom: 6px;">
-              Un indicateur ou une règle ne vous paraît pas clair ?
-            </label>
-            <p style="font-size: 0.78rem; color: #94a3b8; margin: 0 0 12px 0; line-height: 1.4;">
-              Posez-nous directement votre question. Notre équipe vous répond et améliore l'application pour que tout soit transparent.
-            </p>
-
+          <div style="background: var(--bg-container); border: 1px solid var(--border-color); border-radius: 18px; padding: 18px; box-shadow: var(--neu-raised-sm);">
             {#if submitSuccess}
-              <div style="background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; padding: 12px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 10px;">
-                <i class="fa-solid fa-circle-check" style="color: #34d399; font-size: 1.1rem; margin-top: 2px;"></i>
-                <div style="font-size: 0.82rem; color: #ecfdf5; line-height: 1.45;">
+              <div style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; padding: 12px; margin-bottom: 12px; display: flex; align-items: flex-start; gap: 10px;">
+                <i class="fa-solid fa-circle-check" style="color: #10b981; font-size: 1.1rem; margin-top: 2px;"></i>
+                <div style="font-size: 0.82rem; color: var(--text-main); line-height: 1.45;">
                   <strong>Bien reçu !</strong> Votre question a été envoyée par e-mail à notre équipe. Nous vous répondrons très rapidement à l'adresse indiquée.
                 </div>
               </div>
@@ -271,7 +227,7 @@
 
             <!-- E-mail de contact (pré-rempli) -->
             <div style="margin-bottom: 12px;">
-              <label for="tito-user-email" style="display: block; font-size: 0.76rem; font-weight: 700; color: #94a3b8; margin-bottom: 4px;">
+              <label for="tito-user-email" style="display: block; font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">
                 Votre e-mail pour recevoir la réponse :
               </label>
               <input
@@ -279,11 +235,11 @@
                 type="email"
                 bind:value={contactEmail}
                 placeholder="votre.email@exemple.com"
-                style="width: 100%; box-sizing: border-box; background: #080e1e; border: 1.5px solid rgba(255, 255, 255, 0.16); border-radius: 8px; padding: 9px 12px; color: #ffffff; font-size: 0.85rem; font-family: inherit; outline: none;"
+                style="width: 100%; box-sizing: border-box; background: var(--bg-card); box-shadow: var(--neu-inset); border: 1px solid var(--border-color); border-radius: 12px; padding: 10px 14px; color: var(--text-main); font-size: 0.85rem; font-family: inherit; outline: none;"
               />
             </div>
 
-            <label for="tito-user-question" style="display: block; font-size: 0.76rem; font-weight: 700; color: #94a3b8; margin-bottom: 4px;">
+            <label for="tito-user-question" style="display: block; font-size: 0.76rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px;">
               Votre question :
             </label>
             <textarea
@@ -291,7 +247,7 @@
               bind:value={userQuestionText}
               placeholder="Ex : Comment ventiler un virement mixte ? ou : Où trouver mon export annuel dans Tito ?"
               rows="4"
-              style="width: 100%; box-sizing: border-box; background: #080e1e; border: 1.5px solid rgba(255, 255, 255, 0.16); border-radius: 10px; padding: 12px; color: #ffffff; font-size: 0.86rem; font-family: inherit; line-height: 1.45; resize: vertical; outline: none;"
+              style="width: 100%; box-sizing: border-box; background: var(--bg-card); box-shadow: var(--neu-inset); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 14px; color: var(--text-main); font-size: 0.86rem; font-family: inherit; line-height: 1.45; resize: vertical; outline: none;"
             ></textarea>
 
             <div style="display: flex; justify-content: flex-end; margin-top: 12px;">

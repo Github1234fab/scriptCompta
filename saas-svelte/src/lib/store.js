@@ -296,7 +296,7 @@ export const MANAGEMENT_MODELS = {
     accentColor: '#c084fc',
     accentBg: 'rgba(192, 132, 252, 0.12)',
     desc: 'Cotisations adhérents, subventions CERFA 15059, reçus fiscaux dons CERFA 11580.',
-    activityMenu: { label: 'Gestion des Recettes', icon: 'fa-piggy-bank' },
+    activityMenu: { label: 'Gestion', icon: 'fa-piggy-bank' },
     booksMenu: { label: 'Obligation', icon: 'fa-scale-balanced' },
     dashboardTitle: 'Accueil · Association',
     legalBadge: 'Association Loi 1901',

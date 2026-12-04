@@ -50,10 +50,10 @@
           <i class="fa-solid fa-play"></i>
         </div>
         <div style="min-width: 0;">
-          <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: #f8fafc; line-height: 1.2;">
+          <h3 style="margin: 0; font-family: var(--font-title); font-size: 1rem; font-weight: 800; color: var(--text-main); line-height: 1.2;">
             Tutoriels vidéo express
           </h3>
-          <p style="margin: 2px 0 0 0; font-size: 0.76rem; color: #94a3b8;">
+          <p style="margin: 2px 0 0 0; font-size: 0.76rem; color: var(--text-muted);">
             Comprendre chaque écran en moins d'une minute
           </p>
         </div>
@@ -107,31 +107,8 @@
         {/if}
       </div>
 
-      <!-- Infos & points clés de la vidéo sélectionnée -->
-      <div class="video-info-card">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
-          <span class="video-active-title">{currentTutorial.title}</span>
-          <span class="video-duration-pill">
-            <i class="fa-regular fa-clock"></i> {currentTutorial.duration}
-          </span>
-        </div>
-        <p class="video-summary">{currentTutorial.summary}</p>
-
-        {#if currentTutorial.keyPoints?.length}
-          <ul class="video-keypoints">
-            {#each currentTutorial.keyPoints as pt}
-              <li>
-                <i class="fa-solid fa-check"></i>
-                <span>{pt}</span>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </div>
-
-      <!-- Playlist des autres écrans -->
+      <!-- Playlist des vidéos -->
       <div class="video-playlist-section">
-        <div class="video-playlist-label">Tous les écrans de Tito</div>
         <div class="video-playlist">
           {#each tutorials as tuto, idx}
             {@const isSelected = tuto.id === currentTutorial.id}
@@ -172,23 +149,24 @@
     right: 0;
     bottom: 0;
     width: min(500px, 94vw);
-    background: #0f172a;
-    border-left: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: -20px 0 50px rgba(0, 0, 0, 0.6);
+    background: var(--bg-modal);
+    border-left: 1px solid var(--border-color);
+    box-shadow: -16px 0 40px rgba(15, 23, 42, 0.18);
     z-index: 99995;
     display: flex;
     flex-direction: column;
+    color: var(--text-main);
     animation: videoSlideIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .video-drawer-header {
     padding: 18px 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border-color);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    background: #111c32;
+    background: var(--bg-container);
     flex-shrink: 0;
   }
 
@@ -209,22 +187,23 @@
   .video-drawer-close {
     width: 34px;
     height: 34px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.06);
-    color: #cbd5e1;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1rem;
+    font-size: 0.95rem;
     transition: all 0.15s ease;
     flex-shrink: 0;
   }
 
   .video-drawer-close:hover {
-    background: rgba(255, 255, 255, 0.14);
-    color: #ffffff;
+    box-shadow: var(--neu-raised);
+    color: var(--text-main);
   }
 
   .video-drawer-body {
@@ -372,34 +351,38 @@
 
   .video-playlist-item {
     width: 100%;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 10px;
-    padding: 10px 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--neu-raised-sm);
+    border-radius: 14px;
+    padding: 10px 14px;
     display: flex;
     align-items: center;
     gap: 12px;
     cursor: pointer;
     text-align: left;
+    color: var(--text-main);
     transition: all 0.15s ease;
   }
 
   .video-playlist-item:hover {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: rgba(255, 255, 255, 0.15);
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
   }
 
   .video-playlist-item.active {
-    background: rgba(37, 99, 235, 0.16);
-    border-color: rgba(56, 189, 248, 0.45);
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    border-color: var(--color-accent);
   }
 
   .playlist-item-icon {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.06);
-    color: #94a3b8;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    color: var(--text-muted);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -408,7 +391,8 @@
   }
 
   .video-playlist-item.active .playlist-item-icon {
-    background: #2563eb;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    box-shadow: none;
     color: #ffffff;
   }
 

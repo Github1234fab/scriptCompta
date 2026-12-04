@@ -151,7 +151,7 @@ export const ACCOUNT_GUIDE_SECTIONS = [
         accounts: [
           {
             compte: '6132',
-            title: 'Logiciels, Abonnements & Outils Web',
+            title: 'Site web, Logiciels & Abonnements',
             whenToUse: 'Tous vos abonnements numériques, logiciels métiers, cloud et outils SaaS.',
             examples: 'Adobe, Figma, OpenAI/ChatGPT, Doctolib, Vega, Google Workspace, Microsoft 365, OVH, AWS, Canva, hébergement.',
             watchOut: 'La box internet et le forfait téléphone vont en 626.'
