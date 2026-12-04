@@ -122,7 +122,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<header class="content-header" style="background: var(--bg-header); border: 1px solid var(--border-color); border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between;">
+<header class="content-header">
   <!-- Gauche : Hamburger (mobile) + Fil d'Ariane épuré -->
   <div class="header-left" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0;">
     <button 
@@ -141,10 +141,12 @@
         Ti<span style="color: #38bdf8;">t</span>o
       </span>
       <span class="header-page-title" style="color: var(--text-main); font-weight: 700; white-space: nowrap;">
-        {#if $activeView === 'dashboard'}
+        {#if $activeView === 'home'}
           Accueil
+        {:else if $activeView === 'dashboard'}
+          Tableau de bord
         {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces'}
-          Attribution
+          Mon relevé
         {:else if $activeView === 'activity' || $activeView.startsWith('workspace_')}
           {activityLabel}
         {:else if $activeView === 'books' || $activeView === 'recettes'}
@@ -476,8 +478,22 @@
 
 <style>
   .content-header {
-    padding: 10px 18px;
-    gap: 12px;
+    background: var(--bg-header);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    box-shadow: var(--neu-raised-sm);
+    margin-bottom: 18px;
+    margin-left: auto;
+    width: fit-content;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 8px 12px;
+    gap: 10px;
+  }
+
+  .header-left {
+    display: none !important;
   }
 
   .mobile-menu-toggle-btn {
@@ -543,10 +559,16 @@
   }
 
   @media (max-width: 1024px) {
+    .header-left {
+      display: flex !important;
+    }
     .mobile-menu-toggle-btn {
       display: inline-flex !important;
     }
     .content-header {
+      width: 100%;
+      margin-left: 0;
+      justify-content: space-between;
       padding: 8px 12px !important;
       margin-bottom: 16px !important;
     }

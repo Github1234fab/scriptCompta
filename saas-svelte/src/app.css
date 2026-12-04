@@ -4,79 +4,79 @@
  * ═══════════════════════════════════════════════════════════════════
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
 
 :root, :root[data-theme="light"] {
-  /* SCRIPTCOMPTA DESIGN SYSTEM - LIGHT SLATE MINIMALISTE */
+  /* TITO DESIGN SYSTEM — SOFT NEUMORPHISM ORGANIQUE (LIGHT PERLE) */
   
   /* 1. Fond Global de l'application */
-  --bg-app: #f8fafc;
+  --bg-app: #edf1f7;
   
   /* 2. Barre Latérale Gauche (Sidebar) */
-  --bg-sidebar: #ffffff;
-  --sidebar-border: #e2e8f0;
-  --sidebar-divider: #e2e8f0;
+  --bg-sidebar: #f3f6fb;
+  --sidebar-border: rgba(255, 255, 255, 0.85);
+  --sidebar-divider: rgba(148, 163, 184, 0.18);
   --sidebar-logo-color: #0f172a;
-  --sidebar-logo-accent: #0284c7;
-  --sidebar-switcher-bg: #f8fafc;
-  --sidebar-switcher-border: #e2e8f0;
-  --sidebar-switcher-hover-border: #cbd5e1;
-  --sidebar-avatar-bg: rgba(37, 99, 235, 0.12);
-  --sidebar-avatar-color: #2563eb;
+  --sidebar-logo-accent: #ef4444;
+  --sidebar-switcher-bg: #eef2f8;
+  --sidebar-switcher-border: rgba(255, 255, 255, 0.9);
+  --sidebar-switcher-hover-border: rgba(99, 102, 241, 0.35);
+  --sidebar-avatar-bg: rgba(99, 102, 241, 0.12);
+  --sidebar-avatar-color: #6366f1;
   --sidebar-text: #0f172a;
   --sidebar-text-soft: #334155;
   --sidebar-muted: #64748b;
-  --sidebar-popover-bg: #ffffff;
-  --sidebar-popover-border: #e2e8f0;
-  --sidebar-popover-shadow: 0 16px 36px rgba(15, 23, 42, 0.14);
-  --sidebar-popover-item-active: #eff6ff;
-  --sidebar-popover-item-hover: #f1f5f9;
-  --sidebar-item-bg: #f8fafc;
-  --sidebar-item-border: #e2e8f0;
-  --sidebar-item-hover-bg: #f1f5f9;
-  --sidebar-item-hover-border: #cbd5e1;
-  --sidebar-item-icon: #2563eb;
-  --sidebar-item-active-bg: #eff6ff;
-  --sidebar-item-active-border: #2563eb;
+  --sidebar-popover-bg: #f6f8fc;
+  --sidebar-popover-border: rgba(255, 255, 255, 0.9);
+  --sidebar-popover-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+  --sidebar-popover-item-active: #eef2ff;
+  --sidebar-popover-item-hover: #e9eff8;
+  --sidebar-item-bg: #f3f6fb;
+  --sidebar-item-border: rgba(255, 255, 255, 0.8);
+  --sidebar-item-hover-bg: #f8fafd;
+  --sidebar-item-hover-border: rgba(99, 102, 241, 0.25);
+  --sidebar-item-icon: #6366f1;
+  --sidebar-item-active-bg: #eef2ff;
+  --sidebar-item-active-border: rgba(99, 102, 241, 0.45);
   --sidebar-item-active-text: #0f172a;
-  --sidebar-item-active-icon: #2563eb;
-  --sidebar-item-active-shadow: 0 2px 8px rgba(37, 99, 235, 0.12);
-  --sidebar-dock-bg: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-  --sidebar-dock-border: #e2e8f0;
-  --sidebar-help-btn-bg: #ffffff;
-  --sidebar-help-btn-border: #e2e8f0;
+  --sidebar-item-active-icon: #6366f1;
+  --sidebar-item-active-shadow: inset 3px 3px 7px rgba(99, 102, 241, 0.12), inset -3px -3px 7px rgba(255, 255, 255, 0.95);
+  --sidebar-dock-bg: #eef2f8;
+  --sidebar-dock-border: rgba(148, 163, 184, 0.18);
+  --sidebar-help-btn-bg: #f6f8fc;
+  --sidebar-help-btn-border: rgba(255, 255, 255, 0.9);
   --sidebar-help-btn-text: #0f172a;
-  --sidebar-chat-btn-bg: rgba(37, 99, 235, 0.08);
-  --sidebar-chat-btn-border: rgba(37, 99, 235, 0.25);
-  --sidebar-chat-btn-text: #1d4ed8;
+  --sidebar-chat-btn-bg: #eef2ff;
+  --sidebar-chat-btn-border: rgba(99, 102, 241, 0.25);
+  --sidebar-chat-btn-text: #4f46e5;
   
   /* 3. Header Supérieur (Bandeau d'en-tête) */
-  --bg-header: #ffffff;
+  --bg-header: #f5f8fc;
   
   /* 4. Fond du Screen Principal (Zone de travail) */
-  --bg-screen: #f8fafc;
+  --bg-screen: #edf1f7;
   
   /* 5. Cartes, KPIs & Conteneurs de Tableaux */
-  --bg-container: #ffffff; /* Conteneur général blanc épuré */
-  --border-container: #e2e8f0; /* Bordure des conteneurs généraux */
-  --bg-subtle: #f1f5f9; /* Pastilles et éléments discrets */
-  --border-subtle: #e2e8f0;
-  --bg-card: #ffffff;
-  --bg-kpi: #ffffff; /* Cartes KPI blanches épurées avec bordures */
-  --bg-card-hover: #f8fafc;
+  --bg-container: #f4f7fb;
+  --border-container: rgba(255, 255, 255, 0.85);
+  --bg-subtle: #e8edf5;
+  --border-subtle: rgba(148, 163, 184, 0.22);
+  --bg-card: #f6f9fd;
+  --bg-kpi: #f6f9fd;
+  --bg-card-hover: #ffffff;
 
   /* Spécifique Tableau Hero */
-  --table-container-bg: #f8fafc;
-  --table-card-bg: #ffffff;
-  --table-card-border: #e2e8f0;
+  --table-container-bg: #eef2f8;
+  --table-card-bg: #f7f9fd;
+  --table-card-border: rgba(255, 255, 255, 0.9);
   --table-card-title: #0f172a;
   --table-card-desc: #475569;
-  --table-date-bg: #ffffff;
+  --table-date-bg: #eef2f8;
   --table-date-text: #64748b;
-  --heuristic-doubt-bg: #f0f7ff;
+  --heuristic-doubt-bg: #eef2ff;
   
   /* 6. Modales & Popups */
-  --bg-modal: #ffffff;
+  --bg-modal: #f7f9fd;
   
   /* Couleurs de texte */
   --text-main: #0f172a;
@@ -86,112 +86,125 @@
   --text-light: #94a3b8;
   
   /* Bordures */
-  --border-color: #e2e8f0;
-  --border-hover: #cbd5e1;
+  --border-color: rgba(255, 255, 255, 0.88);
+  --border-hover: rgba(99, 102, 241, 0.35);
   
-  /* Accents & Statuts */
-  --color-primary: #0f172a;
+  /* Accents & Statuts (sobres et sémantiques) */
+  --color-primary: #4f46e5;
   --color-primary-text: #ffffff;
-  --color-accent: #2563eb;
-  --color-success: #166534;
-  --color-success-bg: #F0FDF4;
-  --color-warning: #92400E;
-  --color-warning-bg: #FFFBEB;
-  --color-danger: #991B1B;
-  --color-danger-bg: #FEF2F2;
+  --color-accent: #6366f1;
+  --color-success: #059669;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #d97706;
+  --color-warning-bg: #fffbeb;
+  --color-danger: #e11d48;
+  --color-danger-bg: #fff1f2;
 
-  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-  --shadow-card: 0 2px 8px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.08);
+  /* Reliefs Soft Neumorphism */
+  --neu-raised: -6px -6px 14px rgba(255, 255, 255, 0.92), 6px 6px 16px rgba(148, 163, 184, 0.28);
+  --neu-raised-sm: -3px -3px 8px rgba(255, 255, 255, 0.9), 3px 3px 9px rgba(148, 163, 184, 0.24);
+  --neu-inset: inset 3px 3px 7px rgba(148, 163, 184, 0.28), inset -3px -3px 7px rgba(255, 255, 255, 0.92);
+  --neu-well: #e6ecf5;
+
+  --shadow-sm: var(--neu-raised-sm);
+  --shadow-card: var(--neu-raised);
+  --shadow-md: -8px -8px 18px rgba(255, 255, 255, 0.95), 8px 8px 20px rgba(148, 163, 184, 0.32);
 
   --font-title: 'Outfit', sans-serif;
   --font-body: 'Plus Jakarta Sans', sans-serif;
+  --font-numeric: 'Fredoka', 'Outfit', sans-serif;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
 }
 
 :root[data-theme="dark"] {
-  /* SCRIPTCOMPTA DESIGN SYSTEM - DARK COCKPIT TITO ÉLEVÉ & CONTRASTÉ */
-  --bg-app: #070c18;
-  --bg-sidebar: #0c1629;
-  --sidebar-border: rgba(56, 189, 248, 0.2);
-  --sidebar-divider: rgba(148, 163, 184, 0.14);
+  /* TITO DESIGN SYSTEM — SOFT NEUMORPHISM VELOURS (DARK NUIT) */
+  --bg-app: #0d1526;
+  --bg-sidebar: #111c32;
+  --sidebar-border: rgba(255, 255, 255, 0.06);
+  --sidebar-divider: rgba(148, 163, 184, 0.12);
   --sidebar-logo-color: #ffffff;
-  --sidebar-logo-accent: #38bdf8;
-  --sidebar-switcher-bg: #13223d;
-  --sidebar-switcher-border: rgba(148, 163, 184, 0.18);
-  --sidebar-switcher-hover-border: rgba(56, 189, 248, 0.38);
-  --sidebar-avatar-bg: rgba(59, 130, 246, 0.2);
-  --sidebar-avatar-color: #60a5fa;
+  --sidebar-logo-accent: #ef4444;
+  --sidebar-switcher-bg: #15223c;
+  --sidebar-switcher-border: rgba(255, 255, 255, 0.08);
+  --sidebar-switcher-hover-border: rgba(129, 140, 248, 0.4);
+  --sidebar-avatar-bg: rgba(129, 140, 248, 0.2);
+  --sidebar-avatar-color: #a5b4fc;
   --sidebar-text: #f8fafc;
   --sidebar-text-soft: #e2e8f0;
   --sidebar-muted: #94a3b8;
-  --sidebar-popover-bg: #111827;
-  --sidebar-popover-border: rgba(255, 255, 255, 0.12);
-  --sidebar-popover-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
-  --sidebar-popover-item-active: #1e293b;
-  --sidebar-popover-item-hover: #1a2333;
-  --sidebar-item-bg: rgba(255, 255, 255, 0.03);
-  --sidebar-item-border: rgba(255, 255, 255, 0.12);
-  --sidebar-item-hover-bg: rgba(255, 255, 255, 0.08);
-  --sidebar-item-hover-border: rgba(255, 255, 255, 0.28);
-  --sidebar-item-icon: #60a5fa;
-  --sidebar-item-active-bg: #1e293b;
-  --sidebar-item-active-border: #38bdf8;
+  --sidebar-popover-bg: #142038;
+  --sidebar-popover-border: rgba(255, 255, 255, 0.1);
+  --sidebar-popover-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  --sidebar-popover-item-active: #1d2d4e;
+  --sidebar-popover-item-hover: #192744;
+  --sidebar-item-bg: #132038;
+  --sidebar-item-border: rgba(255, 255, 255, 0.06);
+  --sidebar-item-hover-bg: #192946;
+  --sidebar-item-hover-border: rgba(129, 140, 248, 0.3);
+  --sidebar-item-icon: #818cf8;
+  --sidebar-item-active-bg: #182745;
+  --sidebar-item-active-border: rgba(129, 140, 248, 0.5);
   --sidebar-item-active-text: #ffffff;
-  --sidebar-item-active-icon: #38bdf8;
-  --sidebar-item-active-shadow: 0 0 14px rgba(56, 189, 248, 0.15), 0 2px 8px rgba(0, 0, 0, 0.3);
-  --sidebar-dock-bg: linear-gradient(180deg, #091121 0%, #070d1a 100%);
-  --sidebar-dock-border: rgba(56, 189, 248, 0.18);
-  --sidebar-help-btn-bg: rgba(255, 255, 255, 0.05);
-  --sidebar-help-btn-border: rgba(255, 255, 255, 0.1);
+  --sidebar-item-active-icon: #a5b4fc;
+  --sidebar-item-active-shadow: inset 3px 3px 7px rgba(4, 8, 18, 0.55), inset -2px -2px 6px rgba(129, 140, 248, 0.12);
+  --sidebar-dock-bg: #0f192e;
+  --sidebar-dock-border: rgba(255, 255, 255, 0.06);
+  --sidebar-help-btn-bg: #15223c;
+  --sidebar-help-btn-border: rgba(255, 255, 255, 0.07);
   --sidebar-help-btn-text: #e2e8f0;
-  --sidebar-chat-btn-bg: rgba(56, 189, 248, 0.08);
-  --sidebar-chat-btn-border: rgba(56, 189, 248, 0.22);
-  --sidebar-chat-btn-text: #38bdf8;
-  --bg-header: #0b1426;
-  --bg-screen: #070c18;
-  --bg-container: #0d192f;
-  --border-container: rgba(56, 189, 248, 0.22);
-  --bg-subtle: rgba(255, 255, 255, 0.07);
-  --border-subtle: rgba(255, 255, 255, 0.12);
-  --bg-card: #13223d;
-  --bg-kpi: #13223d;
-  --bg-card-hover: #192b4d;
+  --sidebar-chat-btn-bg: rgba(99, 102, 241, 0.16);
+  --sidebar-chat-btn-border: rgba(129, 140, 248, 0.3);
+  --sidebar-chat-btn-text: #a5b4fc;
+  --bg-header: #121e35;
+  --bg-screen: #0d1526;
+  --bg-container: #121e36;
+  --border-container: rgba(255, 255, 255, 0.07);
+  --bg-subtle: #182744;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --bg-card: #15233e;
+  --bg-kpi: #15233e;
+  --bg-card-hover: #1a2c4d;
 
   /* Spécifique Tableau Hero */
-  --table-container-bg: #0a1324;
-  --table-card-bg: #101c33;
-  --table-card-border: rgba(148, 163, 184, 0.28);
+  --table-container-bg: #101a2f;
+  --table-card-bg: #15233e;
+  --table-card-border: rgba(255, 255, 255, 0.08);
   --table-card-title: #ffffff;
   --table-card-desc: #cbd5e1;
-  --table-date-bg: rgba(15, 23, 42, 0.7);
+  --table-date-bg: #0e172a;
   --table-date-text: #cbd5e1;
-  --heuristic-doubt-bg: linear-gradient(180deg, #102444 0%, #0d1a33 100%);
+  --heuristic-doubt-bg: linear-gradient(180deg, #162647 0%, #121f3a 100%);
 
-  --bg-modal: #101c33;
+  --bg-modal: #14213b;
   --text-main: #f8fafc;
   --text-primary: #ffffff;
   --text-secondary: #cbd5e1;
   --text-muted: #94a3b8;
   --text-light: #64748b;
-  --border-color: rgba(255, 255, 255, 0.12);
-  --border-hover: rgba(56, 189, 248, 0.45);
-  --color-primary: #38bdf8;
-  --color-primary-text: #080e1a;
-  --color-accent: #38bdf8;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(129, 140, 248, 0.45);
+  --color-primary: #818cf8;
+  --color-primary-text: #0b1221;
+  --color-accent: #818cf8;
   --color-success: #34d399;
   --color-success-bg: rgba(16, 185, 129, 0.15);
   --color-warning: #fbbf24;
   --color-warning-bg: rgba(245, 158, 11, 0.15);
-  --color-danger: #f87171;
-  --color-danger-bg: rgba(239, 68, 68, 0.15);
+  --color-danger: #fb7185;
+  --color-danger-bg: rgba(244, 63, 94, 0.15);
 
-  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.5);
-  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.55);
-  --shadow-md: 0 6px 16px -1px rgba(0, 0, 0, 0.6);
+  /* Reliefs Soft Neumorphism Dark */
+  --neu-raised: -5px -5px 12px rgba(34, 52, 88, 0.45), 6px 6px 16px rgba(3, 7, 16, 0.65);
+  --neu-raised-sm: -3px -3px 8px rgba(34, 52, 88, 0.38), 4px 4px 10px rgba(3, 7, 16, 0.58);
+  --neu-inset: inset 3px 3px 7px rgba(3, 7, 16, 0.65), inset -2px -2px 6px rgba(42, 63, 106, 0.32);
+  --neu-well: #0d1629;
+
+  --shadow-sm: var(--neu-raised-sm);
+  --shadow-card: var(--neu-raised);
+  --shadow-md: -6px -6px 14px rgba(34, 52, 88, 0.5), 8px 8px 20px rgba(2, 6, 14, 0.72);
 }
 
 :root[data-theme="dark"] .kpi-card,
@@ -386,18 +399,20 @@ body {
 .menu-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 5px 14px;
-  border-radius: 9px;
+  gap: 11px;
+  padding: 9px 14px;
+  border-radius: 14px;
   color: var(--sidebar-text-soft) !important;
-  font-weight: 600;
-  font-size: 0.88rem;
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: 0.82rem;
+  letter-spacing: -0.01em;
   cursor: pointer;
-  transition: all 0.15s ease;
-  border: 1px solid var(--sidebar-item-border);
+  transition: all 0.18s ease;
+  border: none !important;
   background-color: var(--sidebar-item-bg);
   position: relative;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  box-shadow: var(--neu-raised-sm);
 }
 
 .menu-item i {
@@ -411,21 +426,22 @@ body {
 
 .menu-item:hover {
   background-color: var(--sidebar-item-hover-bg) !important;
-  border-color: var(--sidebar-item-hover-border) !important;
   color: var(--sidebar-text) !important;
-  transform: translateX(2px);
+  box-shadow: var(--neu-raised);
+  transform: translateY(-1px);
 }
 
 .menu-item:hover i {
-  color: var(--sidebar-logo-accent) !important;
+  color: var(--color-accent) !important;
 }
 
 .menu-item.active {
   background-color: var(--sidebar-item-active-bg) !important;
   color: var(--sidebar-item-active-text) !important;
-  border: 1.5px solid var(--sidebar-item-active-border) !important;
+  border: none !important;
   font-weight: 700;
-  box-shadow: var(--sidebar-item-active-shadow) !important;
+  box-shadow: var(--neu-inset) !important;
+  transform: none;
 }
 
 .menu-item.active i {
@@ -439,44 +455,6 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   display: block;
-}
-
-/* Tooltip flottant au hover pour les libellés tronqués */
-.menu-item[data-tooltip] {
-  position: relative;
-}
-
-.menu-item[data-tooltip]:hover::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  left: calc(100% + 12px);
-  top: 50%;
-  transform: translateY(-50%);
-  background: #111827;
-  color: #ffffff;
-  padding: 7px 14px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  white-space: nowrap;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  z-index: 999999;
-  pointer-events: none;
-  animation: fadeIn 0.15s ease-out;
-}
-
-.menu-item[data-tooltip]:hover::before {
-  content: '';
-  position: absolute;
-  left: calc(100% + 5px);
-  top: 50%;
-  transform: translateY(-50%);
-  border-width: 6px;
-  border-style: solid;
-  border-color: transparent #111827 transparent transparent;
-  z-index: 999999;
-  pointer-events: none;
 }
 
 /* Main Content Area */
@@ -1758,4 +1736,90 @@ optgroup option {
     font-size: 0.7rem !important;
     border-width: 1px !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   TITO SOFT NEUMORPHISM ORGANIQUE & CHIFFRES LUDIQUES (FREDOKA)
+   ═══════════════════════════════════════════════════════════════════ */
+
+.tpe-section-box,
+.asso-section-box,
+.micro-section-box {
+  background: var(--bg-container) !important;
+  border: 1px solid var(--border-container) !important;
+  border-radius: 24px !important;
+  box-shadow: var(--neu-raised) !important;
+  transition: box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+.page-help-btn {
+  box-shadow: var(--neu-raised-sm);
+  border-color: var(--border-color);
+  color: var(--color-accent);
+}
+
+.page-help-btn:active {
+  box-shadow: var(--neu-inset);
+  transform: scale(0.95);
+}
+
+/* Boutons tactiles (sensation de clic physique) */
+button {
+  transition: transform 0.14s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Chiffres ludiques & lisibles (Fredoka tabular-nums) */
+.tito-num,
+.kpi-card-value,
+.tx-amount-display {
+  font-family: var(--font-numeric, 'Fredoka', 'Outfit', sans-serif) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Piste vumètre creusée (inset neumorphique) */
+.neu-vu-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--neu-well);
+  box-shadow: var(--neu-inset);
+  padding: 2px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.neu-vu-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Pastille d'icône sculptée */
+.neu-icon-well {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  box-shadow: var(--neu-raised-sm);
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+  font-size: 0.85rem;
+}
+
+@keyframes titoPopIn {
+  0% { transform: scale(0.96); opacity: 0.85; }
+  60% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.tito-num-pop {
+  animation: titoPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }

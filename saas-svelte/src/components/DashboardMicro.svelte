@@ -13,6 +13,8 @@
   import { get } from 'svelte/store';
   import PageHeader from './PageHeader.svelte';
   import KpiCard from './KpiCard.svelte';
+  import VuMeterConsole from './VuMeterConsole.svelte';
+  import TitoMood from './TitoMood.svelte';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { name: 'Ma Structure', model: 'micro' });
 
@@ -190,287 +192,314 @@
 </script>
 
 <div class="dashboard-micro-page" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 24px;">
-  <!-- PAGE HEADER AVEC COMPTEURS CIRCULAIRES INTÉGRÉS -->
-  <PageHeader 
-    structureName={activeEntity.name}
-    title="Micro-Entreprise" 
-    mobileTitle="Trésorerie"
-    subtitle="Suivi du CA encaissé, cotisations Urssaf et seuils légaux." 
-  >
-    <!-- Double jauge horizontale en euros (Seuils TVA & Statut Micro) -->
-    <div class="seuils-widget-wrap">
-      <div class="seuils-card">
-        <div class="seuils-card-header">
-          <span class="seuils-card-title">
-            CA encaissé : <strong>{Math.round(caEncaissé).toLocaleString('fr-FR')} €</strong>
+  <!-- BLOC UNIFIÉ TITO : EN-TÊTE + TÂCHES COMPACT + VUMÈTRES SEUILS (? À DROITE) + FORMULE DU CA AU REVENU NET -->
+  <div class="tito-hero-unified">
+    <div class="tito-hero-top">
+      <!-- GAUCHE : TITRE + BADGE TÂCHES COMPACT -->
+      <div class="tito-hero-left">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h1 style="margin: 0; font-family: var(--font-title); font-size: 1.55rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+            {activeEntity.name}
+          </h1>
+          <span style="font-size: 0.74rem; font-weight: 700; color: var(--color-accent); background: rgba(99, 102, 241, 0.12); padding: 4px 10px; border-radius: 999px;">
+            Micro-Entreprise
           </span>
+          <!-- PETIT BLOC COMPACT : X TÂCHES À EFFECTUER -->
           <button
             type="button"
-            class="seuils-info-btn"
-            class:active={showSeuilsInfo}
-            onclick={() => (showSeuilsInfo = !showSeuilsInfo)}
-            title="Comprendre ces deux seuils"
-            aria-label="Comprendre les seuils TVA et micro-entreprise"
-            aria-expanded={showSeuilsInfo}
+            class="tito-mini-tasks-pill {pendingTxCount > 0 ? 'has-pending' : 'all-good'}"
+            onclick={() => activeView.set('categorize')}
+            title={pendingTxCount > 0 ? 'Cliquer pour attribuer vos opérations' : 'Toutes vos opérations sont attribuées'}
           >
-            <i class="fa-solid fa-circle-info"></i>
+            <span class="tito-tasks-dot"></span>
+            <span class="tito-num" style="font-weight: 700;">{pendingTxCount}</span>
+            <span>tâche{pendingTxCount > 1 ? 's' : ''} à effectuer</span>
+            {#if pendingTxCount > 0}
+              <i class="fa-solid fa-arrow-right" style="font-size: 0.65rem;"></i>
+            {/if}
           </button>
         </div>
-
-        <div class="seuils-bars-list">
-          <!-- Barre 1 : Seuil TVA -->
-          <button
-            type="button"
-            class="seuil-bar-row"
-            onclick={() => (showSeuilsInfo = !showSeuilsInfo)}
-            title="Cliquer pour comprendre le seuil de TVA"
-          >
-            <div class="seuil-bar-top">
-              <span class="seuil-bar-name">Seuil de TVA</span>
-              <span class="seuil-bar-ratio">
-                max {selectedRegime.franchiseTVA.toLocaleString('fr-FR')} €
-              </span>
-            </div>
-            <div class="seuil-bar-track">
-              <div class="seuil-bar-fill" style="width: {tvaProgressionPct}%; background: {tvaColor};"></div>
-            </div>
-            <div class="seuil-bar-sub" style="color: {tvaMargeRestante === 0 ? tvaColor : 'var(--text-muted)'};">
-              {#if tvaMargeRestante > 0}
-                Reste <strong>{tvaMargeRestante.toLocaleString('fr-FR')} €</strong> avant de facturer la TVA
-              {:else}
-                <strong>Seuil dépassé</strong> — TVA à ajouter sur vos factures
-              {/if}
-            </div>
-          </button>
-
-          <!-- Barre 2 : Plafond statut Micro -->
-          <button
-            type="button"
-            class="seuil-bar-row"
-            onclick={() => (showSeuilsInfo = !showSeuilsInfo)}
-            title="Cliquer pour comprendre le plafond du statut micro"
-          >
-            <div class="seuil-bar-top">
-              <span class="seuil-bar-name">Statut micro</span>
-              <span class="seuil-bar-ratio">
-                max {selectedRegime.plafondCA.toLocaleString('fr-FR')} €
-              </span>
-            </div>
-            <div class="seuil-bar-track">
-              <div class="seuil-bar-fill" style="width: {plafondProgressionPct}%; background: {plafondColor};"></div>
-            </div>
-            <div class="seuil-bar-sub" style="color: {plafondMargeRestante === 0 ? plafondColor : 'var(--text-muted)'};">
-              {#if plafondMargeRestante > 0}
-                Reste <strong>{plafondMargeRestante.toLocaleString('fr-FR')} €</strong> avant sortie de la micro
-              {:else}
-                <strong>Plafond dépassé</strong> — vigilance régime réel
-              {/if}
-            </div>
-          </button>
-        </div>
+        <p style="margin: 6px 0 0 0; font-size: 0.84rem; color: var(--text-muted);">
+          Suivi du CA encaissé, cotisations Urssaf et seuils légaux.
+        </p>
       </div>
 
-      {#if showSeuilsInfo}
-        <div class="seuils-popover" role="dialog" aria-label="Explication des seuils micro-entreprise">
-          <div class="seuils-popover-head">
-            <span>À quoi servent ces 2 seuils ?</span>
+      <!-- DROITE : 2 JAUGES ARRONDIES (COMPTES À REBOURS TVA & STATUT) -->
+      <div class="seuils-widget-wrap">
+        <div class="seuils-arcs-box">
+          <!-- Jauge arrondie 1 : TVA -->
+          <div class="seuil-arc-item">
             <button
               type="button"
-              class="seuils-popover-close"
-              onclick={() => (showSeuilsInfo = false)}
-              aria-label="Fermer l'explication"
+              class="seuil-mini-help seuil-arc-help"
+              onclick={() => (showSeuilsInfo = !showSeuilsInfo)}
+              title="Comprendre le seuil de TVA"
+              aria-label="Comprendre le seuil de TVA"
             >
-              <i class="fa-solid fa-xmark"></i>
+              <i class="fa-solid fa-question"></i>
             </button>
-          </div>
-          <div class="seuils-popover-item">
-            <div class="seuils-popover-label" style="color: {tvaColor};">
-              Seuil de TVA · {selectedRegime.franchiseTVA.toLocaleString('fr-FR')} €
+            <div class="seuil-arc-svg-wrap">
+              <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
+                <!-- Rail de fond arrondi -->
+                <path
+                  d="M 15 62 A 50 50 0 0 1 115 62"
+                  fill="none"
+                  stroke="var(--neu-well)"
+                  stroke-width="11"
+                  stroke-linecap="round"
+                />
+                <!-- Remplissage actif arrondi -->
+                <path
+                  d="M 15 62 A 50 50 0 0 1 115 62"
+                  fill="none"
+                  stroke={tvaColor}
+                  stroke-width="11"
+                  stroke-linecap="round"
+                  stroke-dasharray="157.08"
+                  stroke-dashoffset={157.08 * (1 - Math.min(100, Math.max(tvaProgressionPct > 0 ? 5 : 0, tvaProgressionPct)) / 100)}
+                  style="transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);"
+                />
+                <!-- Petit point rouge ligne d'arrivée -->
+                <circle cx="115" cy="62" r="2.5" fill="#ef4444" opacity="0.65" />
+              </svg>
+              <div class="seuil-arc-center">
+                {#if tvaMargeRestante > 0}
+                  <span class="seuil-arc-val tito-num" style="color: {tvaColor};">{tvaMargeRestante.toLocaleString('fr-FR')} €</span>
+                {:else}
+                  <span class="seuil-arc-val tito-num" style="color: {tvaColor};">Atteint</span>
+                {/if}
+                <span class="seuil-arc-cap tito-num">/ {selectedRegime.franchiseTVA.toLocaleString('fr-FR')} €</span>
+              </div>
             </div>
-            <p>
-              Si votre CA annuel dépasse ce seuil, vous devez <strong>ajouter la TVA sur vos factures</strong> et la déclarer aux impôts.
-            </p>
-          </div>
-          <div class="seuils-popover-item">
-            <div class="seuils-popover-label" style="color: {plafondColor};">
-              Statut micro · jusqu'à {selectedRegime.plafondCA.toLocaleString('fr-FR')} €
+            <div class="seuil-arc-label">
+              {#if tvaMargeRestante > 0}
+                avant de <strong>facturer la TVA</strong>
+              {:else}
+                <strong style="color: {tvaColor};">TVA à facturer</strong>
+              {/if}
             </div>
-            <p>
-              Si votre CA dépasse ce plafond <strong>2 années de suite</strong>, vous quittez le régime micro et passez au régime réel.
-            </p>
+          </div>
+
+          <!-- Jauge arrondie 2 : Statut micro -->
+          <div class="seuil-arc-item">
+            <button
+              type="button"
+              class="seuil-mini-help seuil-arc-help"
+              onclick={() => (showSeuilsInfo = !showSeuilsInfo)}
+              title="Comprendre le plafond du statut micro"
+              aria-label="Comprendre le plafond du statut micro"
+            >
+              <i class="fa-solid fa-question"></i>
+            </button>
+            <div class="seuil-arc-svg-wrap">
+              <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
+                <!-- Rail de fond arrondi -->
+                <path
+                  d="M 15 62 A 50 50 0 0 1 115 62"
+                  fill="none"
+                  stroke="var(--neu-well)"
+                  stroke-width="11"
+                  stroke-linecap="round"
+                />
+                <!-- Remplissage actif arrondi -->
+                <path
+                  d="M 15 62 A 50 50 0 0 1 115 62"
+                  fill="none"
+                  stroke={plafondColor}
+                  stroke-width="11"
+                  stroke-linecap="round"
+                  stroke-dasharray="157.08"
+                  stroke-dashoffset={157.08 * (1 - Math.min(100, Math.max(plafondProgressionPct > 0 ? 5 : 0, plafondProgressionPct)) / 100)}
+                  style="transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);"
+                />
+                <!-- Petit point rouge ligne d'arrivée -->
+                <circle cx="115" cy="62" r="2.5" fill="#ef4444" opacity="0.65" />
+              </svg>
+              <div class="seuil-arc-center">
+                {#if plafondMargeRestante > 0}
+                  <span class="seuil-arc-val tito-num" style="color: {plafondColor};">{plafondMargeRestante.toLocaleString('fr-FR')} €</span>
+                {:else}
+                  <span class="seuil-arc-val tito-num" style="color: {plafondColor};">Atteint</span>
+                {/if}
+                <span class="seuil-arc-cap tito-num">/ {selectedRegime.plafondCA.toLocaleString('fr-FR')} €</span>
+              </div>
+            </div>
+            <div class="seuil-arc-label">
+              {#if plafondMargeRestante > 0}
+                avant de <strong>changer de statut</strong>
+              {:else}
+                <strong style="color: {plafondColor};">Changement de statut</strong>
+              {/if}
+            </div>
           </div>
         </div>
-      {/if}
+
+        {#if showSeuilsInfo}
+          <div class="seuils-popover" role="dialog" aria-label="Explication des seuils micro-entreprise">
+            <div class="seuils-popover-head">
+              <span>À quoi servent ces 2 seuils ?</span>
+              <button
+                type="button"
+                class="seuils-popover-close"
+                onclick={() => (showSeuilsInfo = false)}
+                aria-label="Fermer l'explication"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <div class="seuils-popover-item">
+              <div class="seuils-popover-label" style="color: {tvaColor};">
+                Seuil de TVA · {selectedRegime.franchiseTVA.toLocaleString('fr-FR')} €
+              </div>
+              <p>
+                Si votre CA annuel dépasse ce seuil, vous devez <strong>ajouter la TVA sur vos factures</strong> et la déclarer aux impôts.
+              </p>
+            </div>
+            <div class="seuils-popover-item">
+              <div class="seuils-popover-label" style="color: {plafondColor};">
+                Statut micro · jusqu'à {selectedRegime.plafondCA.toLocaleString('fr-FR')} €
+              </div>
+              <p>
+                Si votre CA dépasse ce plafond <strong>2 années de suite</strong>, vous quittez le régime micro et passez au régime réel.
+              </p>
+            </div>
+          </div>
+        {/if}
+      </div>
     </div>
 
-    <button 
-      type="button" 
-      onclick={() => openHelpGuide('accueil')}
-      title="Guide d'utilisation pour l'accueil"
-      aria-label="Guide d'utilisation pour l'accueil"
-      class="page-help-btn"
-    >
-      <i class="fa-solid fa-question"></i>
-    </button>
-  </PageHeader>
+    <!-- LIGNE COMPACTE "DU CA AU REVENU NET" AVEC SMILEYS TITO SUR-MESURE -->
+    <div class="tito-hero-formula" aria-label="Calcul du chiffre d'affaires au revenu net">
+      <div class="tito-formula-chain tito-num">
+        <div class="tito-formula-step">
+          <TitoMood mood="happy" size={22} />
+          <span class="tito-formula-val" style="color: var(--color-success);">{caEncaissé.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>CA encaissé</small></span>
+        </div>
+        <span class="tito-formula-op">−</span>
+        <div class="tito-formula-step">
+          <TitoMood mood="ugh" size={22} />
+          <span class="tito-formula-val" style="color: var(--color-warning);">{depensesReelles.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Frais pro</small></span>
+        </div>
+        <span class="tito-formula-op">=</span>
+        <div class="tito-formula-step">
+          <TitoMood mood="okay" size={22} />
+          <span class="tito-formula-pill">{soldeTresorerie.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Avant URSSAF</small></span>
+        </div>
+        <span class="tito-formula-op">−</span>
+        <div class="tito-formula-step">
+          <TitoMood mood="cry" size={22} />
+          <span class="tito-formula-val" style="color: var(--color-warning);">{urssafEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>URSSAF</small></span>
+        </div>
+        <span class="tito-formula-op">=</span>
+        <div class="tito-formula-step">
+          <TitoMood mood="proud" size={22} />
+          <span class="tito-formula-pill net">{resteNetEnPoche.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Revenu net</small></span>
+        </div>
+      </div>
+    </div>
+  </div>
 
-  <!-- 1. CADRE SOCIAL & INDICATEURS -->
+  <!-- 1. CONSOLE INDICATEURS (5 VUMÈTRES VERTICAUX AVEC SMILEYS) -->
   <div style="display: flex; flex-direction: column; gap: 18px;">
 
-    <!-- BANDEAU SÉLECTEUR DE RÉGIME ET TAUX URSSAF -->
-    <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 18px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 30px;">
-      <div>
-        <span style="font-size: 0.74rem; text-transform: uppercase; font-weight: 800; color: #64748b; letter-spacing: 0.05em; display: block; margin-bottom: 4px;">
-          Cotisations sociales & seuils légaux
-        </span>
-        <div style="font-weight: 800; font-size: 1.02rem; color: #0f172a; font-family: var(--font-title);">
-          Barème URSSAF et plafonds applicables
-        </div>
-        <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 3px;">
-          Calibre automatiquement vos cotisations URSSAF, votre reste net et vos jauges TVA / statut.
-        </div>
-      </div>
+    <!-- 1. BLOC GÉNÉRAL INDICATEURS + RADIO RÉGIME URSSAF INTÉGRÉ -->
+    <div class="micro-section-box" style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 10px;">
+      <div class="micro-kpi-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+        <h3 style="font-family: var(--font-title); font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-sliders" style="color: var(--color-accent); font-size: 0.95rem;"></i> Indicateurs
+        </h3>
 
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <label for="dashboard-regime-select" style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); white-space: nowrap;">Votre catégorie :</label>
-        <select 
-          id="dashboard-regime-select"
-          value={selectedRegimeKey}
-          onchange={(e) => changeRegime(/** @type {HTMLSelectElement} */ (e.target).value)}
-          style="padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--border-subtle); background: #ffffff; font-weight: 700; font-size: 0.88rem; color: #0f172a; cursor: pointer;"
+        <!-- SÉLECTEUR RADIO TACTILE 3 OPTIONS (ZÉRO JARGON) -->
+        <div
+          role="radiogroup"
+          aria-label="Type d'activité micro-entreprise"
+          style="display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--neu-well); box-shadow: var(--neu-inset);"
         >
-          {#each Object.entries(REGIMES_URSSAF) as [key, r]}
-            <option value={key}>{r.label} ({(r.rate * 100).toFixed(1)}%)</option>
+          {#each [
+            { key: 'services_bic', label: 'Services', pct: '21,2%' },
+            { key: 'services_bnc', label: 'Libéral', pct: '25,8%' },
+            { key: 'vente_bic', label: 'Vente', pct: '12,3%' }
+          ] as opt}
+            {@const isActive = selectedRegimeKey === opt.key}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={isActive}
+              onclick={() => changeRegime(opt.key)}
+              title={REGIMES_URSSAF[opt.key]?.label}
+              style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-size: 0.78rem; font-weight: 700; transition: all 0.18s ease; {isActive ? 'background: var(--bg-card); color: var(--color-accent); box-shadow: var(--neu-raised-sm);' : 'background: transparent; color: var(--text-muted);'}"
+            >
+              <span style="width: 7px; height: 7px; border-radius: 50%; background: {isActive ? 'var(--color-accent)' : 'var(--text-light)'}; opacity: {isActive ? 1 : 0.4};"></span>
+              <span>{opt.label}</span>
+              <span class="tito-num" style="font-size: 0.72rem; opacity: 0.8;">{opt.pct}</span>
+            </button>
           {/each}
-        </select>
-      </div>
-    </div>
-
-    <!-- 1. BLOC GÉNÉRAL INDICATEURS (ENGLOBANT LE TITRE) -->
-    <div class="micro-section-box" style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 30px;">
-      <div class="micro-kpi-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-        <h3 style="font-family: var(--font-title); font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-chart-line" style="color: #2563eb; font-size: 0.95rem;"></i> Indicateurs
-        </h3>
-        <span style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
-          Chiffres clés et trésorerie en temps réel
-        </span>
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;">
-        <KpiCard 
-          label="CA Encaissé" 
-          value={caEncaissé.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-          subtext="Recettes clients encaissées"
-        />
-
-        <KpiCard 
-          label="Frais professionnels" 
-          value={`-${depensesReelles.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`} 
-          subtext="Achats, logiciels et frais payés"
-        />
-
-        <KpiCard 
-          label="Solde avant URSSAF" 
-          value={soldeTresorerie.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-          subtext="CA encaissé − frais professionnels"
-        />
-
-        <KpiCard 
-          label="Cotisations URSSAF" 
-          value={`-${urssafEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`} 
-          subtext={`À prévoir (${(selectedRegime.rate * 100).toFixed(1)}% · ${selectedRegime.shortLabel})`}
-        />
-
-        <KpiCard 
-          label="Revenu net" 
-          value={resteNetEnPoche.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-          subtext={`Après frais & URSSAF (${margePct}% de marge)`}
-        />
-      </div>
-    </div>
-
-    <!-- 2. BLOC GÉNÉRAL TÂCHES À EFFECTUER (ENGLOBANT LE TITRE) -->
-    <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 30px; display: flex; flex-direction: column; gap: 12px; max-width: 580px;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <h3 style="font-family: var(--font-title); font-size: 1.02rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-list-check" style="color: #2563eb; font-size: 0.92rem;"></i> Tâches à effectuer
-        </h3>
-        <span style="background: {pendingTxCount > 0 ? '#ef4444' : '#10b981'}; color: #ffffff; font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 9999px;">
-          {pendingTxCount}
-        </span>
-      </div>
-
-      <!-- Bloc tâche : blanc avec ombre douce et largeur maîtrisée -->
-      <div style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: var(--bg-card, #ffffff); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); max-width: 540px;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 38px; height: 38px; border-radius: 10px; background: var(--bg-subtle, #f1f5f9); border: none; color: {pendingTxCount > 0 ? '#d97706' : '#16a34a'}; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;">
-            <i class="fa-solid {pendingTxCount > 0 ? 'fa-arrows-split-up-and-left' : 'fa-circle-check'}"></i>
-          </div>
-          <div>
-            <div style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">
-              {pendingTxCount > 0 ? `Vous devez attribuer ${pendingTxCount} opération${pendingTxCount > 1 ? 's' : ''}` : "Vous n'avez aucune attribution en attente"}
-            </div>
-            <div style="font-size: 0.78rem; color: #64748b; line-height: 1.35;">
-              {pendingTxCount > 0 ? 'Classez ces mouvements bancaires pour actualiser vos indicateurs et vos registres légaux.' : 'Toutes vos opérations sont classées et votre comptabilité est à jour.'}
-            </div>
-          </div>
-        </div>
-        <button 
-          type="button" 
-          class="btn btn-sm" 
-          onclick={() => activeView.set('categorize')}
-          style="background: #0f172a; color: #ffffff; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer; flex-shrink: 0;"
-        >
-          {pendingTxCount > 0 ? 'Attribuer' : 'Consulter'}
-        </button>
-      </div>
-    </div>
-
-    <!-- 3. BLOC GÉNÉRAL PANORAMA DE TRÉSORERIE (ENGLOBANT LE TITRE) -->
-    <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 30px;">
-      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-        <h3 style="font-family: var(--font-title); font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-calculator" style="color: #2563eb; font-size: 0.95rem;"></i> Du CA au revenu net
-        </h3>
-        <span style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
-          Votre calcul en direct, sans jargon
-        </span>
-      </div>
-
-      <div style="background: var(--bg-card, #ffffff); border: none; border-radius: 12px; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; font-size: 0.88rem; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06); width: 100%; box-sizing: border-box;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="color: #475569; font-weight: 700;">Calcul direct :</span>
-        </div>
-        <div style="display: flex; align-items: center; gap: 8px; font-weight: 800; font-family: var(--font-title); flex-wrap: wrap;">
-          <span style="color: var(--text-main);" title="Recettes clients encaissées">{caEncaissé.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">(CA encaissé)</span></span>
-          <span style="color: var(--text-muted);">−</span>
-          <span style="color: var(--color-danger, #f87171);" title="Achats, logiciels et frais payés">{depensesReelles.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">(Frais pro)</span></span>
-          <span style="color: var(--text-muted);">=</span>
-          <span style="color: var(--color-accent, #38bdf8); background: rgba(56, 189, 248, 0.12); padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.32);" title="Solde avant cotisations URSSAF">{soldeTresorerie.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <span style="font-size: 0.72rem; opacity: 0.85; font-weight: 600;">(Solde avant URSSAF)</span></span>
-          <span style="color: var(--text-muted);">−</span>
-          <span style="color: var(--color-warning, #fbbf24);" title="Cotisations URSSAF à prévoir">{urssafEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">(URSSAF)</span></span>
-          <span style="color: var(--text-muted);">=</span>
-          <span style="color: var(--color-success, #34d399); background: var(--color-success-bg, rgba(16, 185, 129, 0.14)); padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.38);" title="Revenu net après frais et URSSAF">{resteNetEnPoche.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <span style="font-size: 0.72rem; opacity: 0.85; font-weight: 600;">(Revenu net)</span></span>
         </div>
       </div>
+
+      <VuMeterConsole items={[
+        {
+          id: 'ca',
+          label: 'CA Encaissé',
+          value: caEncaissé.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }),
+          pct: caEncaissé > 0 ? Math.min(100, Math.max(10, Math.round((caEncaissé / Math.max(caEncaissé, depensesReelles, 1)) * 100))) : 0,
+          subtext: 'Recettes clients encaissées',
+          guideTip: "C'est votre chiffre d'affaires réellement encaissé : c'est exactement ce montant qui sert à déclarer à l'URSSAF.",
+          accent: 'emerald',
+          icon: 'fa-arrow-trend-up',
+          actionLabel: 'Voir le livre des recettes',
+          onAction: () => activeView.set('books')
+        },
+        {
+          id: 'frais',
+          label: 'Frais pro',
+          value: `-${depensesReelles.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`,
+          pct: depensesReelles > 0 ? Math.min(100, Math.max(10, Math.round((depensesReelles / Math.max(caEncaissé, depensesReelles, 1)) * 100))) : 0,
+          subtext: 'Achats, logiciels et frais payés',
+          guideTip: "Vos dépenses professionnelles réelles : en micro-entreprise elles ne sont pas déduites de l'URSSAF, mais les suivre vous montre votre vrai bénéfice.",
+          accent: 'coral',
+          icon: 'fa-receipt',
+          actionLabel: 'Attribuer mes dépenses',
+          onAction: () => activeView.set('categorize')
+        },
+        {
+          id: 'urssaf',
+          label: 'URSSAF',
+          value: `-${urssafEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`,
+          pct: caEncaissé > 0 ? Math.min(100, Math.max(8, Math.round((urssafEstimee / Math.max(caEncaissé, 1)) * 100))) : 0,
+          subtext: `À prévoir (${(selectedRegime.rate * 100).toFixed(1)}% · ${selectedRegime.shortLabel})`,
+          guideTip: 'Montant estimé à mettre de côté pour votre prochaine déclaration URSSAF — zéro mauvaise surprise.',
+          accent: 'amber',
+          icon: 'fa-landmark'
+        },
+        {
+          id: 'net',
+          label: 'Revenu net',
+          value: resteNetEnPoche.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }),
+          pct: caEncaissé > 0 ? Math.min(100, Math.max(8, Math.round((Math.max(0, resteNetEnPoche) / Math.max(caEncaissé, 1)) * 100))) : 0,
+          subtext: `Après frais & URSSAF (${margePct}% de marge)`,
+          guideTip: "Ce qu'il vous reste vraiment en poche une fois vos frais et vos cotisations URSSAF retirés.",
+          accent: resteNetEnPoche >= 0 ? 'indigo' : 'coral',
+          icon: 'fa-wallet'
+        }
+      ]} />
     </div>
 
   </div>
 
-  <!-- 5. DERNIÈRES OPÉRATIONS BANCAIRES (ALIGNÉ AVEC LES AUTRES STRUCTURES) -->
-  <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); padding: 20px; margin-bottom: 30px;">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+  <!-- 5. DERNIÈRES OPÉRATIONS BANCAIRES (SOFT NEUMORPHISM) -->
+  <div class="tito-tx-section">
+    <div class="tito-tx-header">
       <div>
-        <h2 style="font-family: var(--font-title); font-size: 1.12rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-list-check" style="color: #2563eb; font-size: 0.95rem;"></i>
+        <h2 class="tito-tx-title">
+          <i class="fa-solid fa-list-check" style="color: var(--color-accent); font-size: 0.88rem;"></i>
           {#if showAllTransactions}
             Écritures bancaires ({txSearch.trim() ? `${filteredTx.length} résultat${filteredTx.length > 1 ? 's' : ''}` : `${activeTx.length} opérations`})
           {:else}
             Dernières écritures bancaires traitées
           {/if}
         </h2>
-        <span style="font-size: 0.8rem; color: #64748b; font-weight: 600; margin-top: 2px; display: block;">
+        <span class="tito-tx-sub">
           {#if showAllTransactions}
             {txSearch.trim() ? `Recherche parmi les ${activeTx.length} écritures de votre micro-entreprise` : 'Historique complet des mouvements bancaires (recettes et frais)'}
           {:else}
@@ -482,48 +511,47 @@
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
         {#if showAllTransactions}
           <div style="position: relative; display: flex; align-items: center;">
-            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; color: #94a3b8; font-size: 0.78rem; pointer-events: none;"></i>
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; color: var(--text-light); font-size: 0.74rem; pointer-events: none;"></i>
             <input 
               type="text" 
-              placeholder="Libellé, compte, montant..." 
+              placeholder="Libellé, catégorie, montant..." 
               bind:value={txSearch} 
               oninput={() => currentPage = 1}
-              style="padding: 6px 12px 6px 30px; font-size: 0.82rem; border: 1.5px solid var(--border-color); border-radius: 8px; width: 230px; background: var(--bg-card); color: var(--text-main);"
+              class="tito-tx-search"
             />
           </div>
         {/if}
 
         <button 
           type="button"
-          class="btn btn-sm" 
-          onclick={toggleShowAll} 
-          style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 6px; padding: 6px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;"
+          class="tito-tx-toggle-btn" 
+          onclick={toggleShowAll}
         >
           {#if showAllTransactions}
-            <i class="fa-solid fa-chevron-up"></i>
-            Réduire l'affichage (8 dernières)
+            <i class="fa-solid fa-chevron-up" style="font-size: 0.68rem;"></i>
+            Réduire (8 dernières)
           {:else}
             Voir toutes les opérations ({activeTx.length})
-            <i class="fa-solid fa-chevron-down"></i>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.68rem;"></i>
           {/if}
         </button>
       </div>
     </div>
 
-    <div class="table-container desktop-tx-table" style="border: 1px solid var(--border-color); border-radius: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; background: var(--bg-card); box-shadow: var(--shadow-sm);">
-      <table class="custom-table" style="width: 100%; border-collapse: collapse;">
+    <div class="tito-tx-table-wrap desktop-tx-table">
+      <table class="tito-tx-table">
         <thead>
-          <tr style="background: var(--bg-container); border-bottom: 1.5px solid var(--border-container);">
-            <th style="padding: 12px 14px; font-weight: 700; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Date</th>
-            <th style="padding: 12px 14px; font-weight: 700; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Libellé Opération</th>
-            <th style="padding: 12px 14px; font-weight: 700; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Nomenclature comptable</th>
-            <th style="text-align: right; padding: 12px 14px; font-weight: 700; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Montant</th>
+          <tr>
+            <th>Date</th>
+            <th>Libellé</th>
+            <th>Catégorie</th>
+            <th style="text-align: right;">Montant</th>
           </tr>
         </thead>
         <tbody>
           {#if displayedTx.length === 0}
             <tr>
-              <td colspan="4" style="text-align: center; padding: 32px; color: var(--text-muted); font-size: 0.92rem;">
+              <td colspan="4" style="text-align: center; padding: 28px; color: var(--text-muted); font-size: 0.82rem;">
                 {activeTx.length === 0 ? "Aucune opération bancaire enregistrée pour cette structure." : "Aucune opération ne correspond à votre recherche."}
               </td>
             </tr>
@@ -531,25 +559,25 @@
             {#each displayedTx as tx}
               {@const isAttributed = tx.compteAttribué && tx.compteAttribué !== '699' && tx.statut === 'attribue'}
               {@const isUnassigned = !tx.compteAttribué || tx.compteAttribué === '699'}
-              <tr style="border-bottom: 1px solid var(--border-container); background: transparent;">
-                <td style="color: var(--text-muted); white-space: nowrap; padding: 12px 14px; font-weight: 600; font-size: 0.86rem;">{formatDateFr(tx.date)}</td>
-                <td style="font-weight: 600; color: var(--text-main); padding: 12px 14px; font-size: 0.88rem;">{tx.libelle}</td>
-                <td style="padding: 12px 14px;">
+              <tr>
+                <td class="tito-tx-date">{formatDateFr(tx.date)}</td>
+                <td class="tito-tx-label">{tx.libelle}</td>
+                <td>
                   {#if isAttributed}
-                    <span class="badge" style="background: rgba(56, 189, 248, 0.14); color: var(--color-accent); border: 1px solid rgba(56, 189, 248, 0.35); font-weight: 700; font-size: 0.74rem;">
+                    <span class="tito-tx-badge attributed">
                       {getAccountLabel(tx.compteAttribué)}
                     </span>
                   {:else if isUnassigned}
-                    <span class="badge" style="background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 700; font-size: 0.74rem;">
-                      À attribuer (699)
+                    <span class="tito-tx-badge pending">
+                      À attribuer
                     </span>
                   {:else}
-                    <span class="badge badge-muted" style="font-weight: 700; font-size: 0.74rem;">
+                    <span class="tito-tx-badge muted">
                       {getAccountLabel(tx.compteAttribué)}
                     </span>
                   {/if}
                 </td>
-                <td style="text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; padding: 12px 14px; font-size: 0.92rem; color: {tx.credit > 0 ? 'var(--color-success)' : 'var(--text-main)'};">
+                <td class="tito-tx-amount tito-num" style="color: {tx.credit > 0 ? 'var(--color-success)' : 'var(--text-main)'};">
                   {tx.credit > 0 ? '+' : ''}{(tx.credit || -tx.debit).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                 </td>
               </tr>
@@ -964,5 +992,431 @@
       color: #38bdf8;
       border: 1px solid rgba(56, 189, 248, 0.3);
     }
+  }
+
+  .seuils-arcs-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    padding: 16px 20px 14px 20px;
+    border-radius: 18px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    box-sizing: border-box;
+  }
+
+  .seuil-arc-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .seuil-arc-help {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    font-size: 0.66rem;
+  }
+
+  .seuil-arc-svg-wrap {
+    position: relative;
+    width: 132px;
+    height: 76px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .seuil-arc-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .seuil-arc-center {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+    pointer-events: none;
+  }
+
+  .seuil-arc-val {
+    font-size: 0.94rem;
+    font-weight: 700;
+  }
+
+  .seuil-arc-cap {
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .seuil-arc-label {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .seuil-arc-label strong {
+    color: var(--text-main);
+    font-weight: 700;
+  }
+
+  .seuil-mini-help {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--color-accent);
+    font-size: 0.72rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, box-shadow 0.16s ease, color 0.14s ease;
+  }
+
+  .seuil-mini-help:hover {
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .seuil-mini-help:active {
+    box-shadow: var(--neu-inset);
+    transform: scale(0.95);
+  }
+
+  @media (max-width: 640px) {
+    .seuils-arcs-box {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* BLOC HERO UNIFIÉ TITO */
+  .tito-hero-unified {
+    background: var(--bg-container);
+    border: 1px solid var(--border-container);
+    border-radius: 24px;
+    padding: 22px 24px 18px 24px;
+    box-shadow: var(--neu-raised);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .tito-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 28px;
+  }
+
+  .tito-hero-left {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+  }
+
+  .seuils-widget-wrap {
+    position: relative;
+    flex: 1 1 340px;
+    min-width: 0;
+  }
+
+  .tito-mini-tasks-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: none;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.16s ease;
+  }
+
+  .tito-mini-tasks-pill.has-pending {
+    color: var(--color-warning);
+  }
+
+  .tito-mini-tasks-pill.all-good {
+    color: var(--color-success);
+  }
+
+  .tito-mini-tasks-pill:hover {
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .tito-mini-tasks-pill:active {
+    box-shadow: var(--neu-inset);
+    transform: scale(0.97);
+  }
+
+  .tito-tasks-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .tito-hero-formula {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    padding: 18px 26px;
+    border-radius: 18px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+  }
+
+  .tito-formula-chain {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .tito-formula-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .tito-formula-val {
+    padding: 4px 2px;
+    line-height: 1.2;
+  }
+
+  .tito-formula-chain small {
+    font-family: var(--font-body);
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: block;
+    margin: 3px 0 0 0;
+    text-align: center;
+  }
+
+  .tito-formula-op {
+    color: var(--text-light);
+    font-weight: 700;
+    font-size: 1rem;
+    padding-bottom: 5px;
+    line-height: 1.2;
+  }
+
+  .tito-formula-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--color-accent);
+    line-height: 1.2;
+  }
+
+  .tito-formula-pill.net {
+    color: var(--color-success);
+  }
+
+  /* TABLEAU DES DERNIÈRES ÉCRITURES (SOFT NEUMORPHISM FIN & AÉRÉ) */
+  .tito-tx-section {
+    background: var(--bg-container);
+    border: 1px solid var(--border-container);
+    border-radius: 24px;
+    box-shadow: var(--neu-raised);
+    padding: 20px 22px;
+    margin-bottom: 30px;
+  }
+
+  .tito-tx-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tito-tx-title {
+    font-family: var(--font-title);
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tito-tx-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-top: 2px;
+    display: block;
+  }
+
+  .tito-tx-search {
+    padding: 6px 14px 6px 32px;
+    font-size: 0.78rem;
+    border: none;
+    border-radius: 999px;
+    width: 220px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    color: var(--text-main);
+    outline: none;
+  }
+
+  .tito-tx-toggle-btn {
+    appearance: none;
+    background: var(--bg-card);
+    border: none;
+    box-shadow: var(--neu-raised-sm);
+    color: var(--text-main);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-weight: 700;
+    font-size: 0.76rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.14s ease, box-shadow 0.16s ease, color 0.15s ease;
+  }
+
+  .tito-tx-toggle-btn:hover {
+    color: var(--color-accent);
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .tito-tx-toggle-btn:active {
+    box-shadow: var(--neu-inset);
+    transform: scale(0.97);
+  }
+
+  .tito-tx-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 16px;
+    background: var(--bg-card);
+    box-shadow: var(--neu-inset);
+    padding: 4px 6px;
+  }
+
+  .tito-tx-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+  }
+
+  .tito-tx-table thead th {
+    padding: 9px 12px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: left;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .tito-tx-table tbody tr {
+    transition: background-color 0.14s ease;
+  }
+
+  .tito-tx-table tbody tr:hover {
+    background: rgba(99, 102, 241, 0.04);
+  }
+
+  .tito-tx-table tbody td {
+    padding: 9px 12px;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+  }
+
+  .tito-tx-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .tito-tx-date {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .tito-tx-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.35;
+    max-width: 440px;
+  }
+
+  .tito-tx-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    border: none;
+    white-space: nowrap;
+  }
+
+  .tito-tx-badge.attributed {
+    background: rgba(99, 102, 241, 0.1);
+    color: var(--color-accent);
+  }
+
+  .tito-tx-badge.pending {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+  }
+
+  .tito-tx-badge.muted {
+    background: var(--neu-well);
+    color: var(--text-muted);
+  }
+
+  .tito-tx-amount {
+    text-align: right;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
   }
 </style>

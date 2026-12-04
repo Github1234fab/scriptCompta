@@ -79,10 +79,10 @@
       <i class="fa-solid fa-xmark"></i>
     </button>
 
-    <!-- Logo brand Tito -->
-    <div style="display: flex; align-items: center; justify-content: center; padding: 4px 0;">
-      <span style="font-family: inherit; font-size: 1.85rem; font-weight: 900; letter-spacing: -0.03em; color: var(--sidebar-logo-color); user-select: none;">
-        Ti<span style="color: var(--sidebar-logo-accent);">t</span>o
+    <!-- Logo brand Tito officiel (point du i + flèche rouge français) -->
+    <div style="display: flex; align-items: center; justify-content: center; padding: 6px 0 4px 0;">
+      <span style="position: relative; display: inline-flex; align-items: baseline; font-family: var(--font-numeric, 'Fredoka', 'Outfit', sans-serif); font-size: 2rem; font-weight: 700; letter-spacing: -0.04em; color: var(--sidebar-logo-color); user-select: none; line-height: 1;">
+        T<span style="position: relative; display: inline-block;">ı<svg width="16" height="14" viewBox="0 0 18 16" fill="none" style="position: absolute; top: -4px; left: -1px; overflow: visible;" aria-hidden="true"><circle cx="4.5" cy="9.5" r="3.4" fill="#ef4444"/><path d="M8.5 5.2L15.2 2.4L12.6 9.2L11.2 6.4L8.5 5.2Z" fill="#ef4444"/></svg></span>to
       </span>
     </div>
 
@@ -202,31 +202,45 @@
   <nav class="sidebar-nav-container" style="flex: 1 1 0%; min-height: 0; padding: 14px 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;">
     <ul class="sidebar-menu" style="list-style: none; padding: 0; margin: 0;">
       
-      <!-- 1. ACCUEIL -->
+      <!-- 1. ACCUEIL (ÉCRAN D'INTRO GUIDÉ) -->
       <li>
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <span 
-           id="menu-dashboard" 
-           class="menu-item {$activeView === 'dashboard' ? 'active' : ''}" 
+           id="menu-home" 
+           class="menu-item {$activeView === 'home' ? 'active' : ''}" 
            data-tooltip="Accueil"
            title="Accueil"
-           onclick={() => handleNav('dashboard')}>
+           onclick={() => handleNav('home')}>
           <i class="fa-solid fa-house"></i>
           <span class="menu-label-text">Accueil</span>
         </span>
       </li>
 
-      <!-- 2. ATTRIBUTION -->
+      <!-- 2. TABLEAU DE BORD (VUMÈTRES) -->
+      <li>
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <span 
+           id="menu-dashboard" 
+           class="menu-item {$activeView === 'dashboard' ? 'active' : ''}" 
+           data-tooltip="Tableau de bord"
+           title="Tableau de bord"
+           onclick={() => handleNav('dashboard')}>
+          <i class="fa-solid fa-sliders"></i>
+          <span class="menu-label-text">Tableau de bord</span>
+        </span>
+      </li>
+
+      <!-- 3. MON RELEVÉ -->
       <li>
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <span 
            id="menu-categorize" 
            class="menu-item {$activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces' ? 'active' : ''}" 
-           data-tooltip="Attribution"
-           title="Attribution"
+           data-tooltip="Mon relevé"
+           title="Mon relevé"
            onclick={() => handleNav('categorize')}>
-          <i class="fa-solid fa-arrows-split-up-and-left"></i>
-          <span class="menu-label-text">Attribution</span>
+          <i class="fa-solid fa-file-lines"></i>
+          <span class="menu-label-text">Mon relevé</span>
           {#if pendingTxBadgeCount > 0}
             <span class="badge" id="pending-tx-badge" style="margin-left: auto; background: #f59e0b; color: #ffffff; font-size: 0.62rem; padding: 2px 7px; border-radius: 10px; font-weight: 800; min-width: 18px; text-align: center; flex-shrink: 0;">{pendingTxBadgeCount}</span>
           {/if}
@@ -304,24 +318,26 @@
   .org-switcher-btn {
     width: 100%;
     background: var(--sidebar-switcher-bg);
-    border: 1.5px solid rgba(129, 140, 248, 0.45);
-    border-radius: 10px;
-    padding: 9px 11px;
+    border: none;
+    border-radius: 14px;
+    padding: 10px 12px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     cursor: pointer;
     text-align: left;
-    transition: all 0.15s ease;
+    transition: all 0.18s ease;
     outline: none;
-    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.1);
+    box-shadow: var(--neu-raised-sm);
   }
 
-  .org-switcher-btn:hover,
+  .org-switcher-btn:hover {
+    box-shadow: var(--neu-raised);
+  }
+
   .org-switcher-btn.open {
-    border-color: #818cf8;
-    box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.18), 0 4px 12px rgba(15, 23, 42, 0.14);
+    box-shadow: var(--neu-inset);
   }
 
   .org-switcher-caret {
@@ -382,13 +398,15 @@
   .sidebar-help-item {
     color: var(--sidebar-help-btn-text) !important;
     background: var(--sidebar-help-btn-bg) !important;
-    border-color: var(--sidebar-help-btn-border) !important;
+    border: none !important;
+    box-shadow: var(--neu-raised-sm) !important;
   }
 
   .sidebar-chat-item {
     color: var(--sidebar-chat-btn-text) !important;
     background: var(--sidebar-chat-btn-bg) !important;
-    border-color: var(--sidebar-chat-btn-border) !important;
+    border: none !important;
+    box-shadow: var(--neu-raised-sm) !important;
   }
 
   .sidebar-chat-item i {

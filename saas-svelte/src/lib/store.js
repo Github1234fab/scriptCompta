@@ -157,7 +157,7 @@ export function closeMobileSidebar() {
 }
 
 // Visual states
-export const activeView = writable('dashboard');
+export const activeView = writable('home');
 export const toastMessage = writable('');
 export const activeTxId = writable(null); // Active transaction in categorization panel
 

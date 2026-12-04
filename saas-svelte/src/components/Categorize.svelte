@@ -1560,224 +1560,142 @@
   }
 </script>
 
-<div class="page-title-section" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 24px; flex-wrap: wrap;">
-  <div>
-    <h1 class="page-title" style="margin: 0; font-size: 1.4rem; font-weight: 800; color: var(--text-main);">Libellés & Attribution</h1>
-    <p class="page-subtitle" style="margin: 4px 0 0 0; font-size: 0.86rem; color: var(--text-muted);">Importez vos opérations bancaires et attribuez-les facilement. Le dictionnaire d'attribution retient automatiquement vos choix.</p>
-  </div>
-
-  <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-    <!-- Bouton Aide & Guide d'attribution -->
-    <button 
-      type="button" 
-      onclick={() => openHelpGuide('attribution')}
-      title="Guide d'utilisation pour l'attribution"
-      aria-label="Guide d'utilisation pour l'attribution"
-      class="page-help-btn"
-    >
-      <i class="fa-solid fa-question"></i>
-    </button>
-
-    {#if lastStateTransactions}
-      <button class="btn btn-secondary btn-sm" onclick={annulerDerniereAction} style="background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.25); display: flex; align-items: center; gap: 6px;">
-        <i class="fa-solid fa-rotate-left"></i> Annuler le dernier tri
-      </button>
-    {/if}
-  </div>
-</div>
-
-<!-- ========================================== -->
-<!-- ======================================================= -->
-<!-- ======================================================= -->
-<!-- GRILLE DU HAUT (3 CARTES CÔTE À CÔTE DE MÊME HAUTEUR) -->
-<div class="categorize-top-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 24px; align-items: stretch;">
-  
-  <!-- CARTE 1 : IMPORT DE RELEVÉ BANCAIRE (CSV) -->
-  <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between; gap: 14px; height: 100%; box-sizing: border-box;">
-    <!-- En-tête du bloc -->
-    <div class="categorize-card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; min-height: 32px;">
-      <h3 style="font-family: var(--font-title); font-size: 0.95rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 7px;">
-        <span>Import de relevé bancaire</span>
-        <InfoTip text="Glissez ici le relevé téléchargé depuis votre banque en ligne (Boursorama, BNP, Crédit Agricole, Qonto, etc.)." width="240px" />
-      </h3>
-
-      <!-- Action Vider le relevé : discrète et non anxiogène -->
-      {#if currentStructureTx.length > 0}
-        <button 
-          type="button" 
-          onclick={effacerToutesOperations}
-          style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 0.72rem; padding: 3px 8px; background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); border-radius: 6px; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;"
-          title="Vider le relevé actuel ({currentStructureTx.length} écritures) pour réimporter à neuf"
-          onmouseenter={(e) => { 
-            /** @type {HTMLElement} */ (e.currentTarget).style.color = '#ef4444';
-            /** @type {HTMLElement} */ (e.currentTarget).style.borderColor = 'rgba(239, 68, 68, 0.35)';
-            /** @type {HTMLElement} */ (e.currentTarget).style.background = 'rgba(239, 68, 68, 0.08)';
-          }}
-          onmouseleave={(e) => { 
-            /** @type {HTMLElement} */ (e.currentTarget).style.color = 'var(--text-muted)';
-            /** @type {HTMLElement} */ (e.currentTarget).style.borderColor = 'var(--border-color)';
-            /** @type {HTMLElement} */ (e.currentTarget).style.background = 'transparent';
-          }}
-        >
-          <i class="fa-solid fa-trash-can" style="font-size: 0.7rem;"></i>
-          <span>Vider le relevé</span>
-        </button>
-      {/if}
-    </div>
-
-    <!-- Zone de drop ultra épurée selon la maquette -->
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div 
-      class="dropzone {dragover ? 'dragover' : ''}" 
-      onclick={() => !isImporting && fileInput && fileInput.click()}
-      ondragenter={(e) => { e.preventDefault(); e.stopPropagation(); if (!isImporting) dragover = true; }}
-      ondragover={(e) => { e.preventDefault(); e.stopPropagation(); if (!isImporting) dragover = true; }}
-      ondragleave={(e) => { e.preventDefault(); e.stopPropagation(); dragover = false; }}
-      ondrop={(e) => {
-        if (!isImporting) handleCSVDrop(e);
-      }}
-      style="cursor: {isImporting ? 'wait' : 'pointer'}; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 20px 16px; background: {dragover ? 'rgba(79, 70, 229, 0.08)' : (isImporting ? 'rgba(79, 70, 229, 0.04)' : 'var(--bg-card)')}; border: 2px dashed {dragover ? '#4f46e5' : (isImporting ? '#6366f1' : 'var(--border-color)')}; border-radius: 14px; transition: all 0.2s ease; box-sizing: border-box; flex: 1; min-height: 145px;"
-      onmouseenter={(e) => { if (!isImporting) e.currentTarget.style.borderColor = '#4f46e5'; }}
-      onmouseleave={(e) => { if (!dragover && !isImporting) { e.currentTarget.style.borderColor = 'var(--border-color)'; } }}
-    >
-      {#if isImporting}
-        <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(79, 70, 229, 0.12); color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1.3rem;">
-          <i class="fa-solid fa-circle-notch fa-spin"></i>
-        </div>
-        <div style="font-weight: 800; font-size: 0.92rem; color: #4f46e5;">
-          Importation en cours...
-        </div>
-        <div style="font-size: 0.78rem; color: var(--text-muted);">
-          Lecture et catégorisation des écritures bancaires
-        </div>
-      {:else}
-        <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--bg-subtle); border: 1px solid var(--border-color); color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; flex-shrink: 0; pointer-events: none; box-shadow: var(--shadow-sm);">
-          <i class="fa-solid fa-cloud-arrow-up"></i>
-        </div>
-        
-        <div style="pointer-events: none; font-weight: 800; font-size: 0.92rem; color: var(--text-main);">
-          Glissez ou importez
-        </div>
-        
-        <span style="background: #4f46e5; color: #ffffff; padding: 5px 18px; border-radius: 20px; font-weight: 700; font-size: 0.76rem; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25); pointer-events: none;">
-          Parcourir
-        </span>
-      {/if}
-
-      <input 
-        type="file" 
-        bind:this={fileInput} 
-        onchange={handleCSVFileSelect} 
-        style="display: none;" 
-        accept=".csv"
-      />
-    </div>
-  </div>
-
-  <!-- CARTE 2 : DICTIONNAIRE D'ATTRIBUTION / PARAMÉTRAGE -->
-  <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between; gap: 14px; height: 100%; box-sizing: border-box;">
-    <!-- En-tête du bloc -->
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px;">
-      <h3 style="font-family: var(--font-title); font-size: 0.95rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 7px; white-space: nowrap;">
-        <span>Dictionnaire d'attribution</span>
-        <InfoTip text="Vos règles apprises : chaque fois que vous attribuez un libellé, ScriptCompta le mémorise pour les prochains relevés." width="250px" />
-      </h3>
-    </div>
-
-    <!-- Carte intérieure en colonne -->
-    <div style="padding: 20px 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; flex: 1; min-height: 145px; box-sizing: border-box;">
-      <div style="width: 44px; height: 44px; border-radius: 50%; background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-muted); display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-        <i class="fa-solid fa-gear"></i>
-      </div>
-
-      <div>
-        <div style="font-weight: 800; font-size: 0.92rem; color: var(--text-main); white-space: nowrap;">
-          Paramétrage
-        </div>
-      </div>
-
-      <button 
-        type="button" 
-        onclick={() => { dictModalTab = 'rules'; showDictionaryModal = true; }}
-        style="background: #4f46e5; color: #ffffff; border: none; padding: 5px 18px; font-weight: 700; border-radius: 20px; cursor: pointer; font-size: 0.76rem; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25); transition: opacity 0.15s ease;"
-        onmouseenter={(e) => { e.currentTarget.style.opacity = '0.9'; }}
-        onmouseleave={(e) => { e.currentTarget.style.opacity = '1'; }}
-      >
-        Paramétrer
-      </button>
-    </div>
-  </div>
-
-  <!-- CARTE 3 : MINI TABLEAU DE BORD DE TRAITEMENT DES OPÉRATIONS -->
-  <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 18px 20px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between; gap: 14px; height: 100%; box-sizing: border-box;">
-    <!-- En-tête du bloc -->
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px;">
-      <h3 style="font-family: var(--font-title); font-size: 0.95rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 7px; white-space: nowrap;">
-        <span>Traitement des opérations</span>
-        <InfoTip text="Cliquez sur l'un des deux compteurs pour afficher le tableau des opérations en attente ou celui des écritures déjà attribuées." width="250px" />
-      </h3>
-      {#if totalOpsCount > 0}
-        <span style="font-size: 0.74rem; font-weight: 700; color: {progressPct === 100 ? '#34d399' : 'var(--text-muted)'}; white-space: nowrap;">
-          {progressPct}% traité
-        </span>
-      {/if}
-    </div>
-
-    <!-- Mini tableau de bord cliquable (2 compteurs KPI + barre d'avancement) -->
-    <div style="padding: 14px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; justify-content: space-between; gap: 12px; flex: 1; min-height: 145px; box-sizing: border-box;">
-      <div class="attribution-tabs-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex: 1;">
-        <!-- Compteur cliquable : À attribuer -->
+<!-- BLOC UNIFIÉ MON RELEVÉ (FAÇON BLOC TITO) -->
+<div class="releve-hero-unified">
+  <div class="releve-hero-top">
+    <!-- GAUCHE : TITRE + ACTIONS COMPACTES (IMPORT CSV / MÉMOIRE TITO / VIDER) -->
+    <div class="releve-hero-left">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <h1 style="margin: 0; font-family: var(--font-title); font-size: 1.55rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+          Mon relevé
+        </h1>
         <button
           type="button"
+          onclick={() => openHelpGuide('attribution')}
+          title="Comprendre comment classer mon relevé"
+          aria-label="Guide d'utilisation"
+          class="releve-mini-help"
+        >
+          <i class="fa-solid fa-question"></i>
+        </button>
+        {#if lastStateTransactions}
+          <button type="button" class="releve-undo-pill" onclick={annulerDerniereAction}>
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>Annuler</span>
+          </button>
+        {/if}
+      </div>
+
+      <p style="margin: 5px 0 0 0; font-size: 0.82rem; color: var(--text-muted);">
+        Importez votre relevé bancaire et classez vos opérations — Tito retient vos choix.
+      </p>
+
+      <!-- PILULES D'ACTIONS TACTILES -->
+      <div class="releve-actions-row">
+        <!-- Zone/pilule Import CSV avec glisser-déposer intégré -->
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+        <div
+          class="releve-import-pill {dragover ? 'dragover' : ''}"
+          onclick={() => !isImporting && fileInput && fileInput.click()}
+          ondragenter={(e) => { e.preventDefault(); e.stopPropagation(); if (!isImporting) dragover = true; }}
+          ondragover={(e) => { e.preventDefault(); e.stopPropagation(); if (!isImporting) dragover = true; }}
+          ondragleave={(e) => { e.preventDefault(); e.stopPropagation(); dragover = false; }}
+          ondrop={(e) => { if (!isImporting) handleCSVDrop(e); }}
+          title="Cliquer ou glisser un fichier CSV bancaire ici"
+        >
+          {#if isImporting}
+            <i class="fa-solid fa-circle-notch fa-spin"></i>
+            <span>Importation...</span>
+          {:else}
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>{dragover ? 'Déposez votre CSV' : 'Importer un CSV'}</span>
+          {/if}
+          <input
+            type="file"
+            bind:this={fileInput}
+            onchange={handleCSVFileSelect}
+            style="display: none;"
+            accept=".csv"
+          />
+        </div>
+
+        <!-- Pilule Mémoire Tito (Dictionnaire) -->
+        <button
+          type="button"
+          class="releve-action-pill"
+          onclick={() => { dictModalTab = 'rules'; showDictionaryModal = true; }}
+          title="Gérer les règles automatiques mémorisées par Tito"
+        >
+          <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--color-accent);"></i>
+          <span>Mémoire Tito</span>
+        </button>
+
+        <!-- Bouton discret Vider le relevé -->
+        {#if currentStructureTx.length > 0}
+          <button
+            type="button"
+            class="releve-trash-btn"
+            onclick={effacerToutesOperations}
+            title="Vider le relevé actuel ({currentStructureTx.length} écritures)"
+            aria-label="Vider le relevé"
+          >
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        {/if}
+      </div>
+    </div>
+
+    <!-- DROITE : ÉCRIN CREUSÉ (JAUGE ARRONDIE + RADIO À CLASSER / CLASSÉES) -->
+    <div class="releve-progress-well">
+      <!-- Jauge demi-circulaire arrondie -->
+      <div class="releve-arc-wrap">
+        <svg viewBox="0 0 120 68" class="releve-arc-svg" aria-hidden="true">
+          <path d="M 14 58 A 46 46 0 0 1 106 58" fill="none" stroke="var(--neu-well)" stroke-width="10" stroke-linecap="round" />
+          <path
+            d="M 14 58 A 46 46 0 0 1 106 58"
+            fill="none"
+            stroke={progressPct === 100 ? '#10b981' : '#6366f1'}
+            stroke-width="10"
+            stroke-linecap="round"
+            stroke-dasharray="144.51"
+            stroke-dashoffset={144.51 * (1 - Math.min(100, Math.max(progressPct > 0 ? 5 : 0, progressPct)) / 100)}
+            style="transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);"
+          />
+        </svg>
+        <div class="releve-arc-center">
+          <span class="releve-arc-val tito-num" style="color: {progressPct === 100 ? '#10b981' : 'var(--color-accent)'};">{progressPct}%</span>
+          <span class="releve-arc-cap tito-num">{triees.length} / {totalOpsCount}</span>
+        </div>
+      </div>
+
+      <!-- Sélecteur radio tactile : À classer / Classées -->
+      <div class="releve-tab-radio" role="tablist" aria-label="Filtrer les opérations">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'pending'}
+          class="releve-tab-btn {activeTab === 'pending' ? 'active pending' : ''}"
           onclick={() => { activeTab = 'pending'; }}
-          aria-pressed={activeTab === 'pending'}
-          title="Afficher les opérations à attribuer"
-          style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; padding: 12px 14px; border-radius: 10px; cursor: pointer; text-align: left; transition: all 0.16s ease; {activeTab === 'pending' ? 'background: rgba(245, 158, 11, 0.1); border: 1.5px solid rgba(245, 158, 11, 0.55); box-shadow: 0 2px 10px rgba(245, 158, 11, 0.12);' : 'background: var(--bg-subtle); border: 1px solid var(--border-color);'}"
         >
-          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 6px;">
-            <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: {activeTab === 'pending' ? 'var(--color-warning, #fbbf24)' : 'var(--text-muted)'};">
-              À attribuer
-            </span>
-            <span style="width: 7px; height: 7px; border-radius: 50%; background: {nonTriees.length > 0 ? '#f59e0b' : 'var(--border-color)'}; opacity: {activeTab === 'pending' ? '1' : '0.5'};"></span>
-          </div>
-          <div style="font-family: var(--font-title); font-size: 1.6rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: {nonTriees.length > 0 ? 'var(--color-warning, #fbbf24)' : 'var(--text-main)'};">
-            {nonTriees.length}
-          </div>
+          <span class="releve-tab-dot" style="background: {nonTriees.length > 0 ? '#f59e0b' : 'var(--text-light)'};"></span>
+          <span>À classer</span>
+          <span class="releve-tab-num tito-num">{nonTriees.length}</span>
         </button>
 
-        <!-- Compteur cliquable : Attribuées -->
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === 'categorized'}
+          class="releve-tab-btn {activeTab === 'categorized' ? 'active done' : ''}"
           onclick={() => { activeTab = 'categorized'; }}
-          aria-pressed={activeTab === 'categorized'}
-          title="Afficher les opérations déjà attribuées"
-          style="display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; padding: 12px 14px; border-radius: 10px; cursor: pointer; text-align: left; transition: all 0.16s ease; {activeTab === 'categorized' ? 'background: rgba(16, 185, 129, 0.1); border: 1.5px solid rgba(16, 185, 129, 0.55); box-shadow: 0 2px 10px rgba(16, 185, 129, 0.12);' : 'background: var(--bg-subtle); border: 1px solid var(--border-color);'}"
         >
-          <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 6px;">
-            <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: {activeTab === 'categorized' ? 'var(--color-success, #34d399)' : 'var(--text-muted)'};">
-              Attribuées
-            </span>
-            <span style="width: 7px; height: 7px; border-radius: 50%; background: {triees.length > 0 ? '#10b981' : 'var(--border-color)'}; opacity: {activeTab === 'categorized' ? '1' : '0.5'};"></span>
-          </div>
-          <div style="font-family: var(--font-title); font-size: 1.6rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: {triees.length > 0 ? 'var(--color-success, #34d399)' : 'var(--text-main)'};">
-            {triees.length}
-          </div>
+          <span class="releve-tab-dot" style="background: {triees.length > 0 ? '#10b981' : 'var(--text-light)'};"></span>
+          <span>Classées</span>
+          <span class="releve-tab-num tito-num">{triees.length}</span>
         </button>
-      </div>
-
-      <!-- Barre de progression discrète -->
-      <div style="display: flex; flex-direction: column; gap: 5px;">
-        <div style="width: 100%; height: 5px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden;">
-          <div style="width: {progressPct}%; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #10b981, #34d399); transition: width 0.3s ease;"></div>
-        </div>
-        <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">
-          <span>{totalOpsCount === 0 ? 'Aucune opération importée' : `${triees.length} sur ${totalOpsCount} classée${triees.length > 1 ? 's' : ''}`}</span>
-          <span style="color: var(--text-secondary);">Vue : {activeTab === 'pending' ? 'À attribuer' : 'Attribuées'}</span>
-        </div>
       </div>
     </div>
   </div>
-
 </div>
 
 <!-- ======================================================= -->
@@ -1848,165 +1766,138 @@
 
       {#if activeTab === 'pending'}
         {#if nonTriees.length > 0}
-          <!-- Tableau épuré à 2 colonnes (Date + Carte d'opération & Contrôle Tito) -->
-          <div class="table-container desktop-tx-table" style="width: 100%; overflow-x: auto; background: transparent !important; border: none !important; box-shadow: none !important;">
-            <table class="custom-table" style="width: 100%; border-collapse: separate; border-spacing: 0 10px; background: transparent !important;">
-              <thead>
-                <tr>
-                  <th style="width: 110px; padding: 10px 14px; font-weight: 800; font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: none; background: transparent !important;">Date</th>
-                  <th style="padding: 10px 14px; font-weight: 800; font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: none; background: transparent !important;">Opération & Contrôle Tito</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each nonTriees as tx}
-                  {@const sug = getSuggestionForTx(tx)}
-                  {@const manualCat = selectedCategoryMap[tx.id]}
-                  {@const isStateA = Boolean(sug) && !manualCat}
-                  {@const isStateC = Boolean(manualCat)}
-                  {@const isStateB = !isStateA && !isStateC}
-                  {@const titoInfo = getTitoRowExplanation(tx, activeEntityModel, sug)}
+          <!-- Liste épurée Soft Neumorphism des opérations à classer -->
+          <div class="desktop-tx-table tx-op-list">
+            {#each nonTriees as tx}
+              {@const sug = getSuggestionForTx(tx)}
+              {@const manualCat = selectedCategoryMap[tx.id]}
+              {@const isStateA = Boolean(sug) && !manualCat}
+              {@const isStateC = Boolean(manualCat)}
 
-                  <tr>
-                    <!-- Carte pleine largeur englobant la Date + Opération & Contrôle Tito -->
-                    <td colspan="2" style="padding: 0; vertical-align: top; border: none;">
-                      <div 
-                        style="background: var(--table-card-bg); border: 1.5px solid var(--table-card-border); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow-sm); display: flex; align-items: flex-start; gap: 18px; transition: border-color 0.15s ease;"
-                      >
-                        <!-- 1. Date intégrée dans la carte -->
-                        <div style="width: 96px; flex-shrink: 0;">
-                          <div style="background: var(--table-date-bg); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-color); text-align: center; color: var(--table-date-text); font-weight: 800; font-size: 0.86rem; white-space: nowrap;">
-                            {formatDateFr(tx.date)}
-                          </div>
-                        </div>
-
-                        <!-- 2. Contenu de l'opération -->
-                        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
-                        <!-- Étage 1 : Libellé + détail associé + type à gauche, Montant à droite -->
-                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-                          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <span style="font-weight: 800; font-size: 0.98rem; color: var(--table-card-title); letter-spacing: 0.01em;">
-                              {cleanTransactionLibelle(tx.rawLibelle || tx.libelle, tx)}
-                            </span>
-                            {#if tx.info && (tx.concatApplied || tx.libelle.includes(' — '))}
-                              <span style="font-size: 0.74rem; font-weight: 700; color: var(--color-accent, #38bdf8); background: rgba(56, 189, 248, 0.12); padding: 2px 9px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.35);">
-                                {tx.info}
-                              </span>
-                            {/if}
-                            <span style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border-subtle);">
-                              {tx.typeOperation || (tx.libelle.includes('PRLV') ? 'Prélèvement SEPA' : tx.libelle.includes('VIR') ? 'Virement' : 'Carte bancaire')}
-                            </span>
-                          </div>
-
-                          <div style="font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: {tx.debit > 0 ? '#f87171' : '#34d399'}; white-space: nowrap; margin-left: auto;">
-                            {tx.debit > 0 ? "- " : "+ "}
-                            {(Number(tx.debit || tx.credit || 0)).toFixed(2).replace('.', ',')} €
-                          </div>
-                        </div>
-
-                        <!-- Étage 2 : Bandeau anguleux unifié Tito (2 états limpides) -->
-                        {#if isStateA && sug}
-                          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                            <span style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 800; background: linear-gradient(135deg, #2563eb 0%, #0891b2 100%); color: #ffffff; box-shadow: 0 3px 12px rgba(6, 182, 212, 0.35);">
-                              <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 0.78rem; color: #e0f2fe;"></i>
-                              <span>Tito propose : {sug.compte} — {sug.label}</span>
-                            </span>
-                          </div>
-                        {:else if isStateC}
-                          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                            <span style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 800; background: linear-gradient(135deg, #2563eb 0%, #0891b2 100%); color: #ffffff; box-shadow: 0 3px 12px rgba(6, 182, 212, 0.35);">
-                              <i class="fa-solid fa-check" style="font-size: 0.78rem; color: #e0f2fe;"></i>
-                              <span>Sélectionné : {manualCat} — {formatAccountLabel(manualCat)}</span>
-                            </span>
-                          </div>
-                        {:else}
-                          <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                            <span style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 6px; font-size: 0.82rem; font-weight: 800; background: linear-gradient(135deg, #2563eb 0%, #0891b2 100%); color: #ffffff; box-shadow: 0 3px 12px rgba(6, 182, 212, 0.35);">
-                              <i class="fa-solid fa-graduation-cap" style="font-size: 0.8rem; color: #fde68a;"></i>
-                              <span>Attribuer pour apprendre à Tito</span>
-                            </span>
-                          </div>
-                        {/if}
-
-                        <!-- Étage 3 : Panneau de commande uniforme (Attribuer | Modifier | Ventiler | + Informations) -->
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; padding-top: 10px; border-top: 1px dashed var(--border-color);">
-                          
-                          <!-- 1. Bouton Attribuer (1-clic si suggestion Tito / sélection, sinon ouvre la modale) -->
-                          <button
-                            type="button"
-                            onclick={() => {
-                              if (isStateA && sug) {
-                                selectAccount(tx.id, sug.compte);
-                                validerLigneSeule(tx);
-                              } else if (isStateC) {
-                                validerLigneSeule(tx);
-                              } else {
-                                openCategorizeModal(tx);
-                              }
-                            }}
-                            title={isStateA && sug ? `Attribuer en 1 clic au compte ${sug.compte} (${sug.label})` : isStateC ? `Attribuer au compte ${manualCat}` : 'Choisir un compte comptable'}
-                            style="background: {(isStateA && sug) || isStateC ? '#16a34a' : '#4f46e5'}; color: #ffffff; border: none; font-size: 0.78rem; font-weight: 700; padding: 5px 14px; border-radius: 9999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: {(isStateA && sug) || isStateC ? '0 2px 8px rgba(22, 163, 74, 0.35)' : '0 2px 8px rgba(79, 70, 229, 0.3)'};"
-                          >
-                            <i class="fa-solid {(isStateA && sug) || isStateC ? 'fa-check' : 'fa-tag'}" style="font-size: 0.7rem;"></i>
-                            <span>Attribuer</span>
-                          </button>
-
-                          <!-- 2. Bouton Modifier (si suggestion ou sélection en cours) -->
-                          {#if (isStateA && sug) || isStateC}
-                            <button
-                              type="button"
-                              onclick={() => openCategorizeModal(tx)}
-                              title="Choisir un autre compte comptable"
-                              style="background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 5px 11px; border-radius: 9999px; cursor: pointer; font-size: 0.74rem; font-weight: 600;"
-                            >
-                              Modifier
-                            </button>
-                          {/if}
-
-                          <!-- 3. Bouton Ventiler -->
-                          <button
-                            type="button"
-                            onclick={() => openSplitModal(tx)}
-                            style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; padding: 5px 11px; border-radius: 9999px; cursor: pointer; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease;"
-                            title="Répartir cette opération sur plusieurs comptes comptables"
-                          >
-                            <i class="fa-solid fa-code-branch" style="font-size: 0.68rem;"></i>
-                            <span>Ventiler</span>
-                          </button>
-
-                          <!-- 4. Bouton + Informations (actif) -->
-                          <button
-                            type="button"
-                            onclick={openConcatModal}
-                            style="background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); padding: 4px 11px; border-radius: 9999px; cursor: pointer; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s ease;"
-                            title="Associer une colonne d'informations de votre relevé CSV"
-                            onmouseenter={(e) => { e.currentTarget.style.borderColor = 'var(--color-primary)'; e.currentTarget.style.color = 'var(--text-main)'; }}
-                            onmouseleave={(e) => { e.currentTarget.style.borderColor = 'var(--border-color)'; e.currentTarget.style.color = 'var(--text-muted)'; }}
-                          >
-                            <span>+ Informations</span>
-                          </button>
-
-                          <!-- 5. Pilule Carte des comptes alignée tout à droite -->
-                          <button
-                            type="button"
-                            onclick={() => (showAccountMapModal = true)}
-                            style="margin-left: auto; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28); color: var(--color-accent, #38bdf8); padding: 4px 11px; border-radius: 9999px; cursor: pointer; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease;"
-                            title="Ouvrir la carte complète des comptes (Recettes, Dépenses, Transferts)"
-                            onmouseenter={(e) => { e.currentTarget.style.background = 'rgba(56, 189, 248, 0.16)'; }}
-                            onmouseleave={(e) => { e.currentTarget.style.background = 'rgba(56, 189, 248, 0.08)'; }}
-                          >
-                            <i class="fa-solid fa-map" style="font-size: 0.68rem;"></i>
-                            <span>Carte des comptes</span>
-                          </button>
-
-                        </div>
-
-                        </div>
+              <div class="tx-op-card {(isStateA && sug) || isStateC ? 'state-ready' : 'state-needs'}">
+                <!-- Étage 1 : Statut Tito tout en haut à gauche + Date + Libellé | Montant à droite -->
+                <div class="tx-op-top">
+                  <div class="tx-op-left">
+                    <!-- Statut Tito dans un rond (1er élément lu en haut à gauche, non cliquable) -->
+                    {#if isStateA && sug}
+                      <div class="tito-status-indicator ready" title="Tito a reconnu cette opération : {sug.compte} — {sug.label}">
+                        <span class="tito-status-circle" aria-hidden="true">
+                          <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        </span>
+                        <span class="tito-status-text">
+                          <strong>Tito a compris</strong> · {sug.label}
+                        </span>
                       </div>
-                    </td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
+                    {:else if isStateC}
+                      <div class="tito-status-indicator ready">
+                        <span class="tito-status-circle" aria-hidden="true">
+                          <i class="fa-solid fa-check"></i>
+                        </span>
+                        <span class="tito-status-text">
+                          <strong>Prêt</strong> · {formatAccountLabel(manualCat)}
+                        </span>
+                      </div>
+                    {:else}
+                      <div class="tito-status-indicator needs-you" title="Classez cette opération une fois pour que Tito la retienne">
+                        <span class="tito-status-circle" aria-hidden="true">
+                          <i class="fa-solid fa-graduation-cap"></i>
+                        </span>
+                        <span class="tito-status-text">Tito a besoin d'un classement manuel</span>
+                      </div>
+                    {/if}
+
+                    <span class="tx-op-sep" aria-hidden="true"></span>
+
+                    <span class="tx-op-date">{formatDateFr(tx.date)}</span>
+                    <span class="tx-op-title">
+                      {cleanTransactionLibelle(tx.rawLibelle || tx.libelle, tx)}
+                    </span>
+                    {#if tx.info && (tx.concatApplied || tx.libelle.includes(' — '))}
+                      <span class="tx-op-tag accent">{tx.info}</span>
+                    {/if}
+                    <span class="tx-op-tag">
+                      {tx.typeOperation || (tx.libelle.includes('PRLV') ? 'Prélèvement' : tx.libelle.includes('VIR') ? 'Virement' : 'Carte')}
+                    </span>
+                  </div>
+
+                  <div class="tx-op-right">
+                    <!-- Montant en Fredoka -->
+                    <div class="tx-op-amount tito-num" style="color: {tx.debit > 0 ? '#ef4444' : '#10b981'};">
+                      {tx.debit > 0 ? '− ' : '+ '}{(Number(tx.debit || tx.credit || 0)).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Étage 2 : Pilules d'action en Soft Neumorphism en relief (clairement cliquables) -->
+                <div class="tx-op-actions">
+                  <!-- 1. Action principale : Classer / Valider -->
+                  <button
+                    type="button"
+                    class="neu-action-pill primary {(isStateA && sug) || isStateC ? 'ready' : 'needs-pulse'}"
+                    onclick={() => {
+                      if (isStateA && sug) {
+                        selectAccount(tx.id, sug.compte);
+                        validerLigneSeule(tx);
+                      } else if (isStateC) {
+                        validerLigneSeule(tx);
+                      } else {
+                        openCategorizeModal(tx);
+                      }
+                    }}
+                    title={isStateA && sug ? `Valider en 1 clic (${sug.compte} — ${sug.label})` : isStateC ? `Valider au compte ${manualCat}` : 'Choisir une catégorie'}
+                  >
+                    <i class="fa-solid {(isStateA && sug) || isStateC ? 'fa-check' : 'fa-tag'}"></i>
+                    <span>{(isStateA && sug) || isStateC ? 'Valider' : 'Classer'}</span>
+                  </button>
+
+                  <!-- 2. Modifier (si suggestion ou sélection en cours) -->
+                  {#if (isStateA && sug) || isStateC}
+                    <button
+                      type="button"
+                      class="neu-action-pill"
+                      onclick={() => openCategorizeModal(tx)}
+                      title="Choisir une autre catégorie"
+                    >
+                      <i class="fa-solid fa-pen" style="font-size: 0.66rem;"></i>
+                      <span>Modifier</span>
+                    </button>
+                  {/if}
+
+                  <!-- 3. Ventiler -->
+                  <button
+                    type="button"
+                    class="neu-action-pill"
+                    onclick={() => openSplitModal(tx)}
+                    title="Répartir cette opération sur plusieurs catégories"
+                  >
+                    <i class="fa-solid fa-code-branch" style="color: #8b5cf6;"></i>
+                    <span>Ventiler</span>
+                  </button>
+
+                  <!-- 4. + Informations -->
+                  <button
+                    type="button"
+                    class="neu-action-pill"
+                    onclick={openConcatModal}
+                    title="Associer une colonne d'informations de votre relevé CSV"
+                  >
+                    <i class="fa-solid fa-plus" style="font-size: 0.66rem;"></i>
+                    <span>Informations</span>
+                  </button>
+
+                  <!-- 5. Carte des comptes à droite -->
+                  <button
+                    type="button"
+                    class="neu-action-pill map-pill"
+                    onclick={() => (showAccountMapModal = true)}
+                    title="Ouvrir la carte complète des catégories"
+                  >
+                    <i class="fa-solid fa-map" style="color: var(--color-accent);"></i>
+                    <span>Carte des comptes</span>
+                  </button>
+                </div>
+              </div>
+            {/each}
           </div>
 
           <!-- VUE LISTE MOBILE UNIFIÉE FINTECH (< 768px) POUR OPÉRATIONS EN ATTENTE -->
@@ -2151,120 +2042,91 @@
             <span style="font-size: 0.82rem; color: var(--text-muted);">Importez un relevé bancaire ou classez vos écritures pour les retrouver ici.</span>
           </div>
         {:else}
-          <div class="table-container desktop-tx-table" style="width: 100%; overflow-x: auto; background: transparent !important; border: none !important; box-shadow: none !important;">
-            <table class="custom-table" style="width: 100%; border-collapse: separate; border-spacing: 0 10px; background: transparent !important;">
-              <thead>
-                <tr>
-                  <th style="width: 110px; padding: 10px 14px; font-weight: 800; font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: none; background: transparent !important;">Date</th>
-                  <th style="padding: 10px 14px; font-weight: 800; font-size: 0.74rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; border-bottom: none; background: transparent !important;">Opération & Écriture validée</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each displayedCategorizedTxList as tx}
-                  <tr>
-                    <td colspan="2" style="padding: 0; vertical-align: top; border: none;">
-                      <div style="background: var(--table-card-bg); border: 1.5px solid rgba(148, 163, 184, 0.4); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow-sm); display: flex; align-items: flex-start; gap: 18px;">
-                        <div style="width: 96px; flex-shrink: 0;">
-                          <div style="background: var(--table-date-bg); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-color); text-align: center; color: var(--table-date-text); font-weight: 800; font-size: 0.86rem; white-space: nowrap;">
-                            {formatDateFr(tx.date)}
-                          </div>
-                        </div>
+          <div class="desktop-tx-table tx-op-list">
+            {#each displayedCategorizedTxList as tx}
+              <div class="tx-op-card">
+                <!-- Étage 1 : Statut Validé tout en haut à gauche + Date + Libellé | Montant à droite -->
+                <div class="tx-op-top">
+                  <div class="tx-op-left">
+                    <div class="tito-status-indicator ready" title="Validé au compte {tx.compteAttribué} ({formatAccountLabel(tx.compteAttribué)})">
+                      <span class="tito-status-circle" aria-hidden="true">
+                        <i class="fa-solid fa-check"></i>
+                      </span>
+                      <span class="tito-status-text">
+                        {formatAccountLabel(tx.compteAttribué)}
+                      </span>
+                    </div>
 
-                        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
-                        
-                        <!-- Ligne 1 : Libellé + détail associé + type à gauche, Montant à droite -->
-                        <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-                          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <span style="font-weight: 800; font-size: 0.98rem; color: var(--table-card-title); letter-spacing: 0.01em;">
-                              {cleanTransactionLibelle(tx.rawLibelle || tx.libelle, tx)}
-                            </span>
-                            {#if tx.info && (tx.concatApplied || tx.libelle.includes(' — '))}
-                              <span style="font-size: 0.74rem; font-weight: 700; color: var(--color-accent, #38bdf8); background: rgba(56, 189, 248, 0.12); padding: 2px 9px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.35);">
-                                {tx.info}
-                              </span>
-                            {/if}
-                            <span style="font-size: 0.7rem; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border-subtle);">
-                              {tx.typeOperation || (tx.libelle.includes('PRLV') ? 'Prélèvement SEPA' : tx.libelle.includes('VIR') ? 'Virement' : 'Carte bancaire')}
-                            </span>
-                          </div>
+                    <span class="tx-op-sep" aria-hidden="true"></span>
 
-                          <div style="font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; color: {tx.debit > 0 ? '#f87171' : '#34d399'}; white-space: nowrap; margin-left: auto;">
-                            {tx.debit > 0 ? "- " : "+ "}
-                            {(Number(tx.debit || tx.credit || 0)).toFixed(2).replace('.', ',')} €
-                          </div>
-                        </div>
+                    <span class="tx-op-date">{formatDateFr(tx.date)}</span>
+                    <span class="tx-op-title">
+                      {cleanTransactionLibelle(tx.rawLibelle || tx.libelle, tx)}
+                    </span>
+                    {#if tx.info && (tx.concatApplied || tx.libelle.includes(' — '))}
+                      <span class="tx-op-tag accent">{tx.info}</span>
+                    {/if}
+                    <span class="tx-op-tag">
+                      {tx.typeOperation || (tx.libelle.includes('PRLV') ? 'Prélèvement' : tx.libelle.includes('VIR') ? 'Virement' : 'Carte')}
+                    </span>
+                    {#if tx.isSplit}
+                      <span class="tx-op-tag accent">
+                        Ventilé {tx.splitIndex}/{tx.splitTotal}
+                      </span>
+                    {/if}
+                  </div>
 
-                        <!-- Ligne 2 : Mention de classement validé -->
-                        <div style="font-size: 0.84rem; color: var(--table-card-desc); line-height: 1.45;">
-                          Inscrit et validé dans vos écritures officielles au compte <strong style="color: var(--table-card-title);">{tx.compteAttribué} ({formatAccountLabel(tx.compteAttribué)})</strong>.
-                        </div>
+                  <div class="tx-op-right">
+                    <div class="tx-op-amount tito-num" style="color: {tx.debit > 0 ? '#ef4444' : '#10b981'};">
+                      {tx.debit > 0 ? '− ' : '+ '}{(Number(tx.debit || tx.credit || 0)).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                    </div>
+                  </div>
+                </div>
 
-                        <!-- Ligne 3 : Barre de pilules actions -->
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; padding-top: 10px; border-top: 1px dashed var(--border-color);">
-                          <span style="display: inline-flex; align-items: center; gap: 6px; background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); padding: 5px 12px; border-radius: 9999px; font-size: 0.78rem; font-weight: 700;">
-                            <i class="fa-solid fa-circle-check"></i>
-                            <span>Validé • Compte {tx.compteAttribué} ({formatAccountLabel(tx.compteAttribué)})</span>
-                          </span>
+                <!-- Étage 2 : Pilules d'action Soft Neumorphism -->
+                <div class="tx-op-actions">
+                  <button
+                    type="button"
+                    class="neu-action-pill"
+                    onclick={() => openCategorizeModal(tx)}
+                    title="Modifier la catégorie"
+                  >
+                    <i class="fa-solid fa-pen" style="font-size: 0.66rem; color: var(--color-accent);"></i>
+                    <span>Modifier</span>
+                  </button>
 
-                          {#if tx.isSplit}
-                            <span style="display: inline-flex; align-items: center; gap: 5px; background: rgba(168, 85, 247, 0.14); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); padding: 4px 10px; border-radius: 9999px; font-size: 0.72rem; font-weight: 700;">
-                              <i class="fa-solid fa-code-branch" style="font-size: 0.66rem;"></i>
-                              <span>Ventilé {tx.splitIndex}/{tx.splitTotal}</span>
-                            </span>
-                          {/if}
+                  <button
+                    type="button"
+                    class="neu-action-pill"
+                    onclick={() => openSplitModal(tx)}
+                    title="Ventiler cette opération sur plusieurs catégories"
+                  >
+                    <i class="fa-solid fa-code-branch" style="color: #8b5cf6;"></i>
+                    <span>Ventiler</span>
+                  </button>
 
-                          <button
-                            type="button"
-                            onclick={() => openCategorizeModal(tx)}
-                            style="background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-secondary); padding: 5px 11px; border-radius: 9999px; cursor: pointer; font-size: 0.74rem; font-weight: 600;"
-                          >
-                            Modifier
-                          </button>
+                  <button
+                    type="button"
+                    class="neu-action-pill"
+                    onclick={openConcatModal}
+                    title="Associer une colonne d'informations de votre relevé CSV"
+                  >
+                    <i class="fa-solid fa-plus" style="font-size: 0.66rem;"></i>
+                    <span>Informations</span>
+                  </button>
 
-                          <!-- Bouton Ventiler -->
-                          <button
-                            type="button"
-                            onclick={() => openSplitModal(tx)}
-                            style="background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.35); color: #c084fc; padding: 5px 11px; border-radius: 9999px; cursor: pointer; font-size: 0.74rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease;"
-                            title="Ventiler cette opération sur plusieurs comptes comptables"
-                          >
-                            <i class="fa-solid fa-code-branch" style="font-size: 0.68rem;"></i>
-                            <span>Ventiler</span>
-                          </button>
-
-                          <!-- Bouton + Informations (actif) -->
-                          <button
-                            type="button"
-                            onclick={openConcatModal}
-                            style="background: transparent; border: 1px solid var(--border-color); color: var(--text-muted); padding: 4px 11px; border-radius: 9999px; cursor: pointer; font-size: 0.72rem; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s ease;"
-                            title="Associer une colonne d'informations de votre relevé CSV"
-                            onmouseenter={(e) => { e.currentTarget.style.borderColor = 'var(--color-primary)'; e.currentTarget.style.color = 'var(--text-main)'; }}
-                            onmouseleave={(e) => { e.currentTarget.style.borderColor = 'var(--border-color)'; e.currentTarget.style.color = 'var(--text-muted)'; }}
-                          >
-                            <span>+ Informations</span>
-                          </button>
-
-                          <!-- Pilule Carte des comptes alignée tout à droite -->
-                          <button
-                            type="button"
-                            onclick={() => (showAccountMapModal = true)}
-                            style="margin-left: auto; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.28); color: var(--color-accent, #38bdf8); padding: 4px 11px; border-radius: 9999px; cursor: pointer; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 5px; transition: all 0.15s ease;"
-                            title="Ouvrir la carte complète des comptes (Recettes, Dépenses, Transferts)"
-                            onmouseenter={(e) => { e.currentTarget.style.background = 'rgba(56, 189, 248, 0.16)'; }}
-                            onmouseleave={(e) => { e.currentTarget.style.background = 'rgba(56, 189, 248, 0.08)'; }}
-                          >
-                            <i class="fa-solid fa-map" style="font-size: 0.68rem;"></i>
-                            <span>Carte des comptes</span>
-                          </button>
-                        </div>
-
-                        </div>
-                      </div>
-                    </td>
-                  </tr>
-                {/each}
-              </tbody>
-            </table>
+                  <button
+                    type="button"
+                    class="neu-action-pill map-pill"
+                    onclick={() => (showAccountMapModal = true)}
+                    title="Ouvrir la carte complète des comptes"
+                  >
+                    <i class="fa-solid fa-map" style="color: var(--color-accent);"></i>
+                    <span>Carte des comptes</span>
+                  </button>
+                </div>
+              </div>
+            {/each}
           </div>
 
           <!-- VUE LISTE MOBILE UNIFIÉE FINTECH (< 768px) POUR OPÉRATIONS ATTRIBUÉES -->
@@ -4648,5 +4510,480 @@
       width: 100% !important;
       text-align: center !important;
     }
+  }
+
+  /* BLOC UNIFIÉ MON RELEVÉ (SOFT NEUMORPHISM) */
+  .releve-hero-unified {
+    background: var(--bg-container);
+    border: 1px solid var(--border-container);
+    border-radius: 24px;
+    padding: 20px 24px;
+    box-shadow: var(--neu-raised);
+    margin-bottom: 22px;
+  }
+
+  .releve-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 22px;
+  }
+
+  .releve-hero-left {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  .releve-mini-help {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--color-accent);
+    font-size: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.16s ease;
+  }
+
+  .releve-mini-help:hover {
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .releve-undo-pill {
+    appearance: none;
+    border: none;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+    font-size: 0.74rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .releve-actions-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  .releve-import-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.28);
+    border: 1.5px solid transparent;
+    transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+
+  .releve-import-pill:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.36);
+  }
+
+  .releve-import-pill.dragover {
+    border-color: #ffffff;
+    transform: scale(1.03);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25);
+  }
+
+  .releve-action-pill {
+    appearance: none;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--text-main);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.16s ease, color 0.15s ease;
+  }
+
+  .releve-action-pill:hover {
+    color: var(--color-accent);
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .releve-action-pill:active {
+    box-shadow: var(--neu-inset);
+    transform: scale(0.97);
+  }
+
+  .releve-trash-btn {
+    appearance: none;
+    border: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.16s ease, color 0.15s ease;
+  }
+
+  .releve-trash-btn:hover {
+    color: #ef4444;
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .releve-progress-well {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 20px;
+    border-radius: 18px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    flex-wrap: wrap;
+  }
+
+  .releve-arc-wrap {
+    position: relative;
+    width: 112px;
+    height: 64px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .releve-arc-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .releve-arc-center {
+    position: absolute;
+    bottom: 1px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+    pointer-events: none;
+  }
+
+  .releve-arc-val {
+    font-size: 0.96rem;
+    font-weight: 700;
+  }
+
+  .releve-arc-cap {
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .releve-tab-radio {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--neu-well);
+    box-shadow: var(--neu-inset);
+  }
+
+  .releve-tab-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+
+  .releve-tab-btn.active {
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+  }
+
+  .releve-tab-btn.active.pending {
+    color: var(--color-warning);
+  }
+
+  .releve-tab-btn.active.done {
+    color: var(--color-success);
+  }
+
+  .releve-tab-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .releve-tab-num {
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  /* CARTES D'OPÉRATIONS À CLASSER (SOFT NEUMORPHISM + STATUT ROND TITO) */
+  .tx-op-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tx-op-card {
+    background: var(--bg-card);
+    border: none;
+    border-radius: 18px;
+    padding: 14px 18px;
+    box-shadow: var(--neu-raised-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: box-shadow 0.18s ease;
+  }
+
+  .tx-op-card:hover {
+    box-shadow: var(--neu-raised);
+  }
+
+  .tx-op-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .tx-op-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .tx-op-date {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+
+  .tx-op-title {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0;
+  }
+
+  .tx-op-tag {
+    font-size: 0.69rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--neu-well);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .tx-op-tag.accent {
+    background: rgba(99, 102, 241, 0.1);
+    color: var(--color-accent);
+  }
+
+  .tx-op-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-left: auto;
+    flex-wrap: wrap;
+  }
+
+  /* Indicateur de statut Tito dans un rond vif (non cliquable, attire l'œil sans ressembler à un bouton) */
+  .tito-status-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    user-select: none;
+    pointer-events: none;
+  }
+
+  .tito-status-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    flex-shrink: 0;
+    color: #ffffff;
+  }
+
+  .tito-status-indicator.needs-you .tito-status-circle {
+    background: #f59e0b;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.2);
+  }
+
+  .tito-status-indicator.ready .tito-status-circle {
+    background: #10b981;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+  }
+
+  .tito-status-text {
+    font-family: var(--font-title);
+    font-size: 0.98rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
+
+  .tito-status-indicator.needs-you .tito-status-text {
+    color: #d97706;
+  }
+
+  .tito-status-indicator.ready .tito-status-text {
+    color: #059669;
+  }
+
+  .tito-status-indicator.ready .tito-status-text strong {
+    color: #059669;
+  }
+
+  .tx-op-amount {
+    font-size: 1.05rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tx-op-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+  }
+
+  .tx-op-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border-color);
+    margin: 0 4px;
+  }
+
+  /* Pilules d'action tactiles Soft Neumorphism (clairement cliquables) */
+  .neu-action-pill {
+    appearance: none;
+    border: none;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--text-main);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-family: var(--font-title);
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.16s ease, color 0.14s ease;
+  }
+
+  .neu-action-pill:hover {
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+    color: var(--color-accent);
+  }
+
+  .neu-action-pill:active {
+    box-shadow: var(--neu-inset);
+    transform: scale(0.97);
+  }
+
+  .neu-action-pill.primary {
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
+  }
+
+  .neu-action-pill.primary:hover {
+    color: #ffffff;
+    box-shadow: 0 5px 14px rgba(79, 70, 229, 0.36);
+  }
+
+  .neu-action-pill.primary.needs-pulse {
+    animation: tito-classer-pulse 2.2s ease-in-out infinite;
+  }
+
+  .neu-action-pill.primary.needs-pulse:hover {
+    animation: none;
+  }
+
+  @keyframes tito-classer-pulse {
+    0%, 100% {
+      box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28), 0 0 0 0 rgba(99, 102, 241, 0.45);
+    }
+    55% {
+      box-shadow: 0 4px 14px rgba(79, 70, 229, 0.42), 0 0 0 7px rgba(99, 102, 241, 0);
+    }
+  }
+
+  .neu-action-pill.primary.ready {
+    background: linear-gradient(135deg, #10b981, #059669);
+    box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);
+  }
+
+  .neu-action-pill.primary.ready:hover {
+    box-shadow: 0 5px 14px rgba(16, 185, 129, 0.36);
+  }
+
+  .neu-action-pill.map-pill {
+    margin-left: auto;
+    color: var(--text-secondary);
   }
 </style>

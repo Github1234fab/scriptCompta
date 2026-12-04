@@ -17,6 +17,7 @@
   } from './lib/store.js';
 
   // Import components
+  import HomeHub from './components/HomeHub.svelte';
   import Dashboard from './components/Dashboard.svelte';
   import ImportCSV from './components/ImportCSV.svelte';
   import Categorize from './components/Categorize.svelte';
@@ -355,7 +356,9 @@
       <Header {startTour} />
 
       <!-- CONTENT RENDER AREA -->
-      {#if $activeView === 'dashboard'}
+      {#if $activeView === 'home'}
+        <HomeHub />
+      {:else if $activeView === 'dashboard'}
         {#if accountingModel === 'micro'}
           <DashboardMicro />
         {:else if accountingModel === 'tpe'}

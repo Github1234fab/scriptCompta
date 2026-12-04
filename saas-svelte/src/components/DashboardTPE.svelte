@@ -2,6 +2,8 @@
   import { transactions, planComptable, activeEntityId, entities, activeView, showToast, formatDateFr, initialBankBalance, updateInitialBankBalance, openHelpGuide } from '../lib/store.js';
   import PageHeader from './PageHeader.svelte';
   import KpiCard from './KpiCard.svelte';
+  import VuMeterConsole from './VuMeterConsole.svelte';
+  import TitoMood from './TitoMood.svelte';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { name: 'Ma Structure', model: 'tpe' });
   let accountingModel = $derived(activeEntity?.model || 'tpe');
@@ -42,6 +44,12 @@
   // Justificatifs & Pièces manquantes
   let debitsTotaux = $derived(activeTx.filter((/** @type {any} */ t) => t.debit > 0 && t.statut === 'attribue'));
   let piecesManquantesCount = $derived(debitsTotaux.filter((/** @type {any} */ t) => !t.factureUrl).length);
+  let scoreJustificatifs = $derived(
+    debitsTotaux.length > 0 ? Math.round(((debitsTotaux.length - piecesManquantesCount) / debitsTotaux.length) * 100) : 100
+  );
+  let maxFlux = $derived(Math.max(recettes, depenses, 1));
+  let recettesVuPct = $derived(recettes > 0 ? Math.max(8, Math.round((recettes / maxFlux) * 100)) : 0);
+  let depensesVuPct = $derived(depenses > 0 ? Math.max(8, Math.round((depenses / maxFlux) * 100)) : 0);
 
   let dashboardTitle = $derived((() => {
     if (accountingModel === 'bnc') return 'Profession Libérale (BNC)';
@@ -75,6 +83,9 @@
   ).length);
 
   let totalTasksCount = $derived(pendingTxCount);
+  let scoreSerenite = $derived(
+    activeTx.length > 0 ? Math.round(((activeTx.length - pendingTxCount) / activeTx.length) * 100) : 100
+  );
 
   let structureSectionTitle = $derived((() => {
     if (accountingModel === 'bnc') return 'Votre cabinet';
@@ -262,223 +273,261 @@
   }
 </script>
 
-<div style="padding: 24px;">
-  <!-- PAGE HEADER -->
-  <PageHeader 
-    structureName={activeEntity.name}
-    title={dashboardTitle} 
-    mobileTitle="Trésorerie"
-    subtitle={dashboardSubtitle} 
-  >
-    <button 
-      type="button" 
-      onclick={() => openHelpGuide('accueil')}
-      title="Guide d'utilisation pour l'accueil"
-      aria-label="Guide d'utilisation pour l'accueil"
-      class="page-help-btn"
-    >
-      <i class="fa-solid fa-question"></i>
-    </button>
-  </PageHeader>
-
-  <!-- 1. INDICATEURS CLÉS -->
-  <div style="margin-bottom: 30px;">
-
-    <!-- 1. BLOC GÉNÉRAL INDICATEURS (ENGLOBANT LE TITRE) -->
-    <div class="tpe-section-box" style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 30px;">
-      <div class="tpe-kpi-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-        <h3 style="font-family: var(--font-title); font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-chart-line" style="color: #2563eb; font-size: 0.95rem;"></i> Indicateurs
-        </h3>
-        <span style="font-size: 0.8rem; color: #64748b; font-weight: 600;">
-          Trésorerie et résultat en direct
-        </span>
+<div style="padding: 24px; display: flex; flex-direction: column; gap: 22px;">
+  <!-- BLOC UNIFIÉ TITO : EN-TÊTE + TÂCHES COMPACT + 2 JAUGES ARRONDIES + FRISE SMILEYS -->
+  <div class="tito-hero-unified">
+    <div class="tito-hero-top">
+      <div class="tito-hero-left">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h1 style="margin: 0; font-family: var(--font-title); font-size: 1.55rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+            {activeEntity.name}
+          </h1>
+          <span style="font-size: 0.74rem; font-weight: 700; color: var(--color-accent); background: rgba(99, 102, 241, 0.12); padding: 4px 10px; border-radius: 999px;">
+            {dashboardTitle}
+          </span>
+          <button
+            type="button"
+            class="tito-mini-tasks-pill {pendingTxCount > 0 ? 'has-pending' : 'all-good'}"
+            onclick={() => activeView.set('categorize')}
+            title={pendingTxCount > 0 ? 'Cliquer pour attribuer vos opérations' : 'Toutes vos opérations sont attribuées'}
+          >
+            <span class="tito-tasks-dot"></span>
+            <span class="tito-num" style="font-weight: 700;">{pendingTxCount}</span>
+            <span>tâche{pendingTxCount > 1 ? 's' : ''} à effectuer</span>
+            {#if pendingTxCount > 0}
+              <i class="fa-solid fa-arrow-right" style="font-size: 0.65rem;"></i>
+            {/if}
+          </button>
+        </div>
+        <p style="margin: 6px 0 0 0; font-size: 0.84rem; color: var(--text-muted);">
+          {dashboardSubtitle}
+        </p>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
-        {#if accountingModel === 'bnc'}
-          <KpiCard 
-            label="Trésorerie disponible" 
-            value={totalBanque.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext={$initialBankBalance !== 0 ? `Solde réel (dont ${$initialBankBalance.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} au départ)` : 'Solde de départ non configuré (0,00 €)'}
-            actionLabel={$initialBankBalance !== 0 ? "Modifier départ" : "Définir solde initial"}
-            onAction={openInitialBalanceModal}
-          />
+      <!-- DROITE : 2 JAUGES ARRONDIES -->
+      <div class="seuils-widget-wrap">
+        <div class="seuils-arcs-box">
+          <!-- Jauge 1 : Opérations attribuées -->
+          <div class="seuil-arc-item">
+            <button
+              type="button"
+              class="seuil-mini-help seuil-arc-help"
+              onclick={() => openHelpGuide('accueil')}
+              title="Aide sur l'avancement comptable"
+              aria-label="Aide sur l'avancement comptable"
+            >
+              <i class="fa-solid fa-question"></i>
+            </button>
+            <div class="seuil-arc-svg-wrap">
+              <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
+                <path d="M 15 62 A 50 50 0 0 1 115 62" fill="none" stroke="var(--neu-well)" stroke-width="11" stroke-linecap="round" />
+                <path
+                  d="M 15 62 A 50 50 0 0 1 115 62"
+                  fill="none"
+                  stroke={scoreSerenite === 100 ? '#10b981' : '#3b82f6'}
+                  stroke-width="11"
+                  stroke-linecap="round"
+                  stroke-dasharray="157.08"
+                  stroke-dashoffset={157.08 * (1 - Math.min(100, Math.max(scoreSerenite > 0 ? 5 : 0, scoreSerenite)) / 100)}
+                  style="transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);"
+                />
+              </svg>
+              <div class="seuil-arc-center">
+                <span class="seuil-arc-val tito-num" style="color: {scoreSerenite === 100 ? '#10b981' : '#3b82f6'};">{scoreSerenite}%</span>
+                <span class="seuil-arc-cap tito-num">{activeTx.length - pendingTxCount} / {activeTx.length}</span>
+              </div>
+            </div>
+            <div class="seuil-arc-label">opérations <strong>classées</strong></div>
+          </div>
 
-          <KpiCard 
-            label="Honoraires encaissés" 
-            value={recettes.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Recettes professionnelles encaissées"
-          />
-
-          <KpiCard 
-            label="Frais professionnels" 
-            value={depenses.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Charges déductibles de l'exercice"
-          />
-
-          <KpiCard 
-            label="Bénéfice BNC (2035)" 
-            value={resultatNetEstime.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Honoraires encaissés − Frais professionnels"
-          />
-
-          <KpiCard 
-            label="Justificatifs" 
-            value={`${piecesManquantesCount} pièce${piecesManquantesCount > 1 ? 's' : ''}`} 
-            subtext={piecesManquantesCount > 0 ? "Justificatifs ou reçus à lier" : "100% des dépenses justifiées"}
-          />
-        {:else if accountingModel === 'sci'}
-          <KpiCard 
-            label="Trésorerie disponible" 
-            value={totalBanque.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext={$initialBankBalance !== 0 ? `Solde réel (dont ${$initialBankBalance.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} au départ)` : 'Solde bancaire de la SCI'}
-            actionLabel={$initialBankBalance !== 0 ? "Modifier départ" : "Définir solde initial"}
-            onAction={openInitialBalanceModal}
-          />
-
-          <KpiCard 
-            label="Loyers encaissés" 
-            value={recettes.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Total des loyers perçus"
-          />
-
-          <KpiCard 
-            label="Charges de l'immeuble" 
-            value={depenses.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Entretien, assurances, syndic, taxe foncière"
-          />
-
-          <KpiCard 
-            label="Revenu foncier net (2072)" 
-            value={resultatNetEstime.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Loyers encaissés − Charges de l'immeuble"
-          />
-
-          <KpiCard 
-            label="Justificatifs" 
-            value={`${piecesManquantesCount} pièce${piecesManquantesCount > 1 ? 's' : ''}`} 
-            subtext={piecesManquantesCount > 0 ? "Factures de charges à lier" : "100% des dépenses justifiées"}
-          />
-        {:else if accountingModel === 'copro'}
-          <KpiCard 
-            label="Trésorerie du syndicat" 
-            value={totalBanque.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext={$initialBankBalance !== 0 ? `Solde réel (dont ${$initialBankBalance.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} au départ)` : 'Solde du compte séparé'}
-            actionLabel={$initialBankBalance !== 0 ? "Modifier départ" : "Définir solde initial"}
-            onAction={openInitialBalanceModal}
-          />
-
-          <KpiCard 
-            label="Appels de fonds encaissés" 
-            value={recettes.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Provisions versées par les copropriétaires"
-          />
-
-          <KpiCard 
-            label="Dépenses de l'immeuble" 
-            value={depenses.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Entretien, énergie, assurances, travaux"
-          />
-
-          <KpiCard 
-            label="Solde de l'exercice" 
-            value={resultatNetEstime.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Appels de fonds − Dépenses de l'immeuble"
-          />
-
-          <KpiCard 
-            label="Justificatifs" 
-            value={`${piecesManquantesCount} pièce${piecesManquantesCount > 1 ? 's' : ''}`} 
-            subtext={piecesManquantesCount > 0 ? "Factures de l'immeuble à lier" : "100% des dépenses justifiées"}
-          />
-        {:else}
-          <KpiCard 
-            label="Trésorerie disponible" 
-            value={vraiDisponible.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext={$initialBankBalance !== 0 ? `Banque : ${totalBanque.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} (hors TVA)` : "Après provision TVA à reverser"}
-            actionLabel={$initialBankBalance !== 0 ? "Modifier départ" : "Définir solde initial"}
-            onAction={openInitialBalanceModal}
-          />
-
-          <KpiCard 
-            label="Chiffre d'affaires" 
-            value={recettes.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Recettes clients encaissées"
-          />
-
-          <KpiCard 
-            label="Frais & Charges" 
-            value={depenses.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="Achats, loyers, salaires et frais payés"
-          />
-
-          <KpiCard 
-            label="TVA à reverser" 
-            value={tvaNetteEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} 
-            subtext="TVA collectée − TVA déductible"
-          />
-
-          <KpiCard 
-            label="Justificatifs" 
-            value={`${piecesManquantesCount} pièce${piecesManquantesCount > 1 ? 's' : ''}`} 
-            subtext={piecesManquantesCount > 0 ? "Pièces manquantes à joindre" : "100% des dépenses justifiées"}
-          />
-        {/if}
+          <!-- Jauge 2 : Dépenses justifiées -->
+          <div class="seuil-arc-item">
+            <button
+              type="button"
+              class="seuil-mini-help seuil-arc-help"
+              onclick={() => activeView.set('books')}
+              title="Gérer les justificatifs"
+              aria-label="Gérer les justificatifs"
+            >
+              <i class="fa-solid fa-question"></i>
+            </button>
+            <div class="seuil-arc-svg-wrap">
+              <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
+                <path d="M 15 62 A 50 50 0 0 1 115 62" fill="none" stroke="var(--neu-well)" stroke-width="11" stroke-linecap="round" />
+                <path
+                  d="M 15 62 A 50 50 0 0 1 115 62"
+                  fill="none"
+                  stroke={piecesManquantesCount === 0 ? '#10b981' : '#f59e0b'}
+                  stroke-width="11"
+                  stroke-linecap="round"
+                  stroke-dasharray="157.08"
+                  stroke-dashoffset={157.08 * (1 - Math.min(100, Math.max(scoreJustificatifs > 0 ? 5 : 0, scoreJustificatifs)) / 100)}
+                  style="transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);"
+                />
+              </svg>
+              <div class="seuil-arc-center">
+                <span class="seuil-arc-val tito-num" style="color: {piecesManquantesCount === 0 ? '#10b981' : '#f59e0b'};">{scoreJustificatifs}%</span>
+                <span class="seuil-arc-cap tito-num">{piecesManquantesCount > 0 ? `${piecesManquantesCount} manqu.` : 'Complet'}</span>
+              </div>
+            </div>
+            <div class="seuil-arc-label">dépenses <strong>justifiées</strong></div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- 2. BLOC GÉNÉRAL TÂCHES À EFFECTUER (ENGLOBANT LE TITRE) -->
-    <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); margin-bottom: 30px; display: flex; flex-direction: column; gap: 12px; max-width: 580px;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <h3 style="font-family: var(--font-title); font-size: 1.02rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-list-check" style="color: #2563eb; font-size: 0.92rem;"></i> Tâches à effectuer
-        </h3>
-        <span style="background: {pendingTxCount > 0 ? '#ef4444' : '#10b981'}; color: #ffffff; font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 9999px;">
-          {totalTasksCount}
-        </span>
-      </div>
-
-      <!-- Tâche: Rapprochement / Attribution (fond blanc et largeur maîtrisée) -->
-      <div style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: var(--bg-card, #ffffff); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); max-width: 540px;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 38px; height: 38px; border-radius: 10px; background: var(--bg-subtle, #f1f5f9); border: none; color: {pendingTxCount > 0 ? '#d97706' : '#16a34a'}; display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0;">
-            <i class="fa-solid {pendingTxCount > 0 ? 'fa-arrows-split-up-and-left' : 'fa-circle-check'}"></i>
-          </div>
-          <div>
-            <div style="font-weight: 700; font-size: 0.88rem; color: #0f172a;">
-              {pendingTxCount > 0 ? `Vous devez attribuer ${pendingTxCount} opération${pendingTxCount > 1 ? 's' : ''}` : "Vous n'avez aucune attribution en attente"}
-            </div>
-            <div style="font-size: 0.78rem; color: #64748b; line-height: 1.35;">
-              {pendingTxCount > 0 ? 'Imputez ces mouvements bancaires pour équilibrer vos comptes et préparer la clôture.' : 'Toutes vos opérations sont classées et votre comptabilité est à jour.'}
-            </div>
-          </div>
+    <!-- FRISE DE CALCUL AVEC SMILEYS TITO -->
+    <div class="tito-hero-formula" aria-label="Calcul des recettes au résultat">
+      <div class="tito-formula-chain tito-num">
+        <div class="tito-formula-step">
+          <TitoMood mood="happy" size={22} />
+          <span class="tito-formula-val" style="color: var(--color-success);">{recettes.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Recettes</small></span>
         </div>
-        <button 
-          type="button" 
-          class="btn btn-sm" 
-          onclick={() => activeView.set('categorize')}
-          style="background: #0f172a; color: #ffffff; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 700; font-size: 0.8rem; cursor: pointer; flex-shrink: 0;"
-        >
-          {pendingTxCount > 0 ? 'Attribuer' : 'Consulter'}
-        </button>
+        <span class="tito-formula-op">−</span>
+        <div class="tito-formula-step">
+          <TitoMood mood="ugh" size={22} />
+          <span class="tito-formula-val" style="color: var(--color-warning);">{depenses.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Charges</small></span>
+        </div>
+        <span class="tito-formula-op">=</span>
+        {#if accountingModel === 'tpe'}
+          <div class="tito-formula-step">
+            <TitoMood mood="okay" size={22} />
+            <span class="tito-formula-pill">{resultatNetEstime.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Résultat</small></span>
+          </div>
+          <span class="tito-formula-op">−</span>
+          <div class="tito-formula-step">
+            <TitoMood mood="cry" size={22} />
+            <span class="tito-formula-val" style="color: var(--color-warning);">{tvaNetteEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>TVA</small></span>
+          </div>
+          <span class="tito-formula-op">=</span>
+          <div class="tito-formula-step">
+            <TitoMood mood={vraiDisponible >= 0 ? 'proud' : 'cry'} size={22} />
+            <span class="tito-formula-pill net">{vraiDisponible.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Disponible</small></span>
+          </div>
+        {:else}
+          <div class="tito-formula-step">
+            <TitoMood mood={resultatNetEstime >= 0 ? 'proud' : 'cry'} size={22} />
+            <span class="tito-formula-pill net">{resultatNetEstime.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>{accountingModel === 'bnc' ? 'Bénéfice 2035' : accountingModel === 'sci' ? 'Revenu 2072' : 'Solde'}</small></span>
+          </div>
+          <span class="tito-formula-op">·</span>
+          <div class="tito-formula-step">
+            <TitoMood mood="okay" size={22} />
+            <span class="tito-formula-pill">{totalBanque.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>En banque</small></span>
+          </div>
+        {/if}
       </div>
     </div>
   </div>
 
-  <!-- 3. DERNIÈRES ÉCRITURES BANCAIRES TRAITÉES (ENGLOBANT LE TITRE) -->
-  <div style="background: var(--bg-container); border: 1.5px solid var(--border-container); border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); padding: 20px; margin-bottom: 30px;">
-    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+  <!-- 1. INDICATEURS CLÉS -->
+  <div>
+
+    <!-- 1. BLOC GÉNÉRAL INDICATEURS (ENGLOBANT LE TITRE) -->
+    <div class="tpe-section-box" style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
+      <div class="tpe-kpi-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <h3 style="font-family: var(--font-title); font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0; display: flex; align-items: center; gap: 8px;">
+          <i class="fa-solid fa-sliders" style="color: var(--color-accent); font-size: 0.95rem;"></i> Indicateurs
+        </h3>
+        <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 600;">
+          Trésorerie et résultat en direct
+        </span>
+      </div>
+
+      <VuMeterConsole items={[
+        {
+          id: 'treso',
+          label: accountingModel === 'copro' ? 'Trésorerie' : 'Trésorerie',
+          value: (accountingModel === 'tpe' ? vraiDisponible : totalBanque).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }),
+          pct: totalBanque > 0 ? Math.min(100, Math.max(12, Math.round((totalBanque / Math.max(totalBanque, maxFlux, 100)) * 100))) : 0,
+          subtext: $initialBankBalance !== 0 ? `Solde réel (dont ${$initialBankBalance.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} au départ)` : 'Solde de départ non configuré (0,00 €)',
+          guideTip: "C'est votre trésorerie disponible en direct. Pensez à définir votre solde initial pour qu'elle corresponde exactement à votre banque.",
+          accent: 'indigo',
+          icon: 'fa-wallet',
+          actionLabel: $initialBankBalance !== 0 ? 'Modifier le solde initial' : 'Définir le solde initial',
+          onAction: openInitialBalanceModal,
+          recentItems: sortedActiveTx.slice(0, 4).map((t) => ({
+            date: formatDateFr(t.date),
+            label: t.libelle || 'Opération',
+            amount: t.credit > 0 ? `+${Number(t.credit).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}` : `-${Number(t.debit).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}`
+          }))
+        },
+        {
+          id: 'recettes',
+          label: accountingModel === 'bnc' ? 'Honoraires' : accountingModel === 'sci' ? 'Loyers' : accountingModel === 'copro' ? 'Appels de fonds' : "Chiffre d'affaires",
+          value: recettes.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }),
+          pct: recettesVuPct,
+          subtext: accountingModel === 'bnc' ? 'Recettes professionnelles encaissées' : accountingModel === 'sci' ? 'Total des loyers perçus' : accountingModel === 'copro' ? 'Provisions versées par les copropriétaires' : 'Recettes clients encaissées',
+          guideTip: "Toutes vos entrées d'argent classées dans vos recettes.",
+          accent: 'emerald',
+          icon: 'fa-arrow-trend-up',
+          actionLabel: 'Voir mes attributions',
+          onAction: () => activeView.set('categorize')
+        },
+        {
+          id: 'depenses',
+          label: accountingModel === 'bnc' ? 'Frais pro' : accountingModel === 'sci' ? 'Charges' : accountingModel === 'copro' ? 'Dépenses' : 'Frais & Charges',
+          value: depenses.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }),
+          pct: depensesVuPct,
+          subtext: accountingModel === 'bnc' ? "Charges déductibles de l'exercice" : accountingModel === 'sci' ? 'Entretien, assurances, syndic, taxe foncière' : accountingModel === 'copro' ? 'Entretien, énergie, assurances, travaux' : 'Achats, loyers, salaires et frais payés',
+          guideTip: 'Vos charges et dépenses déductibles sur la période.',
+          accent: 'coral',
+          icon: 'fa-receipt',
+          actionLabel: 'Attribuer des dépenses',
+          onAction: () => activeView.set('categorize')
+        },
+        {
+          id: 'resultat',
+          label: accountingModel === 'bnc' ? 'Bénéfice 2035' : accountingModel === 'sci' ? 'Revenu 2072' : accountingModel === 'copro' ? 'Solde' : 'TVA à reverser',
+          value: (accountingModel === 'tpe' ? tvaNetteEstimee : resultatNetEstime).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }),
+          pct: accountingModel === 'tpe' ? (tvaNetteEstimee > 0 ? Math.min(100, Math.max(10, Math.round((tvaNetteEstimee / Math.max(recettes, 1)) * 100))) : 0) : (resultatNetEstime !== 0 ? Math.min(100, Math.max(10, Math.round((Math.abs(resultatNetEstime) / maxFlux) * 100))) : 0),
+          subtext: accountingModel === 'tpe' ? 'TVA collectée − TVA déductible' : 'Recettes − Charges de la période',
+          guideTip: accountingModel === 'tpe' ? 'Montant estimé de TVA à mettre de côté pour les impôts.' : 'Votre résultat net estimé en direct.',
+          accent: accountingModel === 'tpe' ? 'amber' : (resultatNetEstime >= 0 ? 'emerald' : 'coral'),
+          icon: 'fa-scale-balanced',
+          actionLabel: 'Consulter mes Obligations',
+          onAction: () => activeView.set('books')
+        },
+        {
+          id: 'justificatifs',
+          label: 'Justificatifs',
+          value: `${scoreJustificatifs}%`,
+          pct: scoreJustificatifs,
+          subtext: piecesManquantesCount > 0 ? `${piecesManquantesCount} pièce${piecesManquantesCount > 1 ? 's' : ''} manquante${piecesManquantesCount > 1 ? 's' : ''}` : '100% des dépenses justifiées',
+          guideTip: 'En cas de contrôle, chaque dépense doit avoir sa facture. À 100%, vous êtes totalement tranquille.',
+          accent: piecesManquantesCount === 0 ? 'emerald' : 'coral',
+          icon: 'fa-paperclip',
+          actionLabel: 'Gérer mes justificatifs',
+          onAction: () => activeView.set('books')
+        },
+        {
+          id: 'serenite',
+          label: 'Avancement',
+          value: `${scoreSerenite}%`,
+          pct: scoreSerenite,
+          subtext: activeTx.length === 0 ? 'Importez un relevé CSV pour démarrer' : `${activeTx.length - pendingTxCount} / ${activeTx.length} opérations classées`,
+          guideTip: 'Passe à 100% dès que toutes vos opérations importées sont attribuées.',
+          accent: pendingTxCount === 0 ? 'emerald' : 'indigo',
+          icon: 'fa-sparkles',
+          actionLabel: pendingTxCount > 0 ? 'Attribuer maintenant' : 'Importer un relevé',
+          onAction: () => activeView.set('categorize')
+        }
+      ]} />
+    </div>
+  </div>
+
+  <!-- 2. DERNIÈRES ÉCRITURES BANCAIRES TRAITÉES (SOFT NEUMORPHISM) -->
+  <div class="tito-tx-section">
+    <div class="tito-tx-header">
       <div>
-        <h2 style="font-family: var(--font-title); font-size: 1.12rem; font-weight: 800; color: #0f172a; margin: 0; display: flex; align-items: center; gap: 8px;">
-          <i class="fa-solid fa-list-check" style="color: #2563eb; font-size: 0.95rem;"></i>
+        <h2 class="tito-tx-title">
+          <i class="fa-solid fa-list-check" style="color: var(--color-accent); font-size: 0.88rem;"></i>
           {#if showAllTransactions}
             Écritures bancaires ({txSearch.trim() ? `${filteredTx.length} résultat${filteredTx.length > 1 ? 's' : ''}` : `${activeTx.length} opérations`})
           {:else}
             Dernières écritures bancaires traitées
           {/if}
         </h2>
-        <span style="font-size: 0.8rem; color: #64748b; font-weight: 600; margin-top: 2px; display: block;">
+        <span class="tito-tx-sub">
           {#if showAllTransactions}
             {txSearch.trim() ? `Recherche parmi les ${activeTx.length} écritures de la structure` : 'Historique complet des mouvements bancaires rapprochés'}
           {:else}
@@ -489,52 +538,48 @@
 
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
         {#if showAllTransactions}
-          <!-- Champ de recherche en direct -->
           <div style="position: relative; display: flex; align-items: center;">
-            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; color: #94a3b8; font-size: 0.78rem; pointer-events: none;"></i>
+            <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; color: var(--text-light); font-size: 0.74rem; pointer-events: none;"></i>
             <input 
               type="text" 
-              placeholder="Libellé, compte, montant..." 
+              placeholder="Libellé, catégorie, montant..." 
               bind:value={txSearch} 
               oninput={() => currentPage = 1}
-              style="padding: 6px 12px 6px 30px; font-size: 0.82rem; border: 1.5px solid #cbd5e1; border-radius: 8px; width: 230px; background: #ffffff;"
+              class="tito-tx-search"
             />
           </div>
         {/if}
 
         <button 
           type="button"
-          class="btn btn-sm" 
-          onclick={toggleShowAll} 
-          style="background: #ffffff; border: 1px solid var(--border-subtle); color: #0f172a; border-radius: 6px; padding: 6px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;"
-          onmouseenter={(e) => { e.currentTarget.style.background = '#f8fafc'; }}
-          onmouseleave={(e) => { e.currentTarget.style.background = '#ffffff'; }}
+          class="tito-tx-toggle-btn" 
+          onclick={toggleShowAll}
         >
           {#if showAllTransactions}
-            <i class="fa-solid fa-chevron-up"></i>
-            Réduire l'affichage (8 dernières)
+            <i class="fa-solid fa-chevron-up" style="font-size: 0.68rem;"></i>
+            Réduire (8 dernières)
           {:else}
             Voir toutes les opérations ({activeTx.length})
-            <i class="fa-solid fa-chevron-down"></i>
+            <i class="fa-solid fa-chevron-down" style="font-size: 0.68rem;"></i>
           {/if}
         </button>
       </div>
     </div>
 
-    <div class="table-container desktop-tx-table" style="border: none; border-radius: 12px; overflow-x: auto; -webkit-overflow-scrolling: touch; background: #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06);">
-      <table class="custom-table" style="width: 100%; border-collapse: collapse;">
+    <div class="tito-tx-table-wrap desktop-tx-table">
+      <table class="tito-tx-table">
         <thead>
-          <tr style="background: var(--bg-container); border-bottom: 1.5px solid var(--border-container);">
-            <th style="padding: 12px 14px; font-weight: 700; font-size: 0.8rem; color: #475569; text-transform: uppercase;">Date</th>
-            <th style="padding: 12px 14px; font-weight: 700; font-size: 0.8rem; color: #475569; text-transform: uppercase;">Libellé Opération</th>
-            <th style="padding: 12px 14px; font-weight: 700; font-size: 0.8rem; color: #475569; text-transform: uppercase;">Nomenclature comptable</th>
-            <th style="text-align: right; padding: 12px 14px; font-weight: 700; font-size: 0.8rem; color: #475569; text-transform: uppercase;">Montant</th>
+          <tr>
+            <th>Date</th>
+            <th>Libellé</th>
+            <th>Catégorie</th>
+            <th style="text-align: right;">Montant</th>
           </tr>
         </thead>
         <tbody>
           {#if displayedTx.length === 0}
             <tr>
-              <td colspan="4" style="text-align: center; padding: 32px; color: var(--text-muted); font-size: 0.95rem;">
+              <td colspan="4" style="text-align: center; padding: 28px; color: var(--text-muted); font-size: 0.82rem;">
                 {activeTx.length === 0 ? "Aucune opération bancaire enregistrée pour cette structure." : "Aucune opération ne correspond à votre recherche."}
               </td>
             </tr>
@@ -542,25 +587,25 @@
             {#each displayedTx as tx}
               {@const isAttributed = tx.compteAttribué && tx.compteAttribué !== '699' && tx.statut === 'attribue'}
               {@const isUnassigned = !tx.compteAttribué || tx.compteAttribué === '699'}
-              <tr style="border-bottom: 1px solid var(--border-container); background: #ffffff;">
-                <td style="color: var(--text-muted); white-space: nowrap; padding: 12px 14px; font-weight: 600; font-size: 0.86rem;">{formatDateFr(tx.date)}</td>
-                <td style="font-weight: 600; color: var(--text-main); padding: 12px 14px; font-size: 0.88rem;">{tx.libelle}</td>
-                <td style="padding: 12px 14px;">
+              <tr>
+                <td class="tito-tx-date">{formatDateFr(tx.date)}</td>
+                <td class="tito-tx-label">{tx.libelle}</td>
+                <td>
                   {#if isAttributed}
-                    <span class="badge" style="background: rgba(56, 189, 248, 0.14); color: var(--color-accent); border: 1px solid rgba(56, 189, 248, 0.35); font-weight: 700; font-size: 0.74rem;">
+                    <span class="tito-tx-badge attributed">
                       {tx.compteNom || 'Attribution assistée'} ({tx.compteAttribué})
                     </span>
                   {:else if isUnassigned}
-                    <span class="badge" style="background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid rgba(245, 158, 11, 0.35); font-weight: 700; font-size: 0.74rem;">
-                      {tx.compteNom || 'Attribution assistée'} ({tx.compteAttribué || '699'})
+                    <span class="tito-tx-badge pending">
+                      À attribuer
                     </span>
                   {:else}
-                    <span class="badge badge-muted" style="font-weight: 700; font-size: 0.74rem;">
+                    <span class="tito-tx-badge muted">
                       {tx.compteNom || 'Attribution assistée'} ({tx.compteAttribué})
                     </span>
                   {/if}
                 </td>
-                <td style="text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; padding: 12px 14px; font-size: 0.92rem; color: {tx.credit > 0 ? 'var(--color-success)' : 'var(--text-main)'};">
+                <td class="tito-tx-amount tito-num" style="color: {tx.credit > 0 ? 'var(--color-success)' : 'var(--text-main)'};">
                   {tx.credit > 0 ? '+' : ''}{(tx.credit || -tx.debit).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
                 </td>
               </tr>
@@ -879,6 +924,412 @@
       background: rgba(56, 189, 248, 0.12);
       color: #38bdf8;
       border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+  }
+
+  /* BLOC HERO UNIFIÉ TITO + JAUGES ARRONDIES + TABLEAU SOFT NEUMORPHISM */
+  .tito-hero-unified {
+    background: var(--bg-container);
+    border: 1px solid var(--border-container);
+    border-radius: 24px;
+    padding: 22px 24px 18px 24px;
+    box-shadow: var(--neu-raised);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .tito-hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 28px;
+  }
+
+  .tito-hero-left {
+    display: flex;
+    flex-direction: column;
+    flex: 0 1 auto;
+  }
+
+  .seuils-widget-wrap {
+    position: relative;
+    flex: 1 1 340px;
+    min-width: 0;
+  }
+
+  .seuils-arcs-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+    padding: 16px 20px 14px 20px;
+    border-radius: 18px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    box-sizing: border-box;
+  }
+
+  .seuil-arc-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .seuil-mini-help {
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--color-accent);
+    font-size: 0.66rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.14s ease, box-shadow 0.16s ease;
+  }
+
+  .seuil-arc-help {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+  }
+
+  .seuil-mini-help:hover {
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .seuil-arc-svg-wrap {
+    position: relative;
+    width: 132px;
+    height: 76px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .seuil-arc-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .seuil-arc-center {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.15;
+    pointer-events: none;
+  }
+
+  .seuil-arc-val {
+    font-size: 0.94rem;
+    font-weight: 700;
+  }
+
+  .seuil-arc-cap {
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .seuil-arc-label {
+    font-size: 0.74rem;
+    color: var(--text-secondary);
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .seuil-arc-label strong {
+    color: var(--text-main);
+    font-weight: 700;
+  }
+
+  .tito-mini-tasks-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: none;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.14s ease, box-shadow 0.16s ease;
+  }
+
+  .tito-mini-tasks-pill.has-pending {
+    color: var(--color-warning);
+  }
+
+  .tito-mini-tasks-pill.all-good {
+    color: var(--color-success);
+  }
+
+  .tito-mini-tasks-pill:hover {
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .tito-tasks-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .tito-hero-formula {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    padding: 18px 26px;
+    border-radius: 18px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+  }
+
+  .tito-formula-chain {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+
+  .tito-formula-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .tito-formula-val {
+    padding: 4px 2px;
+    line-height: 1.2;
+  }
+
+  .tito-formula-chain small {
+    font-family: var(--font-body);
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    display: block;
+    margin: 3px 0 0 0;
+    text-align: center;
+  }
+
+  .tito-formula-op {
+    color: var(--text-light);
+    font-weight: 700;
+    font-size: 1rem;
+    padding-bottom: 5px;
+    line-height: 1.2;
+  }
+
+  .tito-formula-pill {
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--color-accent);
+    line-height: 1.2;
+  }
+
+  .tito-formula-pill.net {
+    color: var(--color-success);
+  }
+
+  .tito-tx-section {
+    background: var(--bg-container);
+    border: 1px solid var(--border-container);
+    border-radius: 24px;
+    box-shadow: var(--neu-raised);
+    padding: 20px 22px;
+    margin-bottom: 30px;
+  }
+
+  .tito-tx-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tito-tx-title {
+    font-family: var(--font-title);
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--text-main);
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tito-tx-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-top: 2px;
+    display: block;
+  }
+
+  .tito-tx-search {
+    padding: 6px 14px 6px 32px;
+    font-size: 0.78rem;
+    border: none;
+    border-radius: 999px;
+    width: 220px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    color: var(--text-main);
+    outline: none;
+  }
+
+  .tito-tx-toggle-btn {
+    appearance: none;
+    background: var(--bg-card);
+    border: none;
+    box-shadow: var(--neu-raised-sm);
+    color: var(--text-main);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-weight: 700;
+    font-size: 0.76rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.14s ease, box-shadow 0.16s ease, color 0.15s ease;
+  }
+
+  .tito-tx-toggle-btn:hover {
+    color: var(--color-accent);
+    box-shadow: var(--neu-raised);
+    transform: translateY(-1px);
+  }
+
+  .tito-tx-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    border-radius: 16px;
+    background: var(--bg-card);
+    box-shadow: var(--neu-inset);
+    padding: 4px 6px;
+  }
+
+  .tito-tx-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: none;
+  }
+
+  .tito-tx-table thead th {
+    padding: 9px 12px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    text-align: left;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .tito-tx-table tbody tr {
+    transition: background-color 0.14s ease;
+  }
+
+  .tito-tx-table tbody tr:hover {
+    background: rgba(99, 102, 241, 0.04);
+  }
+
+  .tito-tx-table tbody td {
+    padding: 9px 12px;
+    border: none;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+  }
+
+  .tito-tx-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  .tito-tx-date {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .tito-tx-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-main);
+    line-height: 1.35;
+    max-width: 440px;
+  }
+
+  .tito-tx-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.69rem;
+    font-weight: 700;
+    border: none;
+    white-space: nowrap;
+  }
+
+  .tito-tx-badge.attributed {
+    background: rgba(99, 102, 241, 0.1);
+    color: var(--color-accent);
+  }
+
+  .tito-tx-badge.pending {
+    background: var(--color-warning-bg);
+    color: var(--color-warning);
+  }
+
+  .tito-tx-badge.muted {
+    background: var(--neu-well);
+    color: var(--text-muted);
+  }
+
+  .tito-tx-amount {
+    text-align: right;
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    .seuils-arcs-box {
+      grid-template-columns: 1fr;
     }
   }
 </style>
