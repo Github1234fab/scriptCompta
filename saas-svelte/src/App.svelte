@@ -18,6 +18,8 @@
 
   // Import components
   import HomeHub from './components/HomeHub.svelte';
+  import FloatingDock from './components/FloatingDock.svelte';
+  import TitoCompanion from './components/TitoCompanion.svelte';
   import Dashboard from './components/Dashboard.svelte';
   import ImportCSV from './components/ImportCSV.svelte';
   import Categorize from './components/Categorize.svelte';
@@ -336,26 +338,11 @@
   <WelcomeScreen />
 {:else}
   <div class="app-container" class:is-home-hub={$activeView === 'home'}>
-    <!-- SIDEBAR NAVIGATION (masquée sur l'écran d'accueil HomeHub) -->
-    {#if $activeView !== 'home'}
-      <Sidebar {switchView} {handleResetDb} {startTour} />
-    {/if}
-
-    <!-- OVERLAY BACKDROP POUR MOBILE -->
-    {#if $isMobileSidebarOpen}
-      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-      <div 
-        class="mobile-sidebar-backdrop" 
-        onclick={closeMobileSidebar}
-        aria-label="Fermer le menu"
-      ></div>
-    {/if}
-
     <!-- MAIN CONTENT CONTAINER -->
-    <main class="app-content">
+    <main class="app-content" style="max-width: 1280px; width: 100%; margin: 0 auto;">
       
       <!-- TOP HEADER BAR -->
-      <Header {startTour} />
+      <Header {startTour} {switchView} />
 
       <!-- CONTENT RENDER AREA -->
       {#key $activeView}
@@ -471,11 +458,11 @@
 <DeleteStructureModal />
 <HelpGuideModal {startTour} />
 <CguModal />
+<TitoCompanion />
 
 <style>
   .tito-screen-transition {
-    animation: titoScreenEnter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    will-change: opacity, transform;
+    animation: titoScreenEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   @keyframes titoScreenEnter {

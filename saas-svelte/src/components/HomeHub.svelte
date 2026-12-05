@@ -161,16 +161,34 @@
     }
   }
 
-  @media (max-width: 560px) {
+  @media (max-width: 640px) {
+    .home-hub {
+      justify-content: flex-start;
+      padding: 20px 10px 180px 10px;
+      gap: 20px;
+      min-height: auto;
+    }
     .hub-title {
-      font-size: 1.45rem;
+      font-size: 1.35rem;
     }
     .hub-tiles-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
     .hub-tile {
-      min-height: 140px;
-      padding: 24px 18px;
+      min-height: 126px;
+      padding: 18px 12px;
+      gap: 10px;
+      border-radius: 20px;
+    }
+    .hub-tile-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 15px;
+      font-size: 1.25rem;
+    }
+    .hub-tile-label {
+      font-size: 0.9rem;
     }
   }
 </style>

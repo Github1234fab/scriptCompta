@@ -1,0 +1,543 @@
+<script>
+  import {
+    activeView,
+    activeEntityId,
+    entities,
+    transactions,
+    initialBankBalance,
+    titoGuideEnabled,
+    toggleTitoGuide,
+    categorizeSearchJump
+  } from '../lib/store.js';
+  import { Categorizer } from '../lib/categorizer.js';
+
+  let dismissedForView = $state('');
+  let showDeepDiag = $state(false);
+  let showDuplicatesList = $state(false);
+
+  let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
+  let accountingModel = $derived(activeEntity?.model || 'micro');
+
+  let activeTx = $derived(
+    $transactions.filter((/** @type {any} */ t) => !t.entityId || t.entityId === $activeEntityId)
+  );
+
+  let pendingCount = $derived(
+    activeTx.filter(
+      (/** @type {any} */ t) =>
+        t.compteAttribué === '699' || t.statut === 'non_attribue' || t.statut === 'suggere'
+    ).length
+  );
+
+  // Analyse financière intelligente en direct
+  let insights = $derived.by(() => {
+    const recettes = activeTx
+      .filter((/** @type {any} */ t) => String(t.compteAttribué || '').startsWith('7'))
+      .reduce((acc, /** @type {any} */ t) => acc + (Number(t.credit) || 0) - (Number(t.debit) || 0), 0);
+
+    const chargesTx = activeTx.filter((/** @type {any} */ t) => {
+      const c = String(t.compteAttribué || '');
+      return c.startsWith('6') && c !== '699';
+    });
+    const charges = chargesTx.reduce((acc, /** @type {any} */ t) => acc + (Number(t.debit) || 0) - (Number(t.credit) || 0), 0);
+    const resultat = recettes - charges;
+
+    // Top poste de dépense
+    /** @type {Record<string, number>} */
+    const byCat = {};
+    for (const t of chargesTx) {
+      const code = String(t.compteAttribué || '');
+      const amt = (Number(t.debit) || 0) - (Number(t.credit) || 0);
+      if (amt > 0) byCat[code] = (byCat[code] || 0) + amt;
+    }
+    let topCode = '';
+    let topAmt = 0;
+    for (const [code, amt] of Object.entries(byCat)) {
+      if (amt > topAmt) {
+        topAmt = amt;
+        topCode = code;
+      }
+    }
+    const topLabel = topCode ? Categorizer.obtenirLibelleCompte(topCode) : '';
+    const topPct = charges > 0 ? Math.round((topAmt / charges) * 100) : 0;
+
+    // Détection rapide de doublons potentiels (même date + même montant débit > 5 €)
+    const seen = new Map();
+    /** @type {Array<{ date: string, label: string, amount: number }>} */
+    const duplicates = [];
+    for (const t of activeTx) {
+      const d = Number(t.debit) || 0;
+      if (d <= 5) continue;
+      const dateStr = String(t.date || '').slice(0, 10);
+      const key = `${dateStr}_${d.toFixed(2)}`;
+      if (seen.has(key)) {
+        duplicates.push({
+          date: dateStr,
+          label: String(t.libelle || 'Opération').slice(0, 34),
+          amount: d
+        });
+      } else {
+        seen.set(key, true);
+      }
+    }
+    const duplicateCount = duplicates.length;
+
+    // Proximité seuil TVA micro
+    let tvaPct = 0;
+    if (accountingModel === 'micro') {
+      const k = activeEntity?.microRegime || 'services_bic';
+      const seuil = k === 'vente_bic' ? 85000 : 37500;
+      tvaPct = seuil > 0 ? Math.round((Math.max(0, recettes) / seuil) * 100) : 0;
+    }
+
+    const banque =
+      (Number($initialBankBalance) || 0) +
+      activeTx.reduce((acc, /** @type {any} */ t) => acc + (Number(t.credit) || 0) - (Number(t.debit) || 0), 0);
+
+    return { recettes, charges, resultat, banque, topLabel, topAmt, topPct, duplicateCount, duplicates, tvaPct };
+  });
+
+  /** @param {{ date: string, label: string, amount: number }} dup */
+  function jumpToDuplicate(dup) {
+    const cleanWord = dup.label.trim().split(/\s+/).slice(0, 2).join(' ');
+    categorizeSearchJump.set(cleanWord || dup.label);
+    activeView.set('categorize');
+  }
+
+  /** @param {number} n @param {boolean} [sign] */
+  function fmtEur(n, sign = false) {
+    const s = sign && n > 0 ? '+' : '';
+    return s + n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' €';
+  }
+
+  // Réouvrir la bulle automatiquement quand on change d'écran
+  $effect(() => {
+    if ($activeView && dismissedForView && dismissedForView !== $activeView) {
+      dismissedForView = '';
+      showDeepDiag = false;
+    }
+  });
+
+  let isBubbleOpen = $derived(dismissedForView !== $activeView);
+
+  let guide = $derived.by(() => {
+    const view = $activeView;
+    if (view === 'home') {
+      return {
+        title: 'Bonjour, je suis Tito !',
+        text: 'Choisissez une action ci-dessus pour commencer : importer un relevé bancaire, consulter votre tableau de bord ou exporter vos documents.',
+        ctaLabel: pendingCount > 0 ? `Classer ${pendingCount} opération${pendingCount > 1 ? 's' : ''}` : null,
+        ctaView: 'categorize',
+        hasDiag: false
+      };
+    }
+    if (view === 'dashboard') {
+      let summary = '';
+      if (activeTx.length === 0) {
+        summary = `Bienvenue sur ${activeEntity?.name || 'votre espace'}. Importez votre premier relevé CSV pour que j’analyse automatiquement votre santé financière.`;
+      } else {
+        const resTxt =
+          insights.resultat >= 0
+            ? `Votre résultat est positif (${fmtEur(insights.resultat, true)})`
+            : `Vos dépenses dépassent vos recettes de ${fmtEur(Math.abs(insights.resultat))}`;
+        const topTxt = insights.topLabel
+          ? ` Votre premier poste de dépense est « ${insights.topLabel} » (${insights.topPct} %).`
+          : '';
+        const tvaTxt =
+          accountingModel === 'micro' && insights.tvaPct >= 75
+            ? ` Attention : vous êtes à ${insights.tvaPct} % du seuil de TVA.`
+            : '';
+        summary = `${resTxt}.${topTxt}${tvaTxt}`;
+      }
+      return {
+        title: 'Diagnostic Tito en direct',
+        text: summary,
+        ctaLabel: pendingCount > 0 ? `Classer ${pendingCount} opération${pendingCount > 1 ? 's' : ''}` : null,
+        ctaView: 'categorize',
+        hasDiag: activeTx.length > 0
+      };
+    }
+    if (view === 'categorize' || view === 'import' || view === 'justificatifs' || view === 'pieces') {
+      const dupHint =
+        insights.duplicateCount > 0
+          ? ` J’ai aussi repéré ${insights.duplicateCount} doublon${insights.duplicateCount > 1 ? 's' : ''} potentiel${insights.duplicateCount > 1 ? 's' : ''} (même date et même montant).`
+          : '';
+      return {
+        title: 'Mon relevé bancaire',
+        text: pendingCount > 0
+          ? `Validez mes propositions ou classez les opérations restantes. Plus vous validez, plus j’apprends vos habitudes.${dupHint}`
+          : `Bravo, toutes vos opérations sont classées ! Vous pouvez importer un nouveau relevé CSV à tout moment.${dupHint}`,
+        ctaLabel: pendingCount === 0 ? 'Voir mes documents' : null,
+        ctaView: 'books',
+        hasDiag: false
+      };
+    }
+    if (view === 'activity' || view === 'workspace_asso' || view === 'members' || view === 'sales' || view === 'donations') {
+      return {
+        title: 'Espace Gestion',
+        text: 'Suivez ici vos adhésions, vos activités, vos dons et vos ventes. Vous pouvez importer un fichier témoin CSV pour repérer les impayés automatiquement.',
+        ctaLabel: null,
+        ctaView: null,
+        hasDiag: false
+      };
+    }
+    if (view === 'books' || view === 'recettes') {
+      return {
+        title: 'Vos obligations & exports',
+        text: 'Sélectionnez votre exercice en haut, puis visualisez ou exportez vos documents comptables prêts à être transmis.',
+        ctaLabel: null,
+        ctaView: null,
+        hasDiag: false
+      };
+    }
+    return {
+      title: 'Tito vous accompagne',
+      text: 'Naviguez librement depuis la barre en haut : vos chiffres se mettent à jour automatiquement.',
+      ctaLabel: null,
+      ctaView: null,
+      hasDiag: false
+    };
+  });
+</script>
+
+{#if $titoGuideEnabled}
+  <aside class="tito-companion" aria-label="Guide Tito">
+    {#if isBubbleOpen}
+      <div class="tito-bubble">
+        <div class="tito-bubble-head">
+          <span class="tito-bubble-title">{guide.title}</span>
+          <button
+            type="button"
+            class="tito-bubble-close"
+            onclick={() => (dismissedForView = $activeView)}
+            title="Réduire la bulle"
+            aria-label="Réduire la bulle"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <p class="tito-bubble-text">{guide.text}</p>
+
+        {#if (guide.hasDiag && showDeepDiag) || ($activeView === 'categorize' && showDuplicatesList)}
+          <div class="tito-diag-box">
+            {#if guide.hasDiag && showDeepDiag}
+              <div class="tito-diag-row">
+                <span>Trésorerie banque</span>
+                <strong class="tito-num">{fmtEur(insights.banque)}</strong>
+              </div>
+              {#if insights.topLabel}
+                <div class="tito-diag-row">
+                  <span>Poste n°1</span>
+                  <strong class="tito-num">{fmtEur(insights.topAmt)} ({insights.topPct}%)</strong>
+                </div>
+              {/if}
+            {/if}
+            <div class="tito-diag-row">
+              <span>Doublons potentiels</span>
+              {#if insights.duplicateCount > 0}
+                <button
+                  type="button"
+                  onclick={() => (showDuplicatesList = !showDuplicatesList)}
+                  style="background: rgba(217, 119, 6, 0.12); border: none; border-radius: 999px; padding: 2px 8px; color: #d97706; font-weight: 700; font-size: 0.72rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
+                  title="Afficher les doublons détectés"
+                >
+                  <span class="tito-num">{insights.duplicateCount} détecté{insights.duplicateCount > 1 ? 's' : ''}</span>
+                  <i class="fa-solid fa-chevron-{showDuplicatesList ? 'up' : 'down'}" style="font-size: 0.6rem;"></i>
+                </button>
+              {:else}
+                <strong class="tito-num" style="color: #10b981;">Aucun</strong>
+              {/if}
+            </div>
+
+            {#if showDuplicatesList && insights.duplicates.length > 0}
+              <div style="margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--border-container); display: flex; flex-direction: column; gap: 5px; max-height: 120px; overflow-y: auto;">
+                {#each insights.duplicates as dup}
+                  <button
+                    type="button"
+                    onclick={() => jumpToDuplicate(dup)}
+                    style="display: flex; align-items: center; justify-content: space-between; gap: 6px; background: var(--bg-card); border: none; border-radius: 8px; padding: 5px 8px; cursor: pointer; text-align: left; font-size: 0.7rem; color: var(--text-main);"
+                    title="Afficher directement dans Mon relevé"
+                  >
+                    <span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;">
+                      <span style="color: var(--text-muted);">{dup.date}</span> · {dup.label}
+                    </span>
+                    <strong class="tito-num" style="color: #d97706; flex-shrink: 0;">-{dup.amount.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €</strong>
+                  </button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/if}
+
+        <div class="tito-bubble-foot">
+          {#if guide.hasDiag}
+            <button
+              type="button"
+              class="tito-bubble-secondary"
+              onclick={() => (showDeepDiag = !showDeepDiag)}
+            >
+              <i class="fa-solid fa-wand-magic-sparkles" style="font-size: 0.68rem;"></i>
+              <span>{showDeepDiag ? 'Masquer détails' : 'Détails IA'}</span>
+            </button>
+          {:else if $activeView === 'categorize' && insights.duplicateCount > 0}
+            <button
+              type="button"
+              class="tito-bubble-secondary"
+              style="color: #d97706;"
+              onclick={() => (showDuplicatesList = !showDuplicatesList)}
+            >
+              <i class="fa-solid fa-copy" style="font-size: 0.68rem;"></i>
+              <span>{showDuplicatesList ? 'Masquer doublons' : `Voir ${insights.duplicateCount} doublon${insights.duplicateCount > 1 ? 's' : ''}`}</span>
+            </button>
+          {/if}
+          {#if guide.ctaLabel && guide.ctaView}
+            <button
+              type="button"
+              class="tito-bubble-cta"
+              onclick={() => activeView.set(guide.ctaView)}
+            >
+              <span>{guide.ctaLabel}</span>
+              <i class="fa-solid fa-arrow-right" style="font-size: 0.68rem;"></i>
+            </button>
+          {/if}
+          <button
+            type="button"
+            class="tito-bubble-mute"
+            onclick={toggleTitoGuide}
+            title="Vous pourrez réactiver le guide Tito à tout moment depuis le bandeau du haut"
+          >
+            Ne plus afficher
+          </button>
+        </div>
+      </div>
+    {/if}
+
+    <button
+      type="button"
+      class="tito-avatar-btn"
+      onclick={() => (dismissedForView = isBubbleOpen ? $activeView : '')}
+      title={isBubbleOpen ? 'Réduire le guide Tito' : 'Afficher le conseil de Tito'}
+      aria-label={isBubbleOpen ? 'Réduire le guide Tito' : 'Afficher le conseil de Tito'}
+    >
+      <img src="/tito-avatar.jpg" alt="Tito" class="tito-avatar-img" />
+    </button>
+  </aside>
+{/if}
+
+<style>
+  .tito-companion {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 850;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    pointer-events: none;
+  }
+
+  .tito-bubble {
+    pointer-events: auto;
+    width: 315px;
+    max-width: calc(100vw - 32px);
+    background: var(--bg-modal);
+    border: 1.5px solid rgba(99, 102, 241, 0.32);
+    border-radius: 20px 20px 6px 20px;
+    padding: 14px 16px;
+    box-shadow:
+      var(--neu-raised),
+      0 16px 36px rgba(15, 23, 42, 0.22);
+    animation: titoBubbleIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  :global([data-theme="dark"]) .tito-bubble {
+    border: 1.5px solid rgba(226, 232, 240, 0.35);
+    box-shadow:
+      0 20px 44px rgba(0, 0, 0, 0.6),
+      0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+
+  @keyframes titoBubbleIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .tito-bubble-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .tito-bubble-title {
+    font-family: var(--font-title, 'Outfit', sans-serif);
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: var(--text-main);
+  }
+
+  .tito-bubble-close {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-container);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .tito-bubble-close:hover {
+    color: var(--text-main);
+  }
+
+  .tito-bubble-text {
+    margin: 0 0 10px 0;
+    font-size: 0.78rem;
+    line-height: 1.48;
+    color: var(--text-muted);
+  }
+
+  .tito-diag-box {
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .tito-diag-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.73rem;
+    color: var(--text-muted);
+  }
+
+  .tito-diag-row strong {
+    color: var(--text-main);
+    font-weight: 700;
+  }
+
+  .tito-bubble-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tito-bubble-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: none;
+    background: var(--bg-container);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--color-accent, #6366f1);
+    font-family: var(--font-title);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .tito-bubble-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: none;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #ffffff;
+    font-family: var(--font-title);
+    font-size: 0.73rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);
+    transition: transform 0.15s ease;
+  }
+
+  .tito-bubble-cta:hover {
+    transform: translateY(-1px);
+  }
+
+  .tito-bubble-mute {
+    background: transparent;
+    border: none;
+    padding: 2px 0;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    margin-left: auto;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    opacity: 0.8;
+  }
+
+  .tito-bubble-mute:hover {
+    opacity: 1;
+    color: var(--text-main);
+  }
+
+  .tito-avatar-btn {
+    pointer-events: auto;
+    width: 72px;
+    height: 72px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    border: 2.5px solid var(--bg-modal);
+    background: var(--bg-modal);
+    box-shadow:
+      var(--neu-raised),
+      0 10px 26px rgba(15, 23, 42, 0.2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+  }
+
+  .tito-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .tito-avatar-btn:hover {
+    transform: translateY(-2px) scale(1.05);
+  }
+
+  @media (max-width: 640px) {
+    .tito-companion {
+      bottom: 14px;
+      right: 14px;
+    }
+    .tito-avatar-btn {
+      width: 60px;
+      height: 60px;
+    }
+  }
+</style>

@@ -23,6 +23,7 @@
     formatDateFr,
     openHelpGuide,
     openTitoChat,
+    categorizeSearchJump,
     saveCsvMetadata
   } from "../lib/store.js";
   
@@ -33,6 +34,14 @@
   // Active tab filter: 'pending' vs 'categorized' vs null
   /** @type {'pending' | 'categorized' | null} */
   let activeTab = $state('pending');
+
+  $effect(() => {
+    if ($categorizeSearchJump) {
+      activeTab = 'categorized';
+      categorizedSearch = $categorizeSearchJump;
+      categorizeSearchJump.set('');
+    }
+  });
 
   // Similar transactions modal state
   let showSimilarTxModal = $state(false);
@@ -1938,13 +1947,13 @@
                   >
                     {#if isCredit}
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="17" y1="7" x2="7" y2="17"></line>
-                        <polyline points="17 17 7 17 7 7"></polyline>
+                        <line x1="12" y1="19" x2="12" y2="5"></line>
+                        <polyline points="5 12 12 5 19 12"></polyline>
                       </svg>
                     {:else}
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="7" y1="17" x2="17" y2="7"></line>
-                        <polyline points="7 7 17 7 17 17"></polyline>
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <polyline points="19 12 12 19 5 12"></polyline>
                       </svg>
                     {/if}
                   </div>
@@ -2161,13 +2170,13 @@
                   >
                     {#if isCredit}
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="17" y1="7" x2="7" y2="17"></line>
-                        <polyline points="17 17 7 17 7 7"></polyline>
+                        <line x1="12" y1="19" x2="12" y2="5"></line>
+                        <polyline points="5 12 12 5 19 12"></polyline>
                       </svg>
                     {:else}
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="7" y1="17" x2="17" y2="7"></line>
-                        <polyline points="7 7 17 7 17 17"></polyline>
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <polyline points="19 12 12 19 5 12"></polyline>
                       </svg>
                     {/if}
                   </div>
@@ -2545,15 +2554,15 @@
       <div style="flex-shrink: 0; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
           <div style="min-width: 0; flex: 1;">
-            <div style="font-weight: 700; color: #ffffff !important; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={selectedTxForCategorization.libelle}>
+            <div style="font-weight: 700; color: var(--text-main); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={selectedTxForCategorization.libelle}>
               {cleanTransactionLibelle(selectedTxForCategorization.libelle, selectedTxForCategorization)}
             </div>
-            <div style="font-size: 0.76rem; color: #94a3b8 !important; margin-top: 2px;">
+            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">
               {selectedTxForCategorization.date ? new Date(selectedTxForCategorization.date).toLocaleDateString("fr-FR") : ''} &bull; {selectedTxForCategorization.debit > 0 ? "Dépense" : "Recette"}
               {selectedTxForCategorization.reference ? ` • Ref: ${selectedTxForCategorization.reference}` : ''}
             </div>
           </div>
-          <div style="font-weight: 800; font-size: 1.1rem; color: {selectedTxForCategorization.debit > 0 ? '#f87171' : '#34d399'}; font-family: var(--font-title); white-space: nowrap;">
+          <div class="tito-num" style="font-weight: 700; font-size: 0.9rem; color: {selectedTxForCategorization.debit > 0 ? '#f87171' : '#34d399'}; white-space: nowrap;">
             {selectedTxForCategorization.debit > 0 ? "-" : "+"}
             {(Number(selectedTxForCategorization.debit || selectedTxForCategorization.credit || 0)).toFixed(2)} €
           </div>
@@ -3832,12 +3841,10 @@
     }
     /* Bascule Tableau -> Liste Fintech unifiée sur mobile */
     .desktop-tx-table {
-      display: none !important;
+      display: block !important;
     }
     .mobile-tx-cards {
-      display: block !important;
-      width: 100% !important;
-      box-sizing: border-box !important;
+      display: none !important;
     }
     .mobile-tx-list {
       display: flex;
@@ -4792,6 +4799,7 @@
     border: 1px solid rgba(148, 163, 184, 0.28);
     border-radius: 18px;
     padding: 14px 18px;
+    margin-bottom: 14px;
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06), var(--neu-raised-sm);
     display: flex;
     flex-direction: column;
@@ -4922,7 +4930,7 @@
     gap: 9px;
     flex-wrap: wrap;
     padding-top: 10px;
-    border-top: 1px solid var(--border-color);
+    border-top: 1px solid rgba(148, 163, 184, 0.35);
   }
 
   .tx-op-sep {

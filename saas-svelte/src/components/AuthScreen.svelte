@@ -94,7 +94,7 @@
         showToast('Connexion réussie !');
       }
     } catch (err) {
-      localError = err?.message || 'Une erreur est survenue.';
+      localError = /** @type {any} */ (err)?.message || 'Une erreur est survenue.';
     }
   }
 </script>
@@ -104,15 +104,18 @@
     
     <!-- BRANDING -->
     <div class="auth-header">
-      <div class="auth-badge">
-        SCRIPTCOMPTA
+      <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px;">
+        <img src="/tito-avatar.jpg" alt="Tito" style="width: 48px; height: 48px; border-radius: 50%; object-fit: cover; border: 2px solid #6366f1; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);" />
+        <span style="position: relative; display: inline-flex; align-items: baseline; font-family: var(--font-numeric, 'Fredoka', 'Outfit', sans-serif); font-size: 2.1rem; font-weight: 700; letter-spacing: -0.04em; color: var(--text-main); user-select: none; line-height: 1;">
+          T<span style="position: relative; display: inline-block;">ı<svg width="16" height="14" viewBox="0 0 18 16" fill="none" style="position: absolute; top: -3px; left: 0.5px; overflow: visible;" aria-hidden="true"><circle cx="4.5" cy="9.5" r="3.4" fill="#ef4444"/><path d="M8.5 5.2L15.2 2.4L12.6 9.2L11.2 6.4L8.5 5.2Z" fill="#ef4444"/></svg></span>to
+        </span>
       </div>
       <h1 class="auth-title">
         {mode === 'login' ? 'Connexion à votre espace' : 'Créer votre compte'}
       </h1>
       <p class="auth-subtitle">
         {mode === 'login' 
-          ? 'Accédez à votre gestion comptable simplifiée et synchronisée.' 
+          ? 'Accédez à votre comptabilité sans jargon, simple et synchronisée.' 
           : 'Démarrez gratuitement en quelques secondes sans engagement.'}
       </p>
     </div>
@@ -182,7 +185,7 @@
             bind:value={password}
             oninput={clearErrors}
             required
-            minlength={mode === 'register' ? '8' : '6'}
+            minlength={mode === 'register' ? 8 : 6}
             autocomplete={mode === 'register' ? 'new-password' : 'current-password'}
             placeholder="••••••••"
             class="auth-input password-input"
@@ -303,16 +306,6 @@
   .auth-header {
     margin-bottom: 22px;
     text-align: left;
-  }
-
-  .auth-badge {
-    display: inline-block;
-    color: #2563eb;
-    font-weight: 800;
-    font-size: 0.75rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    margin-bottom: 8px;
   }
 
   .auth-title {

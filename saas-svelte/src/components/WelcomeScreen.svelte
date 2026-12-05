@@ -17,7 +17,8 @@
   let siretInput = $state('');
   let isPendingRegistration = $state(false); // Option "En cours d'immatriculation"
   let isVerifyingSiret = $state(false);
-  let siretVerificationResult = $state(null); // { valid: boolean, company?: any, error?: string }
+  /** @type {{ valid: boolean; company?: any; error?: string } | null} */
+  let siretVerificationResult = $state(null);
   let siretBlockReason = $state('');
 
   let selectedModelObj = $derived(MANAGEMENT_MODELS[selectedModel] || MANAGEMENT_MODELS.micro);
@@ -54,7 +55,7 @@
       isVerifyingSiret = true;
 
       // 1. Contrôle anti-abus d'unicité Firestore
-      const availability = await checkSiretTrialAvailability(cleaned, $currentUser?.uid, $isPremium);
+      const availability = await checkSiretTrialAvailability(cleaned, $currentUser?.uid || '', $isPremium);
       if (!availability.allowed) {
         isVerifyingSiret = false;
         siretBlockReason = availability.reason || "Ce numéro SIRET a déjà bénéficié d'un essai gratuit.";
@@ -109,7 +110,7 @@
       }
 
       // Contrôle anti-abus final
-      const availability = await checkSiretTrialAvailability(cleanedSiret, $currentUser?.uid, $isPremium);
+      const availability = await checkSiretTrialAvailability(cleanedSiret, $currentUser?.uid || '', $isPremium);
       if (!availability.allowed) {
         siretBlockReason = availability.reason || "Ce SIRET a déjà bénéficié d'un essai gratuit.";
         showToast(siretBlockReason);
@@ -150,8 +151,11 @@
     <div class="welcome-card select-screen">
       
       <header class="welcome-header">
-        <div class="welcome-badge">
-          TITO • NOUVELLE STRUCTURE
+        <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 10px;">
+          <img src="/tito-avatar.jpg" alt="Tito" style="width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid #6366f1; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);" />
+          <span style="position: relative; display: inline-flex; align-items: baseline; font-family: var(--font-numeric, 'Fredoka', 'Outfit', sans-serif); font-size: 2rem; font-weight: 700; letter-spacing: -0.04em; color: var(--text-main); user-select: none; line-height: 1;">
+            T<span style="position: relative; display: inline-block;">ı<svg width="16" height="14" viewBox="0 0 18 16" fill="none" style="position: absolute; top: -3px; left: 0.5px; overflow: visible;" aria-hidden="true"><circle cx="4.5" cy="9.5" r="3.4" fill="#ef4444"/><path d="M8.5 5.2L15.2 2.4L12.6 9.2L11.2 6.4L8.5 5.2Z" fill="#ef4444"/></svg></span>to
+          </span>
         </div>
         <h1 class="welcome-title">
           Choisissez votre profil de gestion
@@ -474,16 +478,6 @@
   .welcome-header {
     margin-bottom: 26px;
     text-align: left;
-  }
-
-  .welcome-badge {
-    display: inline-block;
-    color: #38bdf8;
-    font-weight: 800;
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 10px;
   }
 
   .welcome-title {

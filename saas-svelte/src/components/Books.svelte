@@ -25,6 +25,65 @@
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { id: 'default', name: 'Ma Structure', model: 'micro' });
   let accountingModel = $derived(activeEntity?.model || 'micro');
 
+  // Synthèse IA Tito prête à envoyer (AG, associé, banquier)
+  let showTitoSummary = $state(false);
+
+  let titoSummary = $derived.by(() => {
+    const list = sortedTxList || [];
+    const periodText = localStartDate && localEndDate ? formatPeriodLabel(localStartDate, localEndDate) : "Tout l'historique";
+    const recettes = list
+      .filter((/** @type {any} */ t) => String(t.compteAttribué || '').startsWith('7'))
+      .reduce((acc, /** @type {any} */ t) => acc + (Number(t.credit) || 0) - (Number(t.debit) || 0), 0);
+    const chargesTx = list.filter((/** @type {any} */ t) => {
+      const c = String(t.compteAttribué || '');
+      return c.startsWith('6') && c !== '699';
+    });
+    const depenses = chargesTx.reduce((acc, /** @type {any} */ t) => acc + (Number(t.debit) || 0) - (Number(t.credit) || 0), 0);
+    const resultat = recettes - depenses;
+    const pending = list.filter((/** @type {any} */ t) => t.compteAttribué === '699' || t.statut === 'non_attribue' || t.statut === 'suggere').length;
+
+    /** @type {Record<string, number>} */
+    const byCat = {};
+    for (const t of chargesTx) {
+      const code = String(t.compteAttribué || '');
+      const amt = (Number(t.debit) || 0) - (Number(t.credit) || 0);
+      if (amt > 0) byCat[code] = (byCat[code] || 0) + amt;
+    }
+    const topCategories = Object.entries(byCat)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([code, amount]) => ({
+        label: Categorizer.obtenirLibelleCompte(code),
+        amount,
+        pct: depenses > 0 ? Math.round((amount / depenses) * 100) : 0
+      }));
+
+    /** @param {number} n @param {boolean} [sign] */
+    const f = (n, sign = false) =>
+      (sign && n > 0 ? '+' : '') + n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+
+    const resLabel = accountingModel === 'asso' ? (resultat >= 0 ? 'Excédent' : 'Déficit') : (resultat >= 0 ? 'Résultat positif' : 'Déficit');
+    const topLines = topCategories.length > 0
+      ? '\nPrincipaux postes de dépenses :\n' + topCategories.map((c, i) => `  ${i + 1}. ${c.label} : ${f(c.amount)} (${c.pct} %)`).join('\n')
+      : '';
+    const pendingLine = pending > 0
+      ? `\nNote : ${pending} opération${pending > 1 ? 's restent' : ' reste'} à classer pour finaliser l'exercice.`
+      : '\nToutes les opérations de la période sont classées et à jour.';
+
+    const plainText = `Synthèse financière — ${activeEntity?.name || 'Ma structure'} (${periodText})\n\n• Recettes encaissées : ${f(recettes)}\n• Dépenses engagées : ${f(depenses)}\n• ${resLabel} : ${f(resultat, true)}${topLines}${pendingLine}\n\nGénéré avec Tito.`;
+
+    return { periodText, recettes, depenses, resultat, resLabel, pending, topCategories, plainText };
+  });
+
+  async function copyTitoSummary() {
+    try {
+      await navigator.clipboard.writeText(titoSummary.plainText);
+      showToast('Synthèse copiée ! Vous pouvez la coller dans un e-mail ou un compte-rendu.');
+    } catch {
+      showToast('Impossible de copier automatiquement.');
+    }
+  }
+
   let subTabs = $derived((() => {
     if (accountingModel === 'micro') {
       return [
@@ -985,8 +1044,56 @@
       {:else}
         <span class="books-count-badge muted">Tout l'historique</span>
       {/if}
+
+      <button
+        type="button"
+        onclick={() => (showTitoSummary = !showTitoSummary)}
+        style="margin-top: 8px; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; font-family: var(--font-title); font-size: 0.74rem; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
+      >
+        <img src="/tito-avatar.jpg" alt="" style="width: 18px; height: 18px; border-radius: 50%; object-fit: cover;" />
+        <span>{showTitoSummary ? 'Masquer la synthèse' : 'Résumer mon exercice'}</span>
+      </button>
     </div>
   </div>
+
+  <!-- SYNTHÈSE IA TITO PRÊTE À ENVOYER -->
+  {#if showTitoSummary}
+    <div style="margin-top: 16px; padding: 16px 18px; border-radius: 18px; background: var(--bg-card); border: 1.5px solid rgba(99, 102, 241, 0.28); box-shadow: var(--neu-raised-sm); display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <img src="/tito-avatar.jpg" alt="Tito" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid #6366f1;" />
+          <div>
+            <div style="font-family: var(--font-title); font-weight: 800; font-size: 0.92rem; color: var(--text-main);">
+              Synthèse Tito — {titoSummary.periodText}
+            </div>
+            <div style="font-size: 0.74rem; color: var(--text-muted);">
+              Prête à copier pour votre AG, un associé ou votre banquier
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <button
+            type="button"
+            onclick={copyTitoSummary}
+            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; font-family: var(--font-title); font-size: 0.76rem; font-weight: 700; cursor: pointer;"
+          >
+            <i class="fa-regular fa-copy"></i>
+            <span>Copier le résumé</span>
+          </button>
+          <button
+            type="button"
+            onclick={() => (showTitoSummary = false)}
+            aria-label="Fermer la synthèse"
+            style="width: 28px; height: 28px; border-radius: 50%; border: none; background: var(--bg-container); color: var(--text-muted); cursor: pointer;"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <pre style="margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-family: var(--font-body); font-size: 0.8rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word;">{titoSummary.plainText}</pre>
+    </div>
+  {/if}
 
   <!-- PÉRIODE PERSONNALISÉE : DATE DE DÉBUT + FIN AUTOMATIQUE SUR 12 MOIS -->
   {#if selectedDropdownValue === 'custom'}
@@ -1065,7 +1172,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('recettes')}
-            style="background: {activeViewDoc === 'recettes' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'recettes' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'recettes' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'recettes' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'recettes' ? 'Masquer' : 'Voir'}
           </button>
@@ -1107,7 +1214,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('achats')}
-            style="background: {activeViewDoc === 'achats' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'achats' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'achats' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'achats' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'achats' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'achats' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'achats' ? 'Masquer' : 'Voir'}
           </button>
@@ -1149,7 +1256,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('recap_ca')}
-            style="background: {activeViewDoc === 'recap_ca' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'recap_ca' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recap_ca' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'recap_ca' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'recap_ca' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recap_ca' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'recap_ca' ? 'Masquer' : 'Voir'}
           </button>
@@ -1194,7 +1301,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('recettes_depenses')}
-            style="background: {activeViewDoc === 'recettes_depenses' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'recettes_depenses' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes_depenses' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'recettes_depenses' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'recettes_depenses' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes_depenses' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'recettes_depenses' ? 'Masquer' : 'Voir'}
           </button>
@@ -1237,7 +1344,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('recettes_depenses')}
-            style="background: {activeViewDoc === 'recettes_depenses' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'recettes_depenses' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes_depenses' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'recettes_depenses' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'recettes_depenses' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes_depenses' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'recettes_depenses' ? 'Masquer' : 'Voir'}
           </button>
@@ -1282,7 +1389,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('journal')}
-            style="background: {activeViewDoc === 'journal' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'journal' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'journal' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'journal' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'journal' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'journal' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'journal' ? 'Masquer' : 'Voir'}
           </button>
@@ -1325,7 +1432,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('journal')}
-            style="background: {activeViewDoc === 'journal' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'journal' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'journal' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'journal' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'journal' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'journal' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'journal' ? 'Masquer' : 'Voir'}
           </button>
@@ -1368,7 +1475,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('grandlivre')}
-            style="background: {activeViewDoc === 'grandlivre' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'grandlivre' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'grandlivre' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'grandlivre' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'grandlivre' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'grandlivre' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'grandlivre' ? 'Masquer' : 'Voir'}
           </button>
@@ -1411,7 +1518,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('balance')}
-            style="background: {activeViewDoc === 'balance' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'balance' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'balance' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'balance' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'balance' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'balance' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'balance' ? 'Masquer' : 'Voir'}
           </button>
@@ -1458,7 +1565,7 @@
           <button 
             type="button" 
             onclick={() => toggleViewDoc('bilan')}
-            style="background: {activeViewDoc === 'bilan' ? 'var(--text-main)' : 'transparent'}; color: {activeViewDoc === 'bilan' ? 'var(--bg-main)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'bilan' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            style="background: {activeViewDoc === 'bilan' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'bilan' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'bilan' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
           >
             {activeViewDoc === 'bilan' ? 'Masquer' : 'Voir'}
           </button>

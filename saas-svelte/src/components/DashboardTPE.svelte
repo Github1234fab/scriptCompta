@@ -4,6 +4,7 @@
   import KpiCard from './KpiCard.svelte';
   import VuMeterConsole from './VuMeterConsole.svelte';
   import TitoMood from './TitoMood.svelte';
+  import HealthStrip from './HealthStrip.svelte';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { name: 'Ma Structure', model: 'tpe' });
   let accountingModel = $derived(activeEntity?.model || 'tpe');
@@ -273,31 +274,21 @@
   }
 </script>
 
-<div style="padding: 24px; display: flex; flex-direction: column; gap: 22px;">
+<div class="dashboard-root">
   <!-- BLOC UNIFIÉ TITO : EN-TÊTE + TÂCHES COMPACT + 2 JAUGES ARRONDIES + FRISE SMILEYS -->
   <div class="tito-hero-unified">
     <div class="tito-hero-top">
       <div class="tito-hero-left">
-        <h1 style="margin: 0; font-family: var(--font-title); font-size: 1.55rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
-          {activeEntity.name}
-        </h1>
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h1 style="margin: 0; font-family: var(--font-title); font-size: 1.55rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
+            {activeEntity.name}
+          </h1>
           <span style="font-size: 0.74rem; font-weight: 700; color: var(--color-accent); background: rgba(99, 102, 241, 0.12); padding: 4px 10px; border-radius: 999px;">
             {dashboardTitle}
           </span>
-          <button
-            type="button"
-            class="tito-mini-tasks-pill {pendingTxCount > 0 ? 'has-pending' : 'all-good'}"
-            onclick={() => activeView.set('categorize')}
-            title={pendingTxCount > 0 ? 'Cliquer pour attribuer vos opérations' : 'Toutes vos opérations sont attribuées'}
-          >
-            <span class="tito-tasks-dot"></span>
-            <span class="tito-num" style="font-weight: 700;">{pendingTxCount}</span>
-            <span>tâche{pendingTxCount > 1 ? 's' : ''} à effectuer</span>
-            {#if pendingTxCount > 0}
-              <i class="fa-solid fa-arrow-right" style="font-size: 0.65rem;"></i>
-            {/if}
-          </button>
+        </div>
+        <div style="margin-top: 12px;">
+          <HealthStrip />
         </div>
       </div>
 
@@ -370,48 +361,6 @@
             <div class="seuil-arc-label">dépenses <strong>justifiées</strong></div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <!-- FRISE DE CALCUL AVEC SMILEYS TITO -->
-    <div class="tito-hero-formula" aria-label="Calcul des recettes au résultat">
-      <div class="tito-formula-chain tito-num">
-        <div class="tito-formula-step">
-          <TitoMood mood="happy" size={22} />
-          <span class="tito-formula-pill" style="color: var(--color-success);">{recettes.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Recettes</small></span>
-        </div>
-        <span class="tito-formula-op">−</span>
-        <div class="tito-formula-step">
-          <TitoMood mood="ugh" size={22} />
-          <span class="tito-formula-pill" style="color: var(--color-warning);">{depenses.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Charges</small></span>
-        </div>
-        <span class="tito-formula-op">=</span>
-        {#if accountingModel === 'tpe'}
-          <div class="tito-formula-step">
-            <TitoMood mood="okay" size={22} />
-            <span class="tito-formula-pill">{resultatNetEstime.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Résultat</small></span>
-          </div>
-          <span class="tito-formula-op">−</span>
-          <div class="tito-formula-step">
-            <TitoMood mood="cry" size={22} />
-            <span class="tito-formula-pill" style="color: var(--color-warning);">{tvaNetteEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>TVA</small></span>
-          </div>
-          <span class="tito-formula-op">=</span>
-          <div class="tito-formula-step">
-            <TitoMood mood={vraiDisponible >= 0 ? 'proud' : 'cry'} size={22} />
-            <span class="tito-formula-pill net">{vraiDisponible.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>Disponible</small></span>
-          </div>
-        {:else}
-          <div class="tito-formula-step">
-            <TitoMood mood={resultatNetEstime >= 0 ? 'proud' : 'cry'} size={22} />
-            <span class="tito-formula-pill net">{resultatNetEstime.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>{accountingModel === 'bnc' ? 'Bénéfice 2035' : accountingModel === 'sci' ? 'Revenu 2072' : 'Solde'}</small></span>
-          </div>
-          <span class="tito-formula-op">·</span>
-          <div class="tito-formula-step">
-            <TitoMood mood="okay" size={22} />
-            <span class="tito-formula-pill">{totalBanque.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })} <small>En banque</small></span>
-          </div>
-        {/if}
       </div>
     </div>
   </div>
@@ -631,13 +580,13 @@
               >
                 {#if isCredit}
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="17" y1="7" x2="7" y2="17"></line>
-                    <polyline points="17 17 7 17 7 7"></polyline>
+                    <line x1="12" y1="19" x2="12" y2="5"></line>
+                    <polyline points="5 12 12 5 19 12"></polyline>
                   </svg>
                 {:else}
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="7" y1="17" x2="17" y2="7"></line>
-                    <polyline points="7 7 17 7 17 17"></polyline>
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <polyline points="19 12 12 19 5 12"></polyline>
                   </svg>
                 {/if}
               </div>
@@ -952,16 +901,17 @@
 
   .seuils-widget-wrap {
     position: relative;
-    flex: 1 1 340px;
+    flex: 0 0 auto;
+    margin-left: auto;
     min-width: 0;
   }
 
   .seuils-arcs-box {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-    width: 100%;
-    padding: 16px 20px 14px 20px;
+    display: inline-grid;
+    grid-template-columns: auto auto;
+    gap: 28px;
+    width: fit-content;
+    padding: 14px 24px 12px 24px;
     border-radius: 18px;
     background: var(--bg-container);
     box-shadow: var(--neu-inset);
@@ -1097,9 +1047,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    margin-top: 12px;
-    padding: 18px 26px;
-    border-radius: 18px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 12px 0 0 0;
+    padding: 10px 18px;
+    border-radius: 999px;
     background: var(--bg-container);
     box-shadow: var(--neu-inset);
   }
@@ -1107,24 +1059,23 @@
   .tito-formula-chain {
     width: 100%;
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
+    align-items: center;
+    justify-content: center;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 16px;
     font-size: 0.92rem;
     font-weight: 600;
   }
 
   .tito-formula-step {
-    display: flex;
-    flex-direction: column;
+    display: inline-flex;
+    flex-direction: row;
     align-items: center;
-    gap: 7px;
-  }
-
-  .tito-formula-val {
-    padding: 4px 2px;
-    line-height: 1.2;
+    gap: 9px;
+    padding: 6px 14px 6px 10px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
   }
 
   .tito-formula-chain small {
@@ -1133,25 +1084,24 @@
     font-weight: 600;
     color: var(--text-muted);
     display: block;
-    margin: 3px 0 0 0;
-    text-align: center;
+    margin: 2px 0 0 0;
+    text-align: left;
   }
 
   .tito-formula-op {
     color: var(--text-light);
     font-weight: 700;
     font-size: 1rem;
-    padding-bottom: 5px;
-    line-height: 1.2;
+    line-height: 1;
   }
 
   .tito-formula-pill {
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: var(--bg-card);
-    box-shadow: var(--neu-raised-sm);
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
     color: var(--color-accent);
-    line-height: 1.2;
+    line-height: 1.18;
+    text-align: left;
   }
 
   .tito-formula-pill.net {
@@ -1331,8 +1281,65 @@
   }
 
   @media (max-width: 640px) {
+    .seuils-widget-wrap {
+      margin-left: 0;
+      width: 100%;
+    }
+
     .seuils-arcs-box {
-      grid-template-columns: 1fr;
+      width: 100%;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 12px 10px;
+    }
+
+    .seuil-arc-svg-wrap {
+      width: 100px;
+      height: 58px;
+    }
+
+    .seuil-arc-label {
+      font-size: 0.68rem;
+    }
+
+    .tito-tx-section {
+      padding: 14px 10px !important;
+      border-radius: 18px !important;
+    }
+  }
+  .dashboard-root {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  @media (max-width: 640px) {
+    .dashboard-root {
+      padding: 6px 2px;
+      gap: 14px;
+    }
+    .mobile-tx-item {
+      padding: 9px 10px !important;
+      gap: 8px !important;
+    }
+    .mobile-tx-icon-pill {
+      width: 26px !important;
+      height: 26px !important;
+      font-size: 0.7rem !important;
+    }
+    .mobile-tx-name {
+      font-size: 0.74rem !important;
+    }
+    .mobile-tx-amount {
+      font-size: 0.75rem !important;
+    }
+    .mobile-tx-date {
+      font-size: 0.66rem !important;
+    }
+    .mobile-tx-cat-badge {
+      font-size: 0.64rem !important;
+      padding: 1px 6px !important;
     }
   }
 </style>

@@ -14,16 +14,22 @@
     openCguModal,
     appTheme,
     setAppTheme,
-    toggleMobileSidebar
+    toggleMobileSidebar,
+    updateActiveEntityId,
+    openDeleteStructureModal,
+    titoGuideEnabled,
+    toggleTitoGuide
   } from '../lib/store.js';
   import { currentUser, logoutUser, sendResetPassword } from '../lib/auth.js';
   import { deferredInstallPrompt, isAppInstalled, isIosSafari } from '../lib/pwa.js';
   import InfoTip from './InfoTip.svelte';
+  import FloatingDock from './FloatingDock.svelte';
+  import TitoMood from './TitoMood.svelte';
 
   const stripePortalUrl = import.meta.env.VITE_STRIPE_PORTAL_LINK || 'https://billing.stripe.com/p/login/9B65kC2UzaUM8GR7CzfjG00';
 
-  /** @type {{ startTour: () => void }} */
-  let { startTour } = $props();
+  /** @type {{ startTour: () => void, switchView?: (view: string) => void }} */
+  let { startTour, switchView = (v) => activeView.set(v) } = $props();
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
   let accountingModel = $derived(activeEntity?.model || 'micro');
@@ -47,12 +53,16 @@
   let showLogoutModal = $state(false);
   let isLoggingOut = $state(false);
   let showUserDropdown = $state(false);
+  let showOrgDropdown = $state(false);
 
   onMount(() => {
     /** @param {any} e */
     function handleOutsideClick(e) {
       if (!e.target?.closest?.('#header-user-menu')) {
         showUserDropdown = false;
+      }
+      if (!e.target?.closest?.('#header-org-switcher')) {
+        showOrgDropdown = false;
       }
     }
     window.addEventListener('click', handleOutsideClick);
@@ -123,51 +133,109 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <header class="content-header">
-  <!-- Gauche : Hamburger (mobile) + Logo Tito sur Accueil / Fil d'Ariane épuré -->
-  <div class="header-left" style="display: flex; align-items: center; gap: 10px; flex-shrink: 0; min-width: 0;">
-    {#if $activeView !== 'home'}
-      <button 
-        type="button" 
-        class="mobile-menu-toggle-btn"
-        onclick={toggleMobileSidebar}
-        aria-label="Ouvrir le menu de navigation"
-        title="Ouvrir le menu"
-      >
-        <i class="fa-solid fa-bars"></i>
-      </button>
-    {/if}
+  <!-- GAUCHE : Logo Tito + Sélecteur de structure juste dessous -->
+  <div class="header-brand-col">
+    <button
+      type="button"
+      onclick={() => activeView.set('home')}
+      title="Retour à l'accueil"
+      style="background: transparent; border: none; padding: 0 2px; cursor: pointer; display: inline-flex; align-items: center;"
+    >
+      <span style="position: relative; display: inline-flex; align-items: baseline; font-family: var(--font-numeric, 'Fredoka', 'Outfit', sans-serif); font-size: 1.85rem; font-weight: 700; letter-spacing: -0.04em; color: var(--text-main); user-select: none; line-height: 1;">
+        T<span style="position: relative; display: inline-block;">ı<svg width="15" height="13" viewBox="0 0 18 16" fill="none" style="position: absolute; top: -3px; left: 0.5px; overflow: visible;" aria-hidden="true"><circle cx="4.5" cy="9.5" r="3.4" fill="#ef4444"/><path d="M8.5 5.2L15.2 2.4L12.6 9.2L11.2 6.4L8.5 5.2Z" fill="#ef4444"/></svg></span>to
+      </span>
+    </button>
 
-    {#if $activeView === 'home'}
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <span style="font-family: var(--font-title); font-size: 1.55rem; font-weight: 900; letter-spacing: -0.04em; color: var(--text-main); user-select: none;">
-          Ti<span style="color: #6366f1;">t</span>o
-        </span>
-      </div>
-    {:else}
-      <div class="header-breadcrumb" style="display: flex; align-items: center; gap: 6px; font-size: 0.88rem; color: var(--text-muted); min-width: 0;">
-        <!-- Logo Tito visible sur smartphone à côté du burger -->
-        <span class="header-mobile-brand" style="display: none; font-size: 1.35rem; font-weight: 900; letter-spacing: -0.03em; color: var(--text-main); user-select: none;">
-          Ti<span style="color: #38bdf8;">t</span>o
-        </span>
-        <span class="header-page-title" style="color: var(--text-main); font-weight: 700; white-space: nowrap;">
-          {#if $activeView === 'dashboard'}
-            Tableau de bord
-          {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces'}
-            Mon relevé
-          {:else if $activeView === 'activity' || $activeView.startsWith('workspace_')}
-            {activityLabel}
-          {:else if $activeView === 'books' || $activeView === 'recettes'}
-            Obligation
-          {:else}
-            Côme
-          {/if}
-        </span>
+    {#if $activeView !== 'home'}
+      <div id="header-org-switcher" style="position: relative;">
+        <button
+          type="button"
+          onclick={(e) => {
+            e.stopPropagation();
+            showOrgDropdown = !showOrgDropdown;
+          }}
+          title="Changer de structure ou en créer une nouvelle"
+          aria-expanded={showOrgDropdown}
+          style="display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 999px; background: var(--bg-container); border: 1px solid var(--border-container); box-shadow: var(--neu-raised-sm); cursor: pointer; max-width: 240px;"
+        >
+          <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.78rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            {activeEntity ? activeEntity.name : 'Ma structure'}
+          </span>
+          <i class="fa-solid fa-sort" style="font-size: 0.65rem; color: var(--text-muted);"></i>
+        </button>
+
+        {#if showOrgDropdown}
+          <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+          <div
+            onclick={(e) => e.stopPropagation()}
+            style="position: absolute; top: calc(100% + 8px); left: 0; min-width: 260px; background: var(--bg-modal); border: 1px solid var(--border-container); border-radius: 18px; box-shadow: var(--neu-raised), 0 14px 30px rgba(15, 23, 42, 0.14); z-index: 1000; padding: 8px; display: flex; flex-direction: column; gap: 4px;"
+          >
+            {#each $entities as ent}
+              {@const isCurrent = ent.id === $activeEntityId}
+              {@const entModel = MANAGEMENT_MODELS[ent.model] || MANAGEMENT_MODELS.micro}
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <button
+                  type="button"
+                  onclick={() => {
+                    updateActiveEntityId(ent.id);
+                    showOrgDropdown = false;
+                  }}
+                  style="flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 12px; border: none; cursor: pointer; text-align: left; background: {isCurrent ? 'rgba(99, 102, 241, 0.12)' : 'transparent'}; color: var(--text-main);"
+                >
+                  <div style="min-width: 0;">
+                    <div style="font-family: var(--font-title); font-weight: 700; font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                      {ent.name}
+                    </div>
+                    <div style="font-size: 0.7rem; color: var(--text-muted);">{entModel.title}</div>
+                  </div>
+                  {#if isCurrent}
+                    <i class="fa-solid fa-check" style="color: #6366f1; font-size: 0.8rem;"></i>
+                  {/if}
+                </button>
+                {#if $entities.length > 1}
+                  <button
+                    type="button"
+                    onclick={() => {
+                      showOrgDropdown = false;
+                      openDeleteStructureModal(ent.id);
+                    }}
+                    title="Supprimer cette structure"
+                    style="width: 28px; height: 28px; border-radius: 8px; border: none; background: transparent; color: #ef4444; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;"
+                  >
+                    <i class="fa-solid fa-trash-can" style="font-size: 0.74rem;"></i>
+                  </button>
+                {/if}
+              </div>
+            {/each}
+
+            <div style="height: 1px; background: var(--border-container); margin: 4px 0;"></div>
+
+            <button
+              type="button"
+              onclick={() => {
+                showOrgDropdown = false;
+                showCreateEntityModal.set(true);
+              }}
+              style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: none; background: transparent; color: var(--color-accent); font-family: var(--font-title); font-weight: 700; font-size: 0.82rem; cursor: pointer;"
+            >
+              <i class="fa-solid fa-plus-circle"></i>
+              <span>Nouvelle structure</span>
+            </button>
+          </div>
+        {/if}
       </div>
     {/if}
   </div>
 
-  <!-- Right Header Actions -->
-  <div class="header-right-actions" style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+  <!-- CENTRE : Onglets en icônes déployables -->
+  <div class="header-center-nav">
+    {#if $activeView !== 'home'}
+      <FloatingDock {switchView} />
+    {/if}
+  </div>
+
+  <!-- DROITE : Thème + Pastille FA + Aide + Déconnexion -->
+  <div class="header-right-actions" style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0;">
 
     <!-- CTA Passer en illimité bien visible en haut si compte gratuit -->
     {#if !$isPremium && !$isAdmin}
@@ -184,6 +252,18 @@
         <i class="fa-solid fa-arrow-right" style="font-size: 0.72rem;"></i>
       </button>
     {/if}
+
+    <!-- Bouton ON/OFF Guide Tito (juste à côté du thème clair/sombre) -->
+    <button
+      type="button"
+      onclick={toggleTitoGuide}
+      title={$titoGuideEnabled ? 'Masquer le guide Tito' : 'Afficher le guide Tito'}
+      aria-label={$titoGuideEnabled ? 'Masquer le guide Tito' : 'Afficher le guide Tito'}
+      aria-pressed={$titoGuideEnabled}
+      style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; overflow: hidden; border-radius: 50%; border: 2px solid {$titoGuideEnabled ? '#6366f1' : 'var(--border-color)'}; background: var(--bg-card); cursor: pointer; transition: all 0.16s ease; opacity: {$titoGuideEnabled ? '1' : '0.45'}; filter: {$titoGuideEnabled ? 'none' : 'grayscale(1)'};"
+    >
+      <img src="/tito-avatar.jpg" alt="Guide Tito" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+    </button>
 
     <!-- Sélecteur Thème Clair / Sombre direct en 1 clic (Icônes universelles) -->
     <div 
@@ -216,38 +296,14 @@
       <div 
         class="user-badge" 
         onclick={() => showUserDropdown = !showUserDropdown}
-        style="background: var(--bg-card); border: 1px solid var(--border-color); padding: 5px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); cursor: pointer; user-select: none; transition: all 0.15s ease;"
-        title="Gestion de mon compte et abonnement"
-        onmouseenter={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.borderColor = '#94a3b8'}
-        onmouseleave={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.borderColor = 'var(--border-color)'}
+        style="background: transparent; border: none; padding: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; transition: transform 0.15s ease;"
+        title="Mon compte ({$currentUser?.displayName || $currentUser?.email || 'Utilisateur'})"
+        onmouseenter={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.transform = 'scale(1.06)'}
+        onmouseleave={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.transform = 'scale(1)'}
       >
-        <div class="user-avatar" style="background: #4f46e5; color: white; border-radius: 50%; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0;">
+        <div class="user-avatar" style="background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-family: var(--font-title); font-size: 0.78rem; font-weight: 800; flex-shrink: 0; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);">
           {userInitials}
         </div>
-        <div class="user-badge-info" style="display: flex; flex-direction: column; text-align: left;">
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-size: 0.84rem; font-weight: 700; color: var(--text-main); line-height: 1.2;">
-              {$currentUser?.displayName || activeEntity?.name || 'Mon Espace'}
-            </span>
-            {#if $isAdmin}
-              <span style="font-size: 0.65rem; font-weight: 800; background: rgba(37, 99, 235, 0.12); color: #2563eb; border: 1px solid rgba(37, 99, 235, 0.3); padding: 1px 5px; border-radius: 4px;">ADMIN</span>
-            {:else if $isPremium}
-              <span style="font-size: 0.65rem; font-weight: 800; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; padding: 1px 5px; border-radius: 4px;">PRO</span>
-            {:else}
-              <span style="font-size: 0.65rem; font-weight: 700; background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; padding: 1px 5px; border-radius: 4px;">Gratuit</span>
-            {/if}
-          </div>
-          <span 
-            title={$currentUser?.email || 'Connecté'}
-            style="font-size: 0.7rem; color: var(--text-muted); font-weight: 500; text-overflow: ellipsis; max-width: 140px; overflow: hidden; white-space: nowrap;"
-          >
-            {$currentUser?.email || 'Connecté'}
-          </span>
-        </div>
-        <i class="fa-solid fa-chevron-down user-badge-chevron" style="font-size: 0.7rem; color: #94a3b8; transition: transform 0.2s; transform: {showUserDropdown ? 'rotate(180deg)' : 'none'};"></i>
-      </div>
-      <div class="header-user-infotip">
-        <InfoTip text="Accédez à vos factures, à la sécurité de votre compte et à la gestion de votre abonnement." position="bottom" width="220px" />
       </div>
 
       <!-- Menu déroulant Gestion de Compte & Abonnement -->
@@ -460,20 +516,53 @@
   .content-header {
     background: var(--bg-header);
     border: 1px solid var(--border-color);
-    border-radius: 18px;
+    border-radius: 20px;
     box-shadow: var(--neu-raised-sm);
-    margin-bottom: 18px;
-    margin-left: auto;
-    width: fit-content;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    padding: 8px 12px;
-    gap: 10px;
+    margin-bottom: 16px;
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center !important;
+    padding: 10px 18px;
+    gap: 12px;
+    box-sizing: border-box;
   }
 
-  .header-left {
-    display: none !important;
+  .header-brand-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .header-center-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .header-right-actions {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  @media (max-width: 900px) {
+    .content-header {
+      display: flex !important;
+      flex-wrap: wrap;
+      justify-content: space-between !important;
+    }
+    .header-center-nav {
+      order: 3;
+      width: 100%;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-color);
+    }
   }
 
   .mobile-menu-toggle-btn {

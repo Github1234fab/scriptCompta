@@ -88,8 +88,23 @@ export function closeHelpGuide() {
 }
 
 // Thème Global de l'application ('dark' | 'light')
-const initialTheme = (typeof window !== 'undefined' && localStorage.getItem('saas_compta_theme')) || 'dark';
+const initialTheme = (typeof window !== 'undefined' && localStorage.getItem('saas_compta_theme')) || 'light';
 export const appTheme = writable(initialTheme);
+
+// Guide compagnon Tito (activé par défaut, désactivable en 1 clic dans le header)
+const initialTitoGuide = (typeof window !== 'undefined' && localStorage.getItem('tito_guide_enabled') !== 'false');
+export const titoGuideEnabled = writable(initialTitoGuide);
+export const categorizeSearchJump = writable('');
+
+export function toggleTitoGuide() {
+  titoGuideEnabled.update((val) => {
+    const next = !val;
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('tito_guide_enabled', String(next));
+    }
+    return next;
+  });
+}
 
 /** @param {'dark' | 'light'} t */
 export function setAppTheme(t) {

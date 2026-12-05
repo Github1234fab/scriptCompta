@@ -1859,3 +1859,73 @@ button:active:not(:disabled) {
 .tito-num-pop {
   animation: titoPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+/* === MOBILE COMPACT & FULL-WIDTH TABLES (ALL SCREENS) === */
+@media (max-width: 640px) {
+  .app-content {
+    padding: 8px 6px !important;
+  }
+
+  .mobile-tx-list,
+  .mobile-tx-cards {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .mobile-tx-item {
+    padding: 8px 9px !important;
+    gap: 8px !important;
+  }
+
+  .mobile-tx-icon-pill {
+    width: 24px !important;
+    height: 24px !important;
+    font-size: 0.68rem !important;
+  }
+
+  .mobile-tx-name {
+    font-size: 0.72rem !important;
+  }
+
+  .mobile-tx-amount {
+    font-size: 0.74rem !important;
+  }
+
+  .mobile-tx-date {
+    font-size: 0.64rem !important;
+  }
+
+  .mobile-tx-cat-badge,
+  .mobile-tx-action-btn {
+    font-size: 0.62rem !important;
+    padding: 2px 6px !important;
+  }
+
+  .releve-hero-unified,
+  .members-content-card {
+    padding: 14px 10px !important;
+    overflow: hidden;
+  }
+
+  .tx-op-card {
+    padding: 12px !important;
+    gap: 8px !important;
+    border-radius: 16px !important;
+  }
+
+  .tx-op-top {
+    gap: 6px !important;
+  }
+
+  .tx-op-actions {
+    gap: 6px !important;
+    justify-content: flex-start !important;
+  }
+
+  .tx-op-actions button {
+    padding: 5px 10px !important;
+    font-size: 0.72rem !important;
+    margin-left: 0 !important;
+  }
+}
