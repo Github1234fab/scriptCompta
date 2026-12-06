@@ -55,7 +55,7 @@
       <div class="hub-tile-icon" style="color: #f59e0b;">
         <i class="fa-solid fa-wand-magic-sparkles"></i>
       </div>
-      <div class="hub-tile-label">Gérer</div>
+      <div class="hub-tile-label">Gérer les opérations</div>
     </button>
 
     <!-- 4. TABLEAU DE BORD -->
