@@ -87,8 +87,11 @@ export function closeHelpGuide() {
   showHelpGuideModal.set(false);
 }
 
-// Thème Global de l'application ('dark' | 'light')
-const initialTheme = (typeof window !== 'undefined' && localStorage.getItem('saas_compta_theme')) || 'light';
+// Thème Global de l'application ('light' par défaut, nouvelle clé v2 pour réinitialiser l'ancien défaut sombre)
+const initialTheme = (typeof window !== 'undefined' && localStorage.getItem('tito_theme_v2')) || 'light';
+if (typeof document !== 'undefined') {
+  document.documentElement.setAttribute('data-theme', initialTheme);
+}
 export const appTheme = writable(initialTheme);
 
 // Guide compagnon Tito (activé par défaut, désactivable en 1 clic dans le header)
@@ -110,7 +113,7 @@ export function toggleTitoGuide() {
 export function setAppTheme(t) {
   appTheme.set(t);
   if (typeof window !== 'undefined') {
-    localStorage.setItem('saas_compta_theme', t);
+    localStorage.setItem('tito_theme_v2', t);
     document.documentElement.setAttribute('data-theme', t);
   }
 }

@@ -155,31 +155,37 @@
   @media (max-width: 640px) {
     .home-hub {
       justify-content: flex-start;
-      padding: 20px 10px 180px 10px;
-      gap: 20px;
-      min-height: auto;
+      padding: 14px 10px 76px 10px;
+      gap: 16px;
+      min-height: calc(100dvh - 104px);
+      height: calc(100dvh - 104px);
+      box-sizing: border-box;
     }
     .hub-title {
       font-size: 1.35rem;
+      flex-shrink: 0;
     }
     .hub-tiles-grid {
+      flex: 1;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      gap: 14px;
     }
     .hub-tile {
-      min-height: 126px;
+      height: 100%;
+      min-height: 0;
       padding: 18px 12px;
-      gap: 10px;
-      border-radius: 20px;
+      gap: 12px;
+      border-radius: 22px;
     }
     .hub-tile-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 15px;
-      font-size: 1.25rem;
+      width: 54px;
+      height: 54px;
+      border-radius: 17px;
+      font-size: 1.35rem;
     }
     .hub-tile-label {
-      font-size: 0.9rem;
+      font-size: 0.96rem;
     }
   }
 </style>
