@@ -326,9 +326,9 @@
 </script>
 
 {#if !$authInitialized}
-  <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #0f172a; color: #ffffff; font-family: inherit;">
+  <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-main, #eef2f9); color: var(--text-main, #1e293b); font-family: inherit;">
     <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
-      <i class="fa-solid fa-spinner fa-spin" style="font-size: 2rem; color: #3b82f6;"></i>
+      <i class="fa-solid fa-spinner fa-spin" style="font-size: 2rem; color: var(--color-accent, #4f46e5);"></i>
       <span style="font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em;">Chargement de votre session...</span>
     </div>
   </div>
