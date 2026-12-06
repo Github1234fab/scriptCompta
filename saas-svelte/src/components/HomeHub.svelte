@@ -27,7 +27,7 @@
 </script>
 
 <div class="home-hub">
-  <h1 class="hub-title">Que voulez-vous faire aujourd’hui ?</h1>
+  <h1 class="hub-title">Que voulez-vous faire ?</h1>
 
   <div class="hub-tiles-grid">
     <!-- 1. IMPORT CSV -->
@@ -144,15 +144,6 @@
     font-weight: 700;
     color: var(--text-main);
     line-height: 1.3;
-  }
-
-  .hub-tile-count {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--color-warning);
-    background: rgba(245, 158, 11, 0.14);
-    padding: 3px 10px;
-    border-radius: 999px;
   }
 
   @media (max-width: 960px) {
