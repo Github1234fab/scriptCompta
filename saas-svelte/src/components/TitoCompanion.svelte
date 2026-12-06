@@ -1,4 +1,5 @@
 <script>
+  import { onMount } from 'svelte';
   import {
     activeView,
     activeEntityId,
@@ -12,8 +13,18 @@
   import { Categorizer } from '../lib/categorizer.js';
 
   let dismissedForView = $state('');
+  let mobileOpenForView = $state('');
+  let isMobile = $state(typeof window !== 'undefined' ? window.innerWidth <= 768 : false);
   let showDeepDiag = $state(false);
   let showDuplicatesList = $state(false);
+
+  onMount(() => {
+    const mq = window.matchMedia('(max-width: 768px)');
+    const update = () => (isMobile = mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  });
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
   let accountingModel = $derived(activeEntity?.model || 'micro');
@@ -110,15 +121,38 @@
     return s + n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' €';
   }
 
-  // Réouvrir la bulle automatiquement quand on change d'écran
+  // Réouvrir la bulle automatiquement sur desktop (et la replier sur mobile) quand on change d'écran
   $effect(() => {
-    if ($activeView && dismissedForView && dismissedForView !== $activeView) {
-      dismissedForView = '';
+    if ($activeView) {
+      if (dismissedForView && dismissedForView !== $activeView) {
+        dismissedForView = '';
+      }
+      if (mobileOpenForView && mobileOpenForView !== $activeView) {
+        mobileOpenForView = '';
+      }
       showDeepDiag = false;
     }
   });
 
-  let isBubbleOpen = $derived(dismissedForView !== $activeView);
+  let isBubbleOpen = $derived(
+    isMobile ? mobileOpenForView === $activeView : dismissedForView !== $activeView
+  );
+
+  function toggleBubble() {
+    if (isMobile) {
+      mobileOpenForView = isBubbleOpen ? '' : $activeView;
+    } else {
+      dismissedForView = isBubbleOpen ? $activeView : '';
+    }
+  }
+
+  function closeBubble() {
+    if (isMobile) {
+      mobileOpenForView = '';
+    } else {
+      dismissedForView = $activeView;
+    }
+  }
 
   let guide = $derived.by(() => {
     const view = $activeView;
@@ -209,7 +243,7 @@
           <button
             type="button"
             class="tito-bubble-close"
-            onclick={() => (dismissedForView = $activeView)}
+            onclick={closeBubble}
             title="Réduire la bulle"
             aria-label="Réduire la bulle"
           >
@@ -316,11 +350,18 @@
     <button
       type="button"
       class="tito-avatar-btn"
-      onclick={() => (dismissedForView = isBubbleOpen ? $activeView : '')}
+      onclick={toggleBubble}
       title={isBubbleOpen ? 'Réduire le guide Tito' : 'Afficher le conseil de Tito'}
       aria-label={isBubbleOpen ? 'Réduire le guide Tito' : 'Afficher le conseil de Tito'}
     >
       <img src="/tito-avatar.jpg" alt="Tito" class="tito-avatar-img" />
+      {#if !isBubbleOpen}
+        <span
+          class="tito-avatar-dot"
+          class:is-alert={insights.duplicateCount > 0 || pendingCount > 0}
+          aria-hidden="true"
+        ></span>
+      {/if}
     </button>
   </aside>
 {/if}
@@ -501,11 +542,12 @@
   }
 
   .tito-avatar-btn {
+    position: relative;
     pointer-events: auto;
     width: 72px;
     height: 72px;
     padding: 0;
-    overflow: hidden;
+    overflow: visible;
     border-radius: 50%;
     border: 2.5px solid var(--bg-modal);
     background: var(--bg-modal);
@@ -522,22 +564,40 @@
   .tito-avatar-img {
     width: 100%;
     height: 100%;
+    border-radius: 50%;
     object-fit: cover;
     display: block;
+  }
+
+  .tito-avatar-dot {
+    position: absolute;
+    top: -1px;
+    right: -1px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-accent, #4f46e5);
+    border: 2px solid var(--bg-modal);
+    box-shadow: 0 2px 6px rgba(79, 70, 229, 0.45);
+  }
+
+  .tito-avatar-dot.is-alert {
+    background: #ef4444;
+    box-shadow: 0 2px 6px rgba(239, 68, 68, 0.5);
   }
 
   .tito-avatar-btn:hover {
     transform: translateY(-2px) scale(1.05);
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 768px) {
     .tito-companion {
       bottom: 14px;
       right: 14px;
     }
     .tito-avatar-btn {
-      width: 60px;
-      height: 60px;
+      width: 50px;
+      height: 50px;
     }
   }
 </style>
