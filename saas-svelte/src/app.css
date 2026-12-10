@@ -293,7 +293,7 @@ html, body {
   height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-screen) !important;
+  background-color: transparent !important;
   overflow-y: auto;
 }
 
