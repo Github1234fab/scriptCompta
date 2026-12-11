@@ -4,7 +4,7 @@
  * La clé GEMINI_API_KEY reste 100 % côté serveur (variable d'environnement Netlify).
  */
 
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'];
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
 
 async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
   let lastErr = '';
@@ -21,7 +21,7 @@ async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
         generationConfig: {
-          temperature: 0.2,
+          temperature: 0.1,
           responseMimeType: 'application/json',
         },
       }),
@@ -155,9 +155,8 @@ export async function handler(event) {
       `Analyse chaque opération bancaire en combinant TOUTES ses colonnes (libelle, info, reference, montant, sens).\n` +
       `RÈGLES STRICTES :\n` +
       `- Choisis "compte" UNIQUEMENT parmi le plan comptable autorisé (recette -> compte 7xx/4xx/5xx, dépense -> compte 6xx/4xx/2xx).\n` +
-      `- Donne un score "confidence" de 0 à 100.\n` +
-      `- Si le libellé est clair (ex: WIX, OVH, EDF, SNCF, ORANGE, URSSAF, ou correspond à une habitude apprise), confidence >= 85.\n` +
-      `- Si c'est un nom de personne isolé ou un libellé ambigu sans habitude apprise (ex: "VIR MONSIEUR DURAND"), mets confidence <= 50 et compte = "699" pour que l'utilisateur décrive simplement l'objet.\n` +
+      `- Sois FORCE DE PROPOSITION : même sans historique, déduis le compte le plus probable dès que le libellé ou le type d'opération donne un indice (ex: WIX/OVH/CANVA -> logiciels 6132, EDF/ENGIE -> énergie 606, REMISE EUROPRELEVEMENT / SDD entrant en association -> cotisations 756 ou activités 706, FRAIS -> frais bancaires 627). Donne confidence >= 75 dans ces cas.\n` +
+      `- Ne mets confidence < 60 et compte = "699" QUE si c'est vraiment impossible à deviner (ex: un nom de personne isolé sans contexte ni habitude apprise).\n` +
       `- "motClePropre" : nom propre réutilisable SANS chiffres ni identifiants de transaction (ex: "WIX COM", "REMISE EUROPRELEVEMENT").\n` +
       `Réponds UNIQUEMENT en JSON valide :\n` +
       `{\n` +

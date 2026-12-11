@@ -3,6 +3,8 @@
  * + mémoire d'habitudes apprises par structure.
  */
 
+import { Categorizer } from './categorizer.js';
+
 const ENDPOINT = '/.netlify/functions/tito-categorize';
 
 /** @param {string} entityId */
@@ -53,18 +55,34 @@ export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId
     libelle: String(p.libelle || ''),
   }));
 
-  const CHUNK_SIZE = 20;
+  // DÉDUPLICATION INTELLIGENTE : regrouper les opérations qui ont le même libellé propre + sens
+  // Ex: 40 "REMISE EUROPRELEVEMENT" + 1 "Wix.com" = seulement 2 éléments envoyés à Gemini (< 1s) !
+  /** @type {Map<string, { rep: any, members: any[] }>} */
+  const groups = new Map();
+  for (const tx of unknownTxs) {
+    const cleanKey = Categorizer.extraireMotClePropre(tx.libelle || tx.rawLibelle || '') || String(tx.id);
+    const sens = tx.debit > 0 ? 'D' : 'C';
+    const groupKey = `${cleanKey}|${sens}`;
+    if (!groups.has(groupKey)) {
+      groups.set(groupKey, { rep: tx, members: [tx] });
+    } else {
+      groups.get(groupKey).members.push(tx);
+    }
+  }
+
+  const groupEntries = Array.from(groups.values());
+  const CHUNK_SIZE = 15;
   const allResults = [];
 
-  for (let i = 0; i < unknownTxs.length; i += CHUNK_SIZE) {
-    const chunk = unknownTxs.slice(i, i + CHUNK_SIZE);
-    const payloadTxs = chunk.map((tx) => ({
-      id: tx.id,
-      libelle: tx.libelle || '',
-      info: tx.info || '',
-      reference: tx.reference || '',
-      montant: tx.debit > 0 ? -Number(tx.debit) : Number(tx.credit || 0),
-      sens: tx.debit > 0 ? 'depense' : 'recette',
+  for (let i = 0; i < groupEntries.length; i += CHUNK_SIZE) {
+    const chunk = groupEntries.slice(i, i + CHUNK_SIZE);
+    const payloadTxs = chunk.map(({ rep }) => ({
+      id: rep.id,
+      libelle: rep.libelle || '',
+      info: rep.info || '',
+      reference: rep.reference || '',
+      montant: rep.debit > 0 ? -Number(rep.debit) : Number(rep.credit || 0),
+      sens: rep.debit > 0 ? 'depense' : 'recette',
     }));
 
     const res = await fetch(ENDPOINT, {
@@ -75,17 +93,26 @@ export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId
         model,
         planComptable: compactPlan,
         habits,
-        examples: examples.slice(0, 20),
+        examples: examples.slice(0, 15),
         transactions: payloadTxs,
       }),
     });
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data?.error || `Erreur Tito IA (${res.status})`);
+      throw new Error(data?.error || `Erreur Tito (${res.status})`);
     }
+
     if (Array.isArray(data?.results)) {
-      allResults.push(...data.results);
+      const byRepId = new Map(data.results.map((r) => [String(r.id), r]));
+      // Propager chaque résultat à toutes les opérations du même groupe !
+      for (const { rep, members } of chunk) {
+        const repRes = byRepId.get(String(rep.id));
+        if (!repRes) continue;
+        for (const m of members) {
+          allResults.push({ ...repRes, id: m.id });
+        }
+      }
     }
   }
 

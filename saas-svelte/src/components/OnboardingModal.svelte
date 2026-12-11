@@ -292,10 +292,10 @@
 
           <!-- INTITULÉ DU MÉTIER -->
           <div style="margin-bottom: 22px;">
-            <h2 style="font-size: 1.35rem; font-weight: 800; color: #f8fafc !important; margin: 0 0 6px 0; letter-spacing: -0.01em;">
+            <h2 style="font-size: 1.35rem; font-weight: 800; color: var(--text-main) !important; margin: 0 0 6px 0; letter-spacing: -0.01em;">
               {selectedModelObj.onboardingTitle}
             </h2>
-            <p style="font-size: 0.88rem; color: #94a3b8 !important; margin: 0; line-height: 1.45;">
+            <p style="font-size: 0.88rem; color: var(--text-muted) !important; margin: 0; line-height: 1.45;">
               {selectedModelObj.onboardingSubtitle}
             </p>
           </div>
@@ -304,14 +304,14 @@
           <form onsubmit={handleSubmit} style="display: flex; flex-direction: column; gap: 20px;">
             
             <!-- BLOC SIRET & CONTRÔLE OFFICIEL INSEE -->
-            <div style="background: #161F30; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;">
+            <div style="background: var(--bg-card); box-shadow: var(--neu-raised); border: 1px solid var(--border-color); border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;">
               <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px;">
-                <label for="modal-entity-siret" style="font-size: 0.88rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 6px;">
+                <label for="modal-entity-siret" style="font-size: 0.88rem; font-weight: 700; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                   <span>{selectedModel === 'asso' ? 'Numéro SIRET (14 chiffres) ou RNA (W...)' : 'Numéro SIRET (14 chiffres)'}</span>
-                  <span style="font-size: 0.68rem; font-weight: 700; color: #94a3b8;">(Optionnel)</span>
-                  <span style="font-size: 0.68rem; font-weight: 800; background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); padding: 1px 6px; border-radius: 4px;">Vérifié INSEE</span>
+                  <span style="font-size: 0.68rem; font-weight: 700; color: var(--text-muted);">(Optionnel)</span>
+                  <span style="font-size: 0.68rem; font-weight: 800; background: rgba(79, 70, 229, 0.1); color: var(--color-accent, #4f46e5); border: 1px solid rgba(79, 70, 229, 0.22); padding: 2px 7px; border-radius: 999px;">Vérifié INSEE</span>
                 </label>
-                <span style="font-size: 0.74rem; color: #94a3b8;">Pré-remplissage automatique</span>
+                <span style="font-size: 0.74rem; color: var(--text-muted);">Pré-remplissage automatique</span>
               </div>
 
               <div style="position: relative; display: flex; align-items: center;">
@@ -322,7 +322,7 @@
                   oninput={handleSiretInput}
                   disabled={isPendingRegistration}
                   placeholder={selectedModel === 'asso' ? "ex: 880 993 874 00010 ou W691234567" : "ex: 880 993 874 00010 (ou SIREN 9 chiffres)"}
-                  style="width: 100%; height: 46px; padding: 0 42px 0 14px; font-size: 0.95rem; font-weight: 700; color: #f8fafc; background: {isPendingRegistration ? '#111827' : '#0B121E'}; border: 1.5px solid {siretBlockReason ? '#ef4444' : siretVerificationResult?.valid ? '#10b981' : 'rgba(255, 255, 255, 0.15)'}; border-radius: 8px; box-sizing: border-box; outline: none; font-family: monospace;"
+                  style="width: 100%; height: 46px; padding: 0 42px 0 14px; font-size: 0.95rem; font-weight: 700; color: var(--text-main); background: var(--bg-container); box-shadow: var(--neu-inset); border: 1.5px solid {siretBlockReason ? '#ef4444' : siretVerificationResult?.valid ? '#10b981' : 'var(--border-color)'}; border-radius: 12px; box-sizing: border-box; outline: none; font-family: monospace; opacity: {isPendingRegistration ? 0.55 : 1};"
                 />
                 {#if isVerifyingSiret}
                   <i class="fa-solid fa-spinner fa-spin" style="position: absolute; right: 14px; color: #38bdf8; font-size: 0.9rem;"></i>
@@ -400,7 +400,7 @@
 
             <!-- NOM DE L'ESPACE / RAISON SOCIALE -->
             <div style="display: flex; flex-direction: column; gap: 8px;">
-              <label for="modal-entity-name" style="font-size: 0.88rem; font-weight: 700; color: #f8fafc;">
+              <label for="modal-entity-name" style="font-size: 0.88rem; font-weight: 700; color: var(--text-main);">
                 {selectedModelObj.onboardingLabel}
               </label>
               <!-- svelte-ignore a11y_autofocus -->
@@ -410,25 +410,25 @@
                 bind:value={nameInput} 
                 required 
                 placeholder={selectedModelObj.onboardingPlaceholder} 
-                style="width: 100%; height: 48px; padding: 0 16px; font-size: 0.95rem; font-weight: 600; color: #f8fafc; background: #0B121E; border: 1.5px solid rgba(255, 255, 255, 0.15); border-radius: 8px; box-sizing: border-box; outline: none; transition: all 0.2s;"
+                style="width: 100%; height: 48px; padding: 0 16px; font-size: 0.95rem; font-weight: 600; color: var(--text-main); background: var(--bg-container); box-shadow: var(--neu-inset); border: 1.5px solid var(--border-color); border-radius: 12px; box-sizing: border-box; outline: none; transition: all 0.2s;"
               />
-              <span style="font-size: 0.78rem; color: #64748b;">
+              <span style="font-size: 0.78rem; color: var(--text-muted);">
                 Ce nom figurera sur vos en-têtes et vos exports comptables officiels.
               </span>
             </div>
 
-            <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+            <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--border-color);">
               <button 
                 type="button" 
                 onclick={handleBack} 
-                style="background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 8px; color: #cbd5e1; font-weight: 700; font-size: 0.9rem; padding: 10px 18px; cursor: pointer; transition: all 0.15s;"
+                style="background: var(--bg-card); box-shadow: var(--neu-raised); border: 1px solid var(--border-color); border-radius: 12px; color: var(--text-main); font-weight: 700; font-size: 0.9rem; padding: 10px 18px; cursor: pointer; transition: all 0.15s;"
               >
                 Retour
               </button>
               <button 
                 type="submit" 
                 disabled={isVerifyingSiret || !!siretBlockReason}
-                style="background: #38bdf8; color: #070c18; border: none; border-radius: 8px; font-weight: 800; font-size: 0.9rem; padding: 10px 22px; cursor: {isVerifyingSiret || !!siretBlockReason ? 'not-allowed' : 'pointer'}; opacity: {isVerifyingSiret || !!siretBlockReason ? 0.6 : 1}; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);"
+                style="background: var(--color-accent, #4f46e5); color: #ffffff; border: none; border-radius: 12px; font-weight: 800; font-size: 0.9rem; padding: 10px 22px; cursor: {isVerifyingSiret || !!siretBlockReason ? 'not-allowed' : 'pointer'}; opacity: {isVerifyingSiret || !!siretBlockReason ? 0.6 : 1}; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.32);"
               >
                 <span>Créer cette structure</span>
                 <i class="fa-solid fa-arrow-right"></i>
@@ -446,8 +446,7 @@
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.55);
-    backdrop-filter: blur(10px);
+    background: rgba(15, 23, 42, 0.45);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -591,14 +590,15 @@
   .compliance-note-box {
     margin-top: 20px;
     padding: 12px 16px;
-    background: rgba(56, 189, 248, 0.06);
-    border: 1px solid rgba(56, 189, 248, 0.15);
-    border-radius: 10px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
     display: flex;
     align-items: center;
     gap: 12px;
     font-size: 0.82rem;
-    color: #cbd5e1 !important;
+    color: var(--text-secondary) !important;
     line-height: 1.4;
   }
 
