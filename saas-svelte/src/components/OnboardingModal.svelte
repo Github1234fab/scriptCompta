@@ -446,7 +446,7 @@
   .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgba(7, 12, 24, 0.85);
+    background: rgba(15, 23, 42, 0.55);
     backdrop-filter: blur(10px);
     display: flex;
     align-items: center;
@@ -458,16 +458,16 @@
 
   .modal-box {
     width: 100%;
-    background: #0F1623;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 18px;
+    background: var(--bg-modal);
+    border: 1px solid var(--border-color);
+    border-radius: 22px;
     padding: 32px 34px;
-    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    box-shadow: var(--neu-raised), 0 25px 60px -15px rgba(15, 23, 42, 0.25);
     max-height: 90vh;
     overflow-y: auto;
     transition: max-width 0.2s ease;
     box-sizing: border-box;
-    color: #f8fafc !important;
+    color: var(--text-main) !important;
   }
 
   .onboarding-header {
@@ -482,7 +482,7 @@
   .onboarding-main-title {
     font-size: 1.6rem;
     font-weight: 800;
-    color: #f8fafc !important;
+    color: var(--text-main) !important;
     margin: 4px 0 6px 0;
     letter-spacing: -0.02em;
     line-height: 1.25;
@@ -490,26 +490,27 @@
 
   .onboarding-subtitle {
     font-size: 0.92rem;
-    color: #94a3b8 !important;
+    color: var(--text-muted) !important;
     margin: 0;
     line-height: 1.45;
   }
 
   .modal-close-btn {
-    background: none;
+    background: var(--bg-container);
     border: none;
-    font-size: 1.6rem;
-    color: #64748b;
+    font-size: 1.35rem;
+    color: var(--text-muted);
     cursor: pointer;
     line-height: 1;
-    padding: 2px 6px;
-    border-radius: 6px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
     transition: color 0.15s ease;
     flex-shrink: 0;
   }
 
   .modal-close-btn:hover {
-    color: #f8fafc;
+    color: var(--text-main);
   }
 
   .models-grid {
@@ -519,9 +520,10 @@
   }
 
   .model-card {
-    background: #161F30 !important;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 14px;
+    background: var(--bg-card) !important;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--neu-raised);
+    border-radius: 16px;
     padding: 20px 22px;
     cursor: pointer;
     transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
@@ -533,10 +535,9 @@
   }
 
   .model-card:hover {
-    border-color: rgba(56, 189, 248, 0.5) !important;
-    background: #1C273D !important;
+    border-color: var(--color-accent, #4f46e5) !important;
     transform: translateY(-2px);
-    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.4), 0 0 16px rgba(56, 189, 248, 0.12);
+    box-shadow: var(--shadow-md);
   }
 
   .model-card:hover .card-arrow {
@@ -574,7 +575,7 @@
   .card-title {
     font-size: 1.15rem;
     font-weight: 800;
-    color: #f1f5f9 !important;
+    color: var(--text-main) !important;
     margin: 0 0 6px 0;
     letter-spacing: -0.01em;
   }

@@ -53,33 +53,43 @@ export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId
     libelle: String(p.libelle || ''),
   }));
 
-  const payloadTxs = unknownTxs.slice(0, 25).map((tx) => ({
-    id: tx.id,
-    libelle: tx.libelle || '',
-    info: tx.info || '',
-    reference: tx.reference || '',
-    montant: tx.debit > 0 ? -Number(tx.debit) : Number(tx.credit || 0),
-    sens: tx.debit > 0 ? 'depense' : 'recette',
-  }));
+  const CHUNK_SIZE = 20;
+  const allResults = [];
 
-  const res = await fetch(ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      mode: 'batch',
-      model,
-      planComptable: compactPlan,
-      habits,
-      examples: examples.slice(0, 20),
-      transactions: payloadTxs,
-    }),
-  });
+  for (let i = 0; i < unknownTxs.length; i += CHUNK_SIZE) {
+    const chunk = unknownTxs.slice(i, i + CHUNK_SIZE);
+    const payloadTxs = chunk.map((tx) => ({
+      id: tx.id,
+      libelle: tx.libelle || '',
+      info: tx.info || '',
+      reference: tx.reference || '',
+      montant: tx.debit > 0 ? -Number(tx.debit) : Number(tx.credit || 0),
+      sens: tx.debit > 0 ? 'depense' : 'recette',
+    }));
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data?.error || `Erreur Tito IA (${res.status})`);
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: 'batch',
+        model,
+        planComptable: compactPlan,
+        habits,
+        examples: examples.slice(0, 20),
+        transactions: payloadTxs,
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.error || `Erreur Tito IA (${res.status})`);
+    }
+    if (Array.isArray(data?.results)) {
+      allResults.push(...data.results);
+    }
   }
-  return Array.isArray(data?.results) ? data.results : [];
+
+  return allResults;
 }
 
 /**

@@ -1585,8 +1585,9 @@
         });
       }
       setTimeout(() => titoLiveStatus.set(null), 6500);
-    } catch {
+    } catch (err) {
       titoLiveStatus.set(null);
+      showToast(/** @type {any} */ (err)?.message || "Impossible d'analyser les opérations pour le moment.");
     } finally {
       isAiAnalyzing = false;
     }
@@ -1885,25 +1886,46 @@
     <div class="categorize-table-inner">
         
         {#if activeTab === 'pending'}
-          {#if recognizedList.length > 0}
-            <!-- Action Tout valider au-dessus du tableau avec libellé direct et court -->
-            <div class="pending-bulk-actions">
-              <button 
-                type="button"
-                onclick={validerToutEnUnClic}
-                disabled={isBulkValidating}
-                class="pending-validate-all-btn"
-                title="Valider d'un clic toutes les opérations reconnues par Tito"
-                style="opacity: {isBulkValidating ? 0.8 : 1}; cursor: {isBulkValidating ? 'wait' : 'pointer'};"
-              >
-                {#if isBulkValidating}
-                  <i class="fa-solid fa-circle-notch fa-spin"></i>
-                  <span>Validation en cours ({recognizedList.length})...</span>
-                {:else}
-                  <i class="fa-solid fa-wand-magic-sparkles"></i>
-                  <span>Faire confiance à Tito et tout valider ({recognizedList.length})</span>
-                {/if}
-              </button>
+          {#if recognizedList.length > 0 || unknownPendingList.length > 0}
+            <!-- Actions groupées au-dessus du tableau -->
+            <div class="pending-bulk-actions" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;">
+              {#if unknownPendingList.length > 0}
+                <button
+                  type="button"
+                  onclick={() => analyserAvecTitoIA(unknownPendingList)}
+                  disabled={isAiAnalyzing}
+                  class="neu-action-pill"
+                  style="padding: 9px 16px; font-size: 0.84rem; font-weight: 700;"
+                  title="Laisser Tito analyser les opérations restantes"
+                >
+                  {#if isAiAnalyzing}
+                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                    <span>Analyse en cours...</span>
+                  {:else}
+                    <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--color-accent, #4f46e5);"></i>
+                    <span>Laisser Tito analyser ({unknownPendingList.length})</span>
+                  {/if}
+                </button>
+              {/if}
+
+              {#if recognizedList.length > 0}
+                <button 
+                  type="button"
+                  onclick={validerToutEnUnClic}
+                  disabled={isBulkValidating}
+                  class="pending-validate-all-btn"
+                  title="Valider d'un clic toutes les opérations reconnues par Tito"
+                  style="opacity: {isBulkValidating ? 0.8 : 1}; cursor: {isBulkValidating ? 'wait' : 'pointer'};"
+                >
+                  {#if isBulkValidating}
+                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                    <span>Validation en cours ({recognizedList.length})...</span>
+                  {:else}
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Faire confiance à Tito et tout valider ({recognizedList.length})</span>
+                  {/if}
+                </button>
+              {/if}
             </div>
           {/if}
         {:else}
@@ -2465,58 +2487,58 @@
 
 <!-- Similar Transactions Detection Modal -->
 {#if showSimilarTxModal && pendingPrimaryTx}
-  <div class="modal-backdrop" style="position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;">
-    <div class="glass-card" style="width: 100%; max-width: 580px; padding: 26px; border: 1.5px solid rgba(99, 102, 241, 0.5); box-shadow: 0 25px 60px rgba(0,0,0,0.85); background: #11131e; border-radius: 16px;">
+  <div class="modal-backdrop" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 20px;">
+    <div class="glass-card" style="width: 100%; max-width: 580px; padding: 26px; border: 1px solid var(--border-color); box-shadow: var(--neu-raised), 0 24px 60px rgba(15,23,42,0.22); background: var(--bg-modal); border-radius: 22px; color: var(--text-main);">
       
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 12px;">
-        <h3 style="margin: 0; font-size: 1.2rem; font-family: var(--font-title); color: white; display: flex; align-items: center; gap: 10px;">
-          <i class="fa-solid fa-layer-group" style="color: #818cf8;"></i>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
+        <h3 style="margin: 0; font-size: 1.18rem; font-family: var(--font-title); color: var(--text-main); display: flex; align-items: center; gap: 10px;">
+          <i class="fa-solid fa-layer-group" style="color: var(--color-accent, #4f46e5);"></i>
           Opérations similaires détectées !
         </h3>
-        <button onclick={() => showSimilarTxModal = false} style="background: none; border: none; color: white; font-size: 1.3rem; cursor: pointer;">✕</button>
+        <button onclick={() => showSimilarTxModal = false} style="background: var(--bg-container); border: none; color: var(--text-muted); width: 30px; height: 30px; border-radius: 50%; font-size: 1rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;">✕</button>
       </div>
 
-      <p style="font-size: 0.92rem; color: rgba(255, 255, 255, 0.9); line-height: 1.5; margin-bottom: 16px;">
-       <strong>Tito a trouvé {matchingSimilarTxList.length} autre(s) opération(s) similaire(s)</strong> à <em><br/> "{pendingPrimaryTx ? pendingPrimaryTx.libelle : ''}"</em>.<br/>
-        Souhaitez-vous les attribuer également au compte <strong>{formatAccountLabel(targetSimilarCategory)}</strong> ?
+      <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 16px;">
+       <strong style="color: var(--text-main);">Tito a trouvé {matchingSimilarTxList.length} autre(s) opération(s) similaire(s)</strong> à <em><br/> "{pendingPrimaryTx ? pendingPrimaryTx.libelle : ''}"</em>.<br/>
+        Souhaitez-vous les attribuer également au compte <strong style="color: var(--text-main);">{formatAccountLabel(targetSimilarCategory)}</strong> ?
       </p>
 
       <!-- Checkboxes List -->
-      <div style="max-height: 220px; overflow-y: auto; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 10px; margin-bottom: 20px;">
+      <div style="max-height: 220px; overflow-y: auto; background: var(--bg-container); box-shadow: var(--neu-inset); border: 1px solid var(--border-color); border-radius: 14px; padding: 10px; margin-bottom: 20px;">
         {#each matchingSimilarTxList as item}
-          <label style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 6px; background: rgba(255,255,255,0.03); margin-bottom: 6px; cursor: pointer;">
-            <div style="display: flex; align-items: center; gap: 10px;">
+          <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border-radius: 10px; background: var(--bg-card); box-shadow: var(--shadow-sm); margin-bottom: 8px; cursor: pointer;">
+            <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
               <input 
                 type="checkbox" 
                 checked={selectedSimilarTxIds.has(item.id)}
                 onchange={() => toggleSimilarTxCheck(item.id)}
-                style="width: 17px; height: 17px; accent-color: #6366f1;"
+                style="width: 17px; height: 17px; accent-color: #4f46e5; flex-shrink: 0;"
               />
-              <div>
-                <div style="font-weight: 600; color: white; font-size: 0.88rem;">{item.libelle}</div>
-                <div style="font-size: 0.75rem; color: var(--text-secondary);">{new Date(item.date).toLocaleDateString("fr-FR")}</div>
+              <div style="min-width: 0;">
+                <div style="font-weight: 600; color: var(--text-main); font-size: 0.84rem; word-break: break-word;">{item.libelle}</div>
+                <div style="font-size: 0.74rem; color: var(--text-muted);">{new Date(item.date).toLocaleDateString("fr-FR")}</div>
               </div>
             </div>
-            <div style="font-weight: 700; color: {item.debit > 0 ? '#f87171' : '#34d399'}; font-size: 0.9rem;">
-              {item.debit > 0 ? "-" : "+"}{(item.debit > 0 ? item.debit : item.credit).toFixed(2)} €
+            <div class="tito-num" style="font-weight: 700; color: {item.debit > 0 ? '#ef4444' : '#10b981'}; font-size: 0.88rem; white-space: nowrap; flex-shrink: 0;">
+              {item.debit > 0 ? "− " : "+ "}{(item.debit > 0 ? item.debit : item.credit).toFixed(2)} €
             </div>
           </label>
         {/each}
       </div>
 
-      <div style="display: flex; gap: 12px; justify-content: flex-end;">
+      <div style="display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap;">
         <button class="btn btn-secondary" onclick={() => {
           if (!pendingPrimaryTx) return;
           const updated = $transactions.map(t => t.id === pendingPrimaryTx.id ? { ...t, compteAttribué: targetSimilarCategory, statut: 'attribue' } : t);
           updateTransactions(updated);
           showToast(`Écriture seule attribuée au compte ${targetSimilarCategory} !`);
           showSimilarTxModal = false;
-        }} style="padding: 10px 16px;">
+        }} style="padding: 10px 16px; border-radius: 12px;">
           Valider uniquement cette écriture
         </button>
 
-        <button class="btn btn-primary" onclick={validerAttributionGroupéeSimilaire} style="padding: 10px 22px; background: #6366f1; border: none; font-weight: 600;">
-          <i class="fa-solid fa-check-double"></i> Attribué aux {selectedSimilarTxIds.size + 1} opérations
+        <button class="btn btn-primary" onclick={validerAttributionGroupéeSimilaire} style="padding: 10px 22px; background: var(--color-accent, #4f46e5); color: #ffffff; border: none; border-radius: 12px; font-weight: 700;">
+          <i class="fa-solid fa-check-double"></i> Attribuer aux {selectedSimilarTxIds.size + 1} opérations
         </button>
       </div>
 
