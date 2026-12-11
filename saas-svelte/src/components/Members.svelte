@@ -13,8 +13,41 @@
   import VuMeterConsole from "./VuMeterConsole.svelte";
   import { Categorizer } from "../lib/categorizer.js";
 
-  // Deux modes : 'releve' (Journal des recettes bancaires réelles) ou 'pointage' (Suivi individuel des impayés avec forfaits)
+  // Mode unifié : tableau unique des encaissements avec rapprochement fichier témoin intégré
   let displayMode = $state("releve");
+  /** @type {string[]} */
+  let selectedTxIds = $state([]);
+  let bulkTargetCompte = $state("756");
+
+  /** @param {string} id */
+  function toggleSelectTx(id) {
+    if (selectedTxIds.includes(id)) {
+      selectedTxIds = selectedTxIds.filter((x) => x !== id);
+    } else {
+      selectedTxIds = [...selectedTxIds, id];
+    }
+  }
+
+  function toggleSelectAllDisplayed() {
+    const visibleIds = displayedTransactions.map((t) => String(t.id));
+    const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedTxIds.includes(id));
+    if (allSelected) {
+      selectedTxIds = selectedTxIds.filter((id) => !visibleIds.includes(id));
+    } else {
+      selectedTxIds = Array.from(new Set([...selectedTxIds, ...visibleIds]));
+    }
+  }
+
+  function appliquerCompteEnMasse() {
+    if (selectedTxIds.length === 0) return;
+    const idSet = new Set(selectedTxIds);
+    const updated = $transactions.map((row) =>
+      idSet.has(String(row.id)) ? { ...row, compteAttribué: bulkTargetCompte } : row
+    );
+    updateTransactions(updated);
+    showToast(`${selectedTxIds.length} opération(s) passée(s) en compte ${bulkTargetCompte} !`);
+    selectedTxIds = [];
+  }
 
   // Filtres
   let txFilter = $state("tous"); // 'tous', '756', '706', '487'
@@ -552,8 +585,8 @@
     updateMembers(newMembers);
     showImportModal = false;
     showImportSection = false;
-    displayMode = "pointage";
-    showToast(`${newMembers.length} élèves importés avec succès ! Rapprochement activé.`);
+    displayMode = "releve";
+    showToast(`${newMembers.length} adhérents importés ! Rapprochement affiché dans le tableau.`);
   }
 
   function supprimerFichierAdherents() {
@@ -1224,143 +1257,78 @@
 <!-- BLOC 3 : TABLEAU DE SUIVI DES ENCAISSEMENTS -->
 <div class="members-content-card" style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
   
-  <!-- En-tête compact + Sélecteur de mode intégré -->
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 16px;">
+  <!-- En-tête épuré : Titre à gauche + Filtre compte & Recherche à droite -->
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
     <div style="display: flex; align-items: center; gap: 8px;">
       <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title, sans-serif); letter-spacing: -0.2px;">
         Suivi des encaissements
       </h3>
-      <InfoTip text="Basculez entre le journal complet des encaissements bancaires (et la gestion des reports 487) et le suivi individuel des adhérents pour isoler les impayés." width="290px" />
+      <span class="tito-num" style="font-size: 0.74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--bg-card); box-shadow: var(--neu-inset); color: var(--text-muted);">
+        {allAssoTransactions.length}
+      </span>
+      <InfoTip text="Tableau unifié de vos encaissements avec rapprochement automatique sur votre fichier témoin CSV, suivi du reste à régler et modification de compte en masse." width="290px" />
     </div>
 
-    <!-- Sélecteur de mode compact (Soft Neumorphism encastré) -->
-    <div style="display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: var(--bg-container); box-shadow: var(--neu-inset); flex-wrap: wrap;">
-      <button
-        type="button"
-        onclick={() => displayMode = 'releve'}
-        style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-family: var(--font-title); font-size: 0.78rem; font-weight: 700; transition: all 0.16s ease; {displayMode === 'releve' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: var(--neu-raised-sm);' : 'background: transparent; color: var(--text-muted);'}"
-      >
-        <i class="fa-solid fa-receipt" style="color: {displayMode === 'releve' ? '#4f46e5' : 'var(--text-muted)'}; font-size: 0.76rem;"></i>
-        <span>Journal des encaissements</span>
-        <span class="tito-num" style="font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; {displayMode === 'releve' ? 'background: rgba(79, 70, 229, 0.12); color: #4f46e5;' : 'background: rgba(148, 163, 184, 0.14); color: var(--text-muted);'}">
-          {allAssoTransactions.length}
-        </span>
-      </button>
-
-      <button
-        type="button"
-        onclick={() => displayMode = 'pointage'}
-        style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-family: var(--font-title); font-size: 0.78rem; font-weight: 700; transition: all 0.16s ease; {displayMode === 'pointage' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: var(--neu-raised-sm);' : 'background: transparent; color: var(--text-muted);'}"
-      >
-        <i class="fa-solid fa-users" style="color: {displayMode === 'pointage' ? '#4f46e5' : 'var(--text-muted)'}; font-size: 0.76rem;"></i>
-        <span>Fichier témoin & Suivi</span>
-        <span class="tito-num" style="font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; {displayMode === 'pointage' ? 'background: rgba(79, 70, 229, 0.12); color: #4f46e5;' : 'background: rgba(148, 163, 184, 0.14); color: var(--text-muted);'}">
-          {$members.length}
-        </span>
-      </button>
-    </div>
-  </div>
-
-  <!-- BARRE D'OUTILS CONTEXTUELLE : FILTRES SPÉCIFIQUES + RECHERCHE + EXPORT -->
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
-    
-    <!-- À GAUCHE : Pastilles de filtres contextuelles -->
-    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-      {#if displayMode === "releve"}
-          <button 
-            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.15s; {txFilter === 'tous' ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
-            onclick={() => txFilter = 'tous'}
-          >
-            Tous ({allAssoTransactions.length})
-          </button>
-          <button 
-            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.15s; {txFilter === '756' ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
-            onclick={() => txFilter = '756'}
-          >
-            756 · Cotisations ({countTx756})
-          </button>
-          <button 
-            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.15s; {txFilter === '706' ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
-            onclick={() => txFilter = '706'}
-          >
-            706 · Activités ({countTx706})
-          </button>
-          <button 
-            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; transition: all 0.15s; {txFilter === '487' ? 'background: #d97706; color: #ffffff; box-shadow: 0 2px 8px rgba(217, 119, 6, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
-            onclick={() => txFilter = '487'}
-          >
-            487 · Reports ({countTx487})
-          </button>
-        {:else}
-          <button 
-            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; {memberFilter === 'tous' ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
-            onclick={() => memberFilter = 'tous'}
-          >
-            Tous ({report.length})
-          </button>
-          <button 
-            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; {memberFilter === 'payes' ? 'background: #16a34a; color: #ffffff; box-shadow: 0 2px 8px rgba(22, 163, 74, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
-            onclick={() => memberFilter = 'payes'}
-          >
-            À jour ({report.filter(m => m.resteAPayer === 0).length})
-          </button>
-          <button 
-            style="padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; cursor: pointer; border: none; {memberFilter === 'impayes' ? 'background: #dc2626; color: #ffffff; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);' : 'background: var(--bg-card); color: var(--text-muted); box-shadow: var(--neu-raised-sm);'}"
-            onclick={() => memberFilter = 'impayes'}
-          >
-            Impayés ({kpiImpayesCount})
-          </button>
-        {/if}
-      </div>
-
-    <!-- À DROITE : Feuillets / Scroll + Recherche + Exporter CSV -->
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <!-- Feuillets / Scroll -->
-      <div style="display: flex; background: var(--bg-subtle); padding: 2px; border-radius: 18px; border: 1px solid var(--border-color);">
-        <button 
-          type="button"
-          style="padding: 5px 11px; font-size: 0.78rem; font-weight: 600; border-radius: 14px; border: none; cursor: pointer; {viewMode === 'pagination' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: 0 1px 3px rgba(0,0,0,0.1);' : 'background: transparent; color: var(--text-muted);'}"
-          onclick={() => viewMode = 'pagination'}
-        >
-          <i class="fa-solid fa-file-lines"></i> Feuillets
-        </button>
-        <button 
-          type="button"
-          style="padding: 5px 11px; font-size: 0.78rem; font-weight: 600; border-radius: 14px; border: none; cursor: pointer; {viewMode === 'scroll' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: 0 1px 3px rgba(0,0,0,0.1);' : 'background: transparent; color: var(--text-muted);'}"
-          onclick={() => viewMode = 'scroll'}
-        >
-          <i class="fa-solid fa-scroll"></i> Scroll
-        </button>
-      </div>
+      <!-- Filtre unique par compte -->
+      <select
+        bind:value={txFilter}
+        aria-label="Filtrer par compte"
+        style="padding: 7px 12px; border-radius: 999px; background: var(--bg-card); box-shadow: var(--neu-raised-sm); border: 1px solid var(--border-color); color: var(--text-main); font-size: 0.8rem; font-weight: 700; cursor: pointer; outline: none; font-family: inherit;"
+      >
+        <option value="tous">Tous les comptes ({allAssoTransactions.length})</option>
+        <option value="756">756 · Cotisations ({countTx756})</option>
+        <option value="706">706 · Activités ({countTx706})</option>
+        <option value="487">487 · Reports ({countTx487})</option>
+      </select>
 
       <!-- Recherche -->
       <div style="position: relative; display: flex; align-items: center;">
-        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; color: var(--text-muted); font-size: 0.82rem; pointer-events: none;"></i>
+        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; color: var(--text-muted); font-size: 0.8rem; pointer-events: none;"></i>
         <input 
           type="text" 
           placeholder="Rechercher par nom / libellé..." 
           bind:value={searchQuery}
-          style="padding: 7px 12px 7px 34px; border-radius: 8px; background: var(--bg-card); border: 1.5px solid var(--border-color); color: var(--text-main); font-size: 0.84rem; width: 220px; outline: none;"
+          style="padding: 7px 12px 7px 34px; border-radius: 999px; background: var(--bg-container); box-shadow: var(--neu-inset); border: 1px solid var(--border-color); color: var(--text-main); font-size: 0.82rem; width: 220px; outline: none;"
         />
       </div>
-
-      <!-- Exporter CSV -->
-      <button 
-        type="button"
-        onclick={exporterCSV}
-        style="padding: 7px 14px; font-weight: 700; font-size: 0.84rem; background: var(--bg-card); border: 1.5px solid var(--border-color); color: var(--text-main); border-radius: 8px; display: flex; align-items: center; gap: 6px; cursor: pointer;"
-        title={$isPremium ? "Exporter les données affichées en fichier CSV Excel" : "Export réservé à la formule Illimitée"}
-      >
-        {#if !$isPremium}
-          <i class="fa-solid fa-lock" style="color: #f59e0b; font-size: 0.80rem;"></i>
-        {:else}
-          <i class="fa-solid fa-file-export" style="color: #2563eb;"></i>
-        {/if}
-        <span>Exporter CSV</span>
-      </button>
     </div>
-
   </div>
+
+  <!-- Barre de modification de compte en masse (visible dès qu'une ligne est cochée) -->
+  {#if selectedTxIds.length > 0}
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 16px; margin-bottom: 14px; border-radius: 14px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
+      <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">
+        <i class="fa-solid fa-check-double" style="color: #4f46e5; margin-right: 6px;"></i>
+        {selectedTxIds.length} opération{selectedTxIds.length > 1 ? 's' : ''} sélectionnée{selectedTxIds.length > 1 ? 's' : ''}
+      </span>
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <select
+          bind:value={bulkTargetCompte}
+          style="padding: 6px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+        >
+          <option value="756">756 · Cotisations</option>
+          <option value="706">706 · Activités</option>
+          <option value="754">754 · Dons</option>
+          <option value="487">487 · Reports</option>
+        </select>
+        <button
+          type="button"
+          onclick={appliquerCompteEnMasse}
+          style="padding: 6px 14px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+        >
+          Appliquer
+        </button>
+        <button
+          type="button"
+          onclick={() => (selectedTxIds = [])}
+          style="padding: 6px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.78rem; font-weight: 600; cursor: pointer;"
+        >
+          Annuler
+        </button>
+      </div>
+    </div>
+  {/if}
 
   <!-- TABLEAU (MODE RELEVÉ BANCAIRE PAR DÉFAUT) -->
   {#if displayMode === "releve"}
@@ -1368,23 +1336,29 @@
       <table class="members-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
         <thead>
           <tr style="background: var(--bg-subtle); border-bottom: 1.5px solid var(--border-color); text-transform: uppercase; font-size: 0.76rem; letter-spacing: 0.6px; color: var(--text-muted);">
-            <th style="padding: 12px 18px; text-align: left; width: 120px;">Date</th>
-            <th style="padding: 12px 18px; text-align: left;">Émetteur / Libellé bancaire</th>
-            {#if $members.length > 0}
-              <th style="padding: 12px 14px; text-align: left; width: 220px;">Rapprochement témoin</th>
-            {/if}
-            <th style="padding: 12px 18px; text-align: center; width: 170px;">Compte Comptable</th>
-            <th style="padding: 12px 18px; text-align: right; width: 150px;">Montant Encaissé</th>
-            <th style="padding: 12px 18px; text-align: right; width: 230px;">
-              <span>Action / Période</span>
-              <InfoTip text="Isole les cotisations perçues d'avance pour la saison suivante, sans fausser le résultat de l'exercice en cours." width="250px" position="left" />
+            <th style="padding: 12px 10px 12px 14px; text-align: center; width: 36px;">
+              <input
+                type="checkbox"
+                checked={displayedTransactions.length > 0 && displayedTransactions.every((t) => selectedTxIds.includes(String(t.id)))}
+                onchange={toggleSelectAllDisplayed}
+                aria-label="Tout sélectionner"
+                style="width: 15px; height: 15px; accent-color: #4f46e5; cursor: pointer;"
+              />
             </th>
+            <th style="padding: 12px 12px; text-align: left; width: 96px;">Date</th>
+            <th style="padding: 12px 12px; text-align: left;">Libellé</th>
+            <th style="padding: 12px 10px; text-align: center; width: 155px;">Compte</th>
+            <th style="padding: 12px 10px; text-align: left; width: 170px;">Rapprochement</th>
+            <th style="padding: 12px 12px; text-align: right; width: 120px;">Encaissé</th>
+            <th style="padding: 12px 12px; text-align: right; width: 115px;">Déjà versé</th>
+            <th style="padding: 12px 12px; text-align: right; width: 120px;">Reste à régler</th>
+            <th style="padding: 12px 14px; text-align: right; width: 125px;">Statut</th>
           </tr>
         </thead>
         <tbody>
           {#if displayedTransactions.length === 0}
             <tr>
-              <td colspan={$members.length > 0 ? 6 : 5} style="text-align: center; color: #64748b; padding: 45px 10px;">
+              <td colspan="9" style="text-align: center; color: #64748b; padding: 45px 10px;">
                 Aucun encaissement ne correspond aux critères sélectionnés.
               </td>
             </tr>
@@ -1394,54 +1368,46 @@
               {@const is487 = cpt === '487'}
               {@const cleanName = cleanMemberName(t.libelle)}
               {@const witnessMatch = $members.length > 0 ? Categorizer.détecterEntité(t, $members) : null}
+              {@const matchedMember = witnessMatch?.member || null}
+              {@const memberForfait = matchedMember ? Number(matchedMember.forfait || 0) : 0}
+              {@const memberDejaPaye = matchedMember ? Number(matchedMember.dejaPaye || 0) : 0}
+              {@const memberReste = matchedMember ? Math.max(0, memberForfait - memberDejaPaye) : 0}
+              {@const isSelected = selectedTxIds.includes(String(t.id))}
               <tr 
                 class="table-row-hover"
-                style="border-bottom: 1px solid var(--border-color); background: var(--bg-card); transition: background 0.15s ease;"
+                style="border-bottom: 1px solid var(--border-color); background: {isSelected ? 'rgba(79, 70, 229, 0.05)' : 'var(--bg-card)'}; transition: background 0.15s ease;"
               >
+                <!-- Sélection -->
+                <td style="padding: 10px 10px 10px 14px; text-align: center;">
+                  <input
+                    type="checkbox"
+                    checked={isSelected}
+                    onchange={() => toggleSelectTx(String(t.id))}
+                    aria-label="Sélectionner cette opération"
+                    style="width: 15px; height: 15px; accent-color: #4f46e5; cursor: pointer;"
+                  />
+                </td>
+
                 <!-- Date -->
-                <td style="padding: 13px 18px; text-align: left; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; white-space: nowrap;">
+                <td style="padding: 10px 12px; text-align: left; color: var(--text-muted); font-weight: 600; font-size: 0.82rem; white-space: nowrap;">
                   {t.date ? formatDateFr(t.date) : (t.datePaiement || '—')}
                 </td>
 
                 <!-- Libellé & Émetteur -->
-                <td style="padding: 10px 18px; text-align: left; max-width: 380px;">
-                  <div style="font-weight: 600; color: var(--text-main); font-size: 0.83rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                <td style="padding: 10px 12px; text-align: left; max-width: 260px;">
+                  <div style="font-weight: 700; color: var(--text-main); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                     {cleanName}
                   </div>
                   <div 
                     title={t.libelle || ''}
-                    style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 370px;"
+                    style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px;"
                   >
                     {t.libelle || ''}
                   </div>
                 </td>
 
-                <!-- Rapprochement Fichier Témoin (affiché dès qu'un CSV témoin est importé) -->
-                {#if $members.length > 0}
-                  <td style="padding: 10px 14px; text-align: left; white-space: nowrap;">
-                    {#if witnessMatch?.member}
-                      <div style="display: inline-flex; flex-direction: column; gap: 2px;">
-                        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; color: #059669; background: rgba(16, 185, 129, 0.12); padding: 3px 9px; border-radius: 999px;">
-                          <i class="fa-solid fa-link" style="font-size: 0.68rem;"></i>
-                          <span>{witnessMatch.member.nom}</span>
-                        </span>
-                        {#if witnessMatch.member.montantAttendu}
-                          <span style="font-size: 0.7rem; color: var(--text-muted); padding-left: 6px;">
-                            Attendu : {Number(witnessMatch.member.montantAttendu).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                          </span>
-                        {/if}
-                      </div>
-                    {:else}
-                      <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); background: var(--bg-container); box-shadow: var(--neu-inset); padding: 3px 9px; border-radius: 999px;">
-                        <i class="fa-solid fa-circle-question" style="font-size: 0.68rem; opacity: 0.7;"></i>
-                        <span>Non trouvé</span>
-                      </span>
-                    {/if}
-                  </td>
-                {/if}
-
                 <!-- Compte Comptable (modifiable en 1 clic) -->
-                <td style="padding: 10px 18px; text-align: center; white-space: nowrap;">
+                <td style="padding: 10px 10px; text-align: center; white-space: nowrap;">
                   <select
                     value={is487 ? '487' : cpt.startsWith('756') ? '756' : cpt.startsWith('754') ? '754' : '706'}
                     onchange={(e) => {
@@ -1453,7 +1419,7 @@
                       showToast(`Compte modifié en ${nextCompte} !`);
                     }}
                     aria-label="Modifier le compte comptable"
-                    style="font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 8px; cursor: pointer; outline: none; font-family: inherit; {is487 ? 'background: rgba(245, 158, 11, 0.14); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35);' : cpt.startsWith('754') ? 'background: rgba(16, 185, 129, 0.14); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3);' : 'background: rgba(59, 130, 246, 0.12); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.3);'}"
+                    style="font-size: 0.74rem; font-weight: 700; padding: 4px 8px; border-radius: 8px; cursor: pointer; outline: none; font-family: inherit; {is487 ? 'background: rgba(245, 158, 11, 0.14); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35);' : cpt.startsWith('754') ? 'background: rgba(16, 185, 129, 0.14); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3);' : 'background: rgba(59, 130, 246, 0.12); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.3);'}"
                   >
                     <option value="756">756 · Cotisations</option>
                     <option value="706">706 · Activités</option>
@@ -1462,31 +1428,69 @@
                   </select>
                 </td>
 
+                <!-- Rapprochement Fichier Témoin -->
+                <td style="padding: 10px 10px; text-align: left; white-space: nowrap;">
+                  {#if matchedMember}
+                    <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.75rem; font-weight: 700; color: #059669; background: rgba(16, 185, 129, 0.12); padding: 3px 9px; border-radius: 999px;">
+                      <i class="fa-solid fa-link" style="font-size: 0.66rem;"></i>
+                      <span>{matchedMember.nom}</span>
+                    </span>
+                  {:else if $members.length > 0}
+                    <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); background: var(--bg-container); box-shadow: var(--neu-inset); padding: 3px 9px; border-radius: 999px;">
+                      Non trouvé
+                    </span>
+                  {:else}
+                    <span style="font-size: 0.74rem; color: var(--text-light);">—</span>
+                  {/if}
+                </td>
+
                 <!-- Montant Encaissé -->
-                <td style="padding: 10px 18px; text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; font-weight: 800; color: #15803d; font-size: 0.96rem; white-space: nowrap;">
+                <td class="tito-num" style="padding: 10px 12px; text-align: right; font-weight: 700; color: #15803d; font-size: 0.88rem; white-space: nowrap;">
                   +&nbsp;{Number(t.credit || 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202F/g, '\u00A0')}&nbsp;€
                 </td>
 
-                <!-- Action / Report saison suivante (Compte 487) -->
-                <td style="padding: 13px 18px; text-align: right; white-space: nowrap;">
-                  {#if is487}
-                    <button 
-                      type="button"
-                      onclick={() => retablirCompteRecette(t.id)}
-                      style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); padding: 5px 11px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; cursor: pointer;"
-                      title="Rétablir cette opération dans les recettes de l'exercice courant"
-                    >
-                      <i class="fa-solid fa-rotate-left"></i> Rétablir en recette
-                    </button>
+                <!-- Déjà versé (cumul adhérent) -->
+                <td class="tito-num" style="padding: 10px 12px; text-align: right; font-weight: 600; color: var(--text-secondary); font-size: 0.85rem; white-space: nowrap;">
+                  {#if matchedMember}
+                    {memberDejaPaye.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202F/g, '\u00A0')}&nbsp;€
                   {:else}
-                    <button 
-                      type="button"
-                      onclick={() => basculerVers487(t.id)}
-                      style="background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-muted); padding: 5px 11px; border-radius: 6px; font-weight: 700; font-size: 0.78rem; cursor: pointer; transition: all 0.15s ease;"
-                      title="Reporter ce paiement en compte 487 pour l'exercice / saison suivante"
-                    >
-                      <i class="fa-solid fa-clock-rotate-left" style="color: #f59e0b;"></i> Reporter en 487
-                    </button>
+                    —
+                  {/if}
+                </td>
+
+                <!-- Reste à régler -->
+                <td class="tito-num" style="padding: 10px 12px; text-align: right; font-weight: 700; color: {matchedMember && memberReste > 0 ? '#dc2626' : 'var(--text-muted)'}; font-size: 0.85rem; white-space: nowrap;">
+                  {#if matchedMember}
+                    {memberReste.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).replace(/\u202F/g, '\u00A0')}&nbsp;€
+                  {:else}
+                    —
+                  {/if}
+                </td>
+
+                <!-- Statut -->
+                <td style="padding: 10px 14px; text-align: right; white-space: nowrap;">
+                  {#if is487}
+                    <span style="font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245, 158, 11, 0.14); color: #d97706;">
+                      REPORTÉ 487
+                    </span>
+                  {:else if matchedMember}
+                    {#if memberReste <= 0}
+                      <span style="font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); color: #059669;">
+                        À JOUR
+                      </span>
+                    {:else if memberDejaPaye > 0}
+                      <span style="font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245, 158, 11, 0.14); color: #d97706;">
+                        PARTIEL
+                      </span>
+                    {:else}
+                      <span style="font-size: 0.72rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(239, 68, 68, 0.14); color: #dc2626;">
+                        IMPAYÉ
+                      </span>
+                    {/if}
+                  {:else}
+                    <span style="font-size: 0.72rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(16, 185, 129, 0.1); color: #059669;">
+                      ENCAISSÉ
+                    </span>
                   {/if}
                 </td>
               </tr>
@@ -1494,6 +1498,40 @@
           {/if}
         </tbody>
       </table>
+    </div>
+
+    <!-- Pied de tableau discret : Feuillets / Scroll + Exporter CSV -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-color);">
+      <div style="display: inline-flex; background: var(--bg-container); box-shadow: var(--neu-inset); padding: 3px; border-radius: 999px;">
+        <button 
+          type="button"
+          style="padding: 4px 11px; font-size: 0.75rem; font-weight: 700; border-radius: 999px; border: none; cursor: pointer; {viewMode === 'pagination' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: var(--neu-raised-sm);' : 'background: transparent; color: var(--text-muted);'}"
+          onclick={() => viewMode = 'pagination'}
+        >
+          <i class="fa-solid fa-file-lines"></i> Feuillets
+        </button>
+        <button 
+          type="button"
+          style="padding: 4px 11px; font-size: 0.75rem; font-weight: 700; border-radius: 999px; border: none; cursor: pointer; {viewMode === 'scroll' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: var(--neu-raised-sm);' : 'background: transparent; color: var(--text-muted);'}"
+          onclick={() => viewMode = 'scroll'}
+        >
+          <i class="fa-solid fa-scroll"></i> Scroll
+        </button>
+      </div>
+
+      <button 
+        type="button"
+        onclick={exporterCSV}
+        style="padding: 6px 14px; font-weight: 700; font-size: 0.78rem; background: var(--bg-card); box-shadow: var(--neu-raised-sm); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"
+        title={$isPremium ? "Exporter les données affichées en fichier CSV Excel" : "Export réservé à la formule Illimitée"}
+      >
+        {#if !$isPremium}
+          <i class="fa-solid fa-lock" style="color: #f59e0b; font-size: 0.76rem;"></i>
+        {:else}
+          <i class="fa-solid fa-file-export" style="color: #4f46e5;"></i>
+        {/if}
+        <span>Exporter CSV</span>
+      </button>
     </div>
 
     <!-- Vue Liste unifiée fintech (Mobile < 768px) -->
