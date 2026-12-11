@@ -4,7 +4,8 @@
  * La clé GEMINI_API_KEY reste 100 % côté serveur (variable d'environnement Netlify).
  */
 
-const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.8-flash'];
+// gemini-3.8-flash est le modèle officiel actif (avec thinking désactivé pour répondre en < 1.5s)
+const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
 
 async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
   let lastErr = '';
@@ -17,12 +18,14 @@ async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
         generationConfig: {
           temperature: 0.1,
           responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     });
