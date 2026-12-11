@@ -2010,7 +2010,7 @@
                         <span class="tito-status-circle" aria-hidden="true">
                           <i class="fa-solid fa-graduation-cap"></i>
                         </span>
-                        <span class="tito-status-text">Tito a besoin d'un classement manuel</span>
+                        <span class="tito-status-text">Tito a besoin d'un indice</span>
                       </div>
                     {/if}
 
@@ -3866,13 +3866,6 @@
 {/if}
 
 <style>
-  .categorize-top-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 16px;
-    margin-bottom: 24px;
-    align-items: stretch;
-  }
   .desktop-tx-table {
     display: block;
   }
@@ -3986,25 +3979,6 @@
   }
 
   @media (max-width: 768px) {
-    .page-title-section {
-      display: none !important;
-    }
-    .categorize-top-grid {
-      grid-template-columns: 1fr !important;
-      gap: 12px !important;
-      margin-bottom: 28px !important;
-    }
-    .attribution-tabs-row {
-      flex-direction: column !important;
-      padding: 14px 12px !important;
-      gap: 10px !important;
-      min-height: auto !important;
-    }
-    .attribution-tabs-row button {
-      width: 100% !important;
-      flex: none !important;
-      padding: 12px 14px !important;
-    }
     /* Section tableau sur mobile */
     .categorize-table-section {
       padding: 12px 10px !important;
@@ -5057,9 +5031,13 @@
 
   .tx-op-title {
     font-family: var(--font-body);
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-main);
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    padding: 4px 11px;
+    border-radius: 999px;
     letter-spacing: 0;
   }
 
