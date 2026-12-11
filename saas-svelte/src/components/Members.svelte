@@ -1091,7 +1091,7 @@
 
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div 
-        class="dropzone {isDropHover ? 'dragover' : ''}"
+        class={isDropHover ? 'dragover' : ''}
         onclick={() => !isImporting && memberFileInputDirect && memberFileInputDirect.click()}
         ondragenter={(e) => { e.preventDefault(); e.stopPropagation(); if (!isImporting) isDropHover = true; }}
         ondragover={(e) => { e.preventDefault(); e.stopPropagation(); if (!isImporting) isDropHover = true; }}
@@ -1102,7 +1102,7 @@
           isDropHover = false; 
           if (!isImporting) handleFileSelectDirect(e);
         }}
-        style="padding: 8px 16px; border-radius: 999px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; cursor: {isImporting ? 'wait' : 'pointer'}; display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-title); font-weight: 700; font-size: 0.78rem; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
+        style="padding: 8px 16px; margin: 0; border: none; border-radius: 999px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; cursor: {isImporting ? 'wait' : 'pointer'}; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-title); font-weight: 700; font-size: 0.78rem; line-height: 1.2; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
         title={isImporting ? "Importation en cours..." : "Glissez votre fichier CSV ici ou cliquez pour le parcourir"}
       >
         {#if isImporting}

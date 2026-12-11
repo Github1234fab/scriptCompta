@@ -4,11 +4,10 @@
  * La clé GEMINI_API_KEY reste 100 % côté serveur (variable d'environnement Netlify).
  */
 
-// gemini-3.8-flash est le modèle officiel actif (avec thinking désactivé pour répondre en < 1.5s)
-const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-flash'];
+const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 
 async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
-  let lastErr = '';
+  const errors = [];
 
   for (const model of GEMINI_MODELS) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
@@ -18,14 +17,13 @@ async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(8500),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
         generationConfig: {
           temperature: 0.1,
           responseMimeType: 'application/json',
-          thinkingConfig: { thinkingBudget: 0 },
         },
       }),
     });
@@ -36,10 +34,10 @@ async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
       return parseSafeJson(raw);
     }
     const errTxt = await res.text().catch(() => '');
-    lastErr = `HTTP ${res.status} (${model}): ${errTxt.slice(0, 200)}`;
+    errors.push(`HTTP ${res.status} (${model}): ${errTxt.slice(0, 140)}`);
   }
 
-  throw new Error(lastErr || 'Impossible de contacter Gemini');
+  throw new Error(errors.join(' | ') || 'Impossible de contacter Gemini');
 }
 
 function parseSafeJson(raw) {
