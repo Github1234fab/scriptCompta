@@ -25,6 +25,7 @@
     openHelpGuide,
     openTitoChat,
     categorizeSearchJump,
+    titoLiveStatus,
     saveCsvMetadata
   } from "../lib/store.js";
   
@@ -1488,30 +1489,72 @@
     }, 40);
   }
 
-  // === CLASSEMENT INTELLIGENT TITO IA (Gemini Flash via Netlify Function) ===
+  // === 2E RIDEAU : ANALYSE FINE AUTOMATIQUE EN ARRIÈRE-PLAN (silencieuse, sans bouton) ===
   let isAiAnalyzing = $state(false);
   /** @type {Record<string, string>} */
   let aiClarifyInputs = $state({});
   let aiClarifyingId = $state('');
+  /** IDs déjà soumis au 2e rideau pendant cette session (évite toute boucle) */
+  const aiAnalyzedIds = new Set();
 
   let unknownPendingList = $derived(
     nonTriees.filter((t) => !t.compteAttribué || t.compteAttribué === '699')
   );
 
-  async function analyserAvecTitoIA() {
-    if (isAiAnalyzing || unknownPendingList.length === 0) return;
+  // Déclenchement automatique du 2e rideau dès qu'il y a des opérations inconnues non encore analysées
+  $effect(() => {
+    const toAnalyze = unknownPendingList.filter((t) => !aiAnalyzedIds.has(t.id));
+    if (toAnalyze.length > 0 && !isAiAnalyzing) {
+      analyserAvecTitoIA(toAnalyze);
+    }
+  });
+
+  /** @param {Array<any>} targetList */
+  async function analyserAvecTitoIA(targetList = unknownPendingList) {
+    if (isAiAnalyzing || targetList.length === 0) return;
     isAiAnalyzing = true;
+    targetList.forEach((t) => aiAnalyzedIds.add(t.id));
+
+    titoLiveStatus.set({
+      title: 'Analyse en cours…',
+      text: `J'examine ${targetList.length} nouvelle${targetList.length > 1 ? 's' : ''} opération${targetList.length > 1 ? 's' : ''} à partir de vos habitudes.`,
+      busy: true
+    });
+
     try {
       const currentEnt = $entities.find((e) => e.id === $activeEntityId);
       const model = currentEnt?.model || 'micro';
-      const results = await analyzeUnknownWithAI(unknownPendingList, model, $planComptable, $activeEntityId);
+
+      // Échantillon de 20 opérations déjà classées (uniques par libellé) pour reconnaissance dès le 1er passage
+      const seenLabels = new Set();
+      const recentExamples = [];
+      for (const t of triees) {
+        if (!t.compteAttribué || t.compteAttribué === '699') continue;
+        const key = Categorizer.extraireMotClePropre(t.libelle);
+        if (!key || seenLabels.has(key)) continue;
+        seenLabels.add(key);
+        recentExamples.push({
+          libelle: t.libelle || '',
+          sens: t.debit > 0 ? 'depense' : 'recette',
+          compte: String(t.compteAttribué)
+        });
+        if (recentExamples.length >= 20) break;
+      }
+
+      const results = await analyzeUnknownWithAI(
+        targetList,
+        model,
+        $planComptable,
+        $activeEntityId,
+        recentExamples
+      );
 
       const byId = new Map(results.map((r) => [String(r.id), r]));
       let recognized = 0;
 
       const updated = $transactions.map((tx) => {
         const res = byId.get(String(tx.id));
-        if (!res || !res.compte || res.compte === '699' || Number(res.confidence || 0) < 80) {
+        if (!res || !res.compte || res.compte === '699' || Number(res.confidence || 0) < 60) {
           return tx;
         }
         recognized++;
@@ -1519,23 +1562,31 @@
           ...tx,
           compteAttribué: String(res.compte),
           statut: 'suggere',
-          regleAppliquee: `Tito IA · ${res.raison || 'Reconnu automatiquement'}`
+          regleAppliquee: `Tito · ${res.raison || 'Reconnu automatiquement'}`
         };
       });
 
       if (recognized > 0) {
         updateTransactions(updated);
-        const remaining = unknownPendingList.length - recognized;
-        showToast(
-          remaining > 0
-            ? `Tito IA a reconnu ${recognized} opération(s). Décrivez l'objet des ${remaining} restante(s).`
-            : `Tito IA a reconnu toutes vos opérations (${recognized}) !`
-        );
+        const remaining = targetList.length - recognized;
+        titoLiveStatus.set({
+          title: 'Analyse terminée',
+          text:
+            remaining > 0
+              ? `J'ai reconnu ${recognized} opération${recognized > 1 ? 's' : ''}. Il reste ${remaining} opération${remaining > 1 ? 's' : ''} à décrire brièvement.`
+              : `J'ai reconnu vos ${recognized} opération${recognized > 1 ? 's' : ''} ! Vous n'avez plus qu'à valider en 1 clic.`,
+          busy: false
+        });
       } else {
-        showToast("Ces opérations sont ambiguës : décrivez simplement leur objet pour que Tito apprenne.");
+        titoLiveStatus.set({
+          title: 'Votre avis est nécessaire',
+          text: `Décrivez simplement l'objet des opérations restantes : je m'en souviendrai pour la suite.`,
+          busy: false
+        });
       }
-    } catch (err) {
-      showToast(/** @type {any} */ (err)?.message || "Impossible de joindre Tito IA pour le moment.");
+      setTimeout(() => titoLiveStatus.set(null), 6500);
+    } catch {
+      titoLiveStatus.set(null);
     } finally {
       isAiAnalyzing = false;
     }
@@ -1834,45 +1885,25 @@
     <div class="categorize-table-inner">
         
         {#if activeTab === 'pending'}
-          {#if recognizedList.length > 0 || unknownPendingList.length > 0}
-            <!-- Actions groupées au-dessus du tableau -->
-            <div class="pending-bulk-actions" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;">
-              {#if unknownPendingList.length > 0}
-                <button
-                  type="button"
-                  onclick={analyserAvecTitoIA}
-                  disabled={isAiAnalyzing}
-                  class="pending-ai-analyze-btn"
-                  title="Demander à Tito IA d'analyser automatiquement les opérations inconnues"
-                >
-                  {#if isAiAnalyzing}
-                    <i class="fa-solid fa-circle-notch fa-spin"></i>
-                    <span>Analyse Tito IA en cours...</span>
-                  {:else}
-                    <i class="fa-solid fa-sparkles"></i>
-                    <span>Analyser avec Tito IA ({unknownPendingList.length})</span>
-                  {/if}
-                </button>
-              {/if}
-
-              {#if recognizedList.length > 0}
-                <button 
-                  type="button"
-                  onclick={validerToutEnUnClic}
-                  disabled={isBulkValidating}
-                  class="pending-validate-all-btn"
-                  title="Valider d'un clic toutes les opérations reconnues par Tito"
-                  style="opacity: {isBulkValidating ? 0.8 : 1}; cursor: {isBulkValidating ? 'wait' : 'pointer'};"
-                >
-                  {#if isBulkValidating}
-                    <i class="fa-solid fa-circle-notch fa-spin"></i>
-                    <span>Validation en cours ({recognizedList.length})...</span>
-                  {:else}
-                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                    <span>Faire confiance à Tito et tout valider ({recognizedList.length})</span>
-                  {/if}
-                </button>
-              {/if}
+          {#if recognizedList.length > 0}
+            <!-- Action Tout valider au-dessus du tableau avec libellé direct et court -->
+            <div class="pending-bulk-actions">
+              <button 
+                type="button"
+                onclick={validerToutEnUnClic}
+                disabled={isBulkValidating}
+                class="pending-validate-all-btn"
+                title="Valider d'un clic toutes les opérations reconnues par Tito"
+                style="opacity: {isBulkValidating ? 0.8 : 1}; cursor: {isBulkValidating ? 'wait' : 'pointer'};"
+              >
+                {#if isBulkValidating}
+                  <i class="fa-solid fa-circle-notch fa-spin"></i>
+                  <span>Validation en cours ({recognizedList.length})...</span>
+                {:else}
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  <span>Faire confiance à Tito et tout valider ({recognizedList.length})</span>
+                {/if}
+              </button>
             </div>
           {/if}
         {:else}
@@ -5185,32 +5216,6 @@
   .neu-action-pill.map-pill {
     margin-left: auto;
     color: var(--text-secondary);
-  }
-
-  .pending-ai-analyze-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
-    border-radius: 999px;
-    border: 1px solid rgba(99, 102, 241, 0.35);
-    background: linear-gradient(135deg, #4f46e5, #6366f1);
-    color: #ffffff;
-    font-size: 0.84rem;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
-    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
-  }
-
-  .pending-ai-analyze-btn:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.38);
-  }
-
-  .pending-ai-analyze-btn:disabled {
-    opacity: 0.72;
-    cursor: wait;
   }
 
   .tx-ai-clarify-row {

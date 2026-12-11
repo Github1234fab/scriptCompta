@@ -98,6 +98,8 @@ export const appTheme = writable(initialTheme);
 const initialTitoGuide = (typeof window !== 'undefined' && localStorage.getItem('tito_guide_enabled') !== 'false');
 export const titoGuideEnabled = writable(initialTitoGuide);
 export const categorizeSearchJump = writable('');
+/** @type {import('svelte/store').Writable<{ title: string, text: string, busy?: boolean } | null>} */
+export const titoLiveStatus = writable(null);
 
 export function toggleTitoGuide() {
   titoGuideEnabled.update((val) => {

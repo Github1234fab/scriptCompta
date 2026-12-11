@@ -86,7 +86,7 @@ export async function handler(event) {
 
   try {
     const body = JSON.parse(event.body || '{}');
-    const { mode = 'batch', model = 'micro', planComptable = [], habits = [] } = body;
+    const { mode = 'batch', model = 'micro', planComptable = [], habits = [], examples = [] } = body;
 
     const allowedAccountsText = planComptable
       .map((p) => `${p.compte} : ${p.libelle}`)
@@ -98,6 +98,14 @@ export async function handler(event) {
             .map((h, i) => `${i + 1}. ${h}`)
             .join('\n')}`
         : 'Aucune habitude spécifique apprise pour le moment.';
+
+    const examplesText =
+      Array.isArray(examples) && examples.length > 0
+        ? `\n\nEXEMPLES DÉJÀ CLASSÉS PAR CET UTILISATEUR (UTILISE-LES POUR RECONNAÎTRE SES FOURNISSEURS ET PATTERNS DÈS LE 1ER PASSAGE) :\n${examples
+            .slice(0, 20)
+            .map((ex) => `- [${ex.sens}] "${ex.libelle}" -> compte ${ex.compte}`)
+            .join('\n')}`
+        : '';
 
     if (mode === 'clarify') {
       const { transaction, userDescription } = body;
@@ -166,7 +174,7 @@ export async function handler(event) {
 
     const userPrompt =
       `PLAN COMPTABLE AUTORISÉ :\n${allowedAccountsText}\n\n` +
-      `${habitsText}\n\n` +
+      `${habitsText}${examplesText}\n\n` +
       `OPÉRATIONS À CLASSER :\n${JSON.stringify(transactions)}`;
 
     const result = await callGeminiJson(apiKey, systemPrompt, userPrompt);

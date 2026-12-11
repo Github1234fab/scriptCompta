@@ -44,8 +44,9 @@ export function addAiHabit(entityId, habitRule) {
  * @param {string} model
  * @param {Array<{compte: string, libelle: string}>} planList
  * @param {string} entityId
+ * @param {Array<{libelle: string, sens: string, compte: string}>} [examples]
  */
-export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId) {
+export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId, examples = []) {
   const habits = getAiHabits(entityId);
   const compactPlan = (planList || []).map((p) => ({
     compte: String(p.compte),
@@ -69,6 +70,7 @@ export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId
       model,
       planComptable: compactPlan,
       habits,
+      examples: examples.slice(0, 20),
       transactions: payloadTxs,
     }),
   });

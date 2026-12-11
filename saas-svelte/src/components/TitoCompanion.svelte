@@ -8,7 +8,8 @@
     initialBankBalance,
     titoGuideEnabled,
     toggleTitoGuide,
-    categorizeSearchJump
+    categorizeSearchJump,
+    titoLiveStatus
   } from '../lib/store.js';
   import { Categorizer } from '../lib/categorizer.js';
 
@@ -239,7 +240,12 @@
     {#if isBubbleOpen}
       <div class="tito-bubble">
         <div class="tito-bubble-head">
-          <span class="tito-bubble-title">{guide.title}</span>
+          <span class="tito-bubble-title">
+            {#if $titoLiveStatus?.busy}
+              <i class="fa-solid fa-circle-notch fa-spin" style="margin-right: 6px; color: var(--color-accent, #4f46e5);"></i>
+            {/if}
+            {$titoLiveStatus?.title || guide.title}
+          </span>
           <button
             type="button"
             class="tito-bubble-close"
@@ -251,7 +257,7 @@
           </button>
         </div>
 
-        <p class="tito-bubble-text">{guide.text}</p>
+        <p class="tito-bubble-text">{$titoLiveStatus?.text || guide.text}</p>
 
         {#if (guide.hasDiag && showDeepDiag) || ($activeView === 'categorize' && showDuplicatesList)}
           <div class="tito-diag-box">
