@@ -2,6 +2,7 @@
   import { Categorizer } from "../lib/categorizer.js";
   import { CSVParser } from "../lib/parser.js";
   import { getTitoRowExplanation } from "../lib/titoExplainer.js";
+  import { analyzeUnknownWithAI, clarifyTransactionWithAI } from "../lib/aiCategorizer.js";
   import InfoTip from "./InfoTip.svelte";
   import AccountMapModal from "./AccountMapModal.svelte";
 
@@ -1463,7 +1464,7 @@
             count++;
             const targetCategory = selectedCategoryMap[tx.id] || (tx.compteAttribué && tx.compteAttribué !== '699' ? tx.compteAttribué : null) || getSuggestionForTx(tx)?.compte || (tx.credit > 0 ? '756' : '606');
 
-            const kw = Categorizer.normaliserTexte(tx.libelle).split(' ').slice(0, 3).join(' ');
+            const kw = Categorizer.extraireMotClePropre(tx.libelle);
             if (kw) {
               Categorizer.ajouterRegle(kw, targetCategory, tx.debit > 0 ? 'debit' : 'credit');
             }
@@ -1485,6 +1486,114 @@
         isBulkValidating = false;
       }
     }, 40);
+  }
+
+  // === CLASSEMENT INTELLIGENT TITO IA (Gemini Flash via Netlify Function) ===
+  let isAiAnalyzing = $state(false);
+  /** @type {Record<string, string>} */
+  let aiClarifyInputs = $state({});
+  let aiClarifyingId = $state('');
+
+  let unknownPendingList = $derived(
+    nonTriees.filter((t) => !t.compteAttribué || t.compteAttribué === '699')
+  );
+
+  async function analyserAvecTitoIA() {
+    if (isAiAnalyzing || unknownPendingList.length === 0) return;
+    isAiAnalyzing = true;
+    try {
+      const currentEnt = $entities.find((e) => e.id === $activeEntityId);
+      const model = currentEnt?.model || 'micro';
+      const results = await analyzeUnknownWithAI(unknownPendingList, model, $planComptable, $activeEntityId);
+
+      const byId = new Map(results.map((r) => [String(r.id), r]));
+      let recognized = 0;
+
+      const updated = $transactions.map((tx) => {
+        const res = byId.get(String(tx.id));
+        if (!res || !res.compte || res.compte === '699' || Number(res.confidence || 0) < 80) {
+          return tx;
+        }
+        recognized++;
+        return {
+          ...tx,
+          compteAttribué: String(res.compte),
+          statut: 'suggere',
+          regleAppliquee: `Tito IA · ${res.raison || 'Reconnu automatiquement'}`
+        };
+      });
+
+      if (recognized > 0) {
+        updateTransactions(updated);
+        const remaining = unknownPendingList.length - recognized;
+        showToast(
+          remaining > 0
+            ? `Tito IA a reconnu ${recognized} opération(s). Décrivez l'objet des ${remaining} restante(s).`
+            : `Tito IA a reconnu toutes vos opérations (${recognized}) !`
+        );
+      } else {
+        showToast("Ces opérations sont ambiguës : décrivez simplement leur objet pour que Tito apprenne.");
+      }
+    } catch (err) {
+      showToast(/** @type {any} */ (err)?.message || "Impossible de joindre Tito IA pour le moment.");
+    } finally {
+      isAiAnalyzing = false;
+    }
+  }
+
+  /** @param {any} tx */
+  async function soumettreDescriptionIA(tx) {
+    const desc = (aiClarifyInputs[tx.id] || '').trim();
+    if (!desc || aiClarifyingId) return;
+
+    aiClarifyingId = tx.id;
+    try {
+      const currentEnt = $entities.find((e) => e.id === $activeEntityId);
+      const model = currentEnt?.model || 'micro';
+      const res = await clarifyTransactionWithAI(tx, desc, model, $planComptable, $activeEntityId);
+
+      if (!res?.compte || res.compte === '699') {
+        showToast("Tito n'a pas pu déterminer le compte : choisissez-le avec le bouton Classer.");
+        return;
+      }
+
+      const targetCompte = String(res.compte);
+      const type = tx.debit > 0 ? 'debit' : 'credit';
+      const kw = res.motClePropre
+        ? Categorizer.normaliserTexte(res.motClePropre)
+        : Categorizer.extraireMotClePropre(tx.libelle);
+
+      if (kw) {
+        Categorizer.ajouterRegle(kw, targetCompte, type);
+      }
+
+      const updated = $transactions.map((t) =>
+        t.id === tx.id
+          ? {
+              ...t,
+              compteAttribué: targetCompte,
+              statut: 'attribue',
+              regleAppliquee: `Tito IA · ${res.raison || desc}`
+            }
+          : t
+      );
+      updateTransactions(updated);
+
+      const nextInputs = { ...aiClarifyInputs };
+      delete nextInputs[tx.id];
+      aiClarifyInputs = nextInputs;
+
+      const labelCompte = Categorizer.obtenirLibelleCompte(targetCompte);
+      showToast(
+        res.habitRule
+          ? `Classé en ${labelCompte} (${targetCompte}) — habitude mémorisée !`
+          : `Classé en ${labelCompte} (${targetCompte}) !`
+      );
+    } catch (err) {
+      showToast(/** @type {any} */ (err)?.message || "Erreur lors de l'analyse Tito IA.");
+    } finally {
+      aiClarifyingId = '';
+    }
   }
 
   // Helper to find similar pending transactions sharing vendor / label words
@@ -1510,7 +1619,7 @@
     const isDebit = tx.debit > 0;
     const type = isDebit ? 'debit' : 'credit';
 
-    const kw = Categorizer.normaliserTexte(tx.libelle).split(' ').slice(0, 3).join(' ');
+    const kw = Categorizer.extraireMotClePropre(tx.libelle);
     if (kw) {
       Categorizer.ajouterRegle(kw, targetCategory, type);
     }
@@ -1725,25 +1834,45 @@
     <div class="categorize-table-inner">
         
         {#if activeTab === 'pending'}
-          {#if recognizedList.length > 0}
-            <!-- Action Tout valider au-dessus du tableau avec libellé direct et court -->
-            <div class="pending-bulk-actions">
-              <button 
-                type="button"
-                onclick={validerToutEnUnClic}
-                disabled={isBulkValidating}
-                class="pending-validate-all-btn"
-                title="Valider d'un clic toutes les opérations reconnues par Tito"
-                style="opacity: {isBulkValidating ? 0.8 : 1}; cursor: {isBulkValidating ? 'wait' : 'pointer'};"
-              >
-                {#if isBulkValidating}
-                  <i class="fa-solid fa-circle-notch fa-spin"></i>
-                  <span>Validation en cours ({recognizedList.length})...</span>
-                {:else}
-                  <i class="fa-solid fa-wand-magic-sparkles"></i>
-                  <span>Faire confiance à Tito et tout valider ({recognizedList.length})</span>
-                {/if}
-              </button>
+          {#if recognizedList.length > 0 || unknownPendingList.length > 0}
+            <!-- Actions groupées au-dessus du tableau -->
+            <div class="pending-bulk-actions" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end;">
+              {#if unknownPendingList.length > 0}
+                <button
+                  type="button"
+                  onclick={analyserAvecTitoIA}
+                  disabled={isAiAnalyzing}
+                  class="pending-ai-analyze-btn"
+                  title="Demander à Tito IA d'analyser automatiquement les opérations inconnues"
+                >
+                  {#if isAiAnalyzing}
+                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                    <span>Analyse Tito IA en cours...</span>
+                  {:else}
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span>Analyser avec Tito IA ({unknownPendingList.length})</span>
+                  {/if}
+                </button>
+              {/if}
+
+              {#if recognizedList.length > 0}
+                <button 
+                  type="button"
+                  onclick={validerToutEnUnClic}
+                  disabled={isBulkValidating}
+                  class="pending-validate-all-btn"
+                  title="Valider d'un clic toutes les opérations reconnues par Tito"
+                  style="opacity: {isBulkValidating ? 0.8 : 1}; cursor: {isBulkValidating ? 'wait' : 'pointer'};"
+                >
+                  {#if isBulkValidating}
+                    <i class="fa-solid fa-circle-notch fa-spin"></i>
+                    <span>Validation en cours ({recognizedList.length})...</span>
+                  {:else}
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Faire confiance à Tito et tout valider ({recognizedList.length})</span>
+                  {/if}
+                </button>
+              {/if}
             </div>
           {/if}
         {:else}
@@ -1853,6 +1982,41 @@
                     </div>
                   </div>
                 </div>
+
+                <!-- Champ libre Tito IA quand l'opération est inconnue -->
+                {#if !(isStateA && sug) && !isStateC}
+                  <form
+                    class="tx-ai-clarify-row"
+                    onsubmit={(e) => {
+                      e.preventDefault();
+                      soumettreDescriptionIA(tx);
+                    }}
+                  >
+                    <input
+                      type="text"
+                      class="tx-ai-clarify-input"
+                      placeholder="Décrivez simplement l'objet de cette opération..."
+                      value={aiClarifyInputs[tx.id] || ''}
+                      oninput={(e) => {
+                        aiClarifyInputs = { ...aiClarifyInputs, [tx.id]: e.currentTarget.value };
+                      }}
+                      disabled={aiClarifyingId === tx.id}
+                    />
+                    <button
+                      type="submit"
+                      class="tx-ai-clarify-btn"
+                      disabled={aiClarifyingId === tx.id || !(aiClarifyInputs[tx.id] || '').trim()}
+                      title="Tito IA classe l'opération et mémorise cette habitude"
+                    >
+                      {#if aiClarifyingId === tx.id}
+                        <i class="fa-solid fa-circle-notch fa-spin"></i>
+                      {:else}
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Classer</span>
+                      {/if}
+                    </button>
+                  </form>
+                {/if}
 
                 <!-- Étage 2 : Pilules d'action en Soft Neumorphism en relief (clairement cliquables) -->
                 <div class="tx-op-actions">
@@ -5021,5 +5185,86 @@
   .neu-action-pill.map-pill {
     margin-left: auto;
     color: var(--text-secondary);
+  }
+
+  .pending-ai-analyze-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(99, 102, 241, 0.35);
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: #ffffff;
+    font-size: 0.84rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(79, 70, 229, 0.28);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  }
+
+  .pending-ai-analyze-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(79, 70, 229, 0.38);
+  }
+
+  .pending-ai-analyze-btn:disabled {
+    opacity: 0.72;
+    cursor: wait;
+  }
+
+  .tx-ai-clarify-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .tx-ai-clarify-input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    color: var(--text-main);
+    font-size: 0.8rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .tx-ai-clarify-input:focus {
+    border-color: var(--color-accent, #4f46e5);
+  }
+
+  .tx-ai-clarify-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .tx-ai-clarify-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: none;
+    background: var(--color-accent, #4f46e5);
+    color: #ffffff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .tx-ai-clarify-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .tx-ai-clarify-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
   }
 </style>

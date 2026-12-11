@@ -25,6 +25,22 @@ export const Categorizer = {
   },
 
   /**
+   * Extrait un mot-clé propre et réutilisable depuis un libellé bancaire :
+   * supprime les références/IDs contenant des chiffres (ex: 1270049LU, 00NPJYC, 9049)
+   * pour éviter de polluer le dictionnaire avec des règles à usage unique.
+   */
+  extraireMotClePropre(txt) {
+    const norm = this.normaliserTexte(txt);
+    if (!norm) return '';
+    const tokens = norm.split(' ');
+    const cleanTokens = tokens.filter((w) => w.length >= 2 && !/\d/.test(w));
+    if (cleanTokens.length > 0) {
+      return cleanTokens.slice(0, 3).join(' ');
+    }
+    return tokens.slice(0, 2).join(' ');
+  },
+
+  /**
    * Récupère la carte des alias sauvegardés (Parent -> Élève / Motif -> Entité)
    */
   obtenirAliasMap() {
