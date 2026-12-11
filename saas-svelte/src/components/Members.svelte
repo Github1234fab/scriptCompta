@@ -11,6 +11,7 @@
   } from "../lib/store.js";
   import InfoTip from "./InfoTip.svelte";
   import VuMeterConsole from "./VuMeterConsole.svelte";
+  import { Categorizer } from "../lib/categorizer.js";
 
   // Deux modes : 'releve' (Journal des recettes bancaires réelles) ou 'pointage' (Suivi individuel des impayés avec forfaits)
   let displayMode = $state("releve");
@@ -1123,6 +1124,26 @@
       />
     </div>
   </div>
+
+  {#if isImporting}
+    <div
+      style="display: flex; align-items: center; gap: 14px; padding: 14px 20px; margin-bottom: 18px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-raised); border: 1px solid rgba(99, 102, 241, 0.25);"
+      role="status"
+      aria-live="polite"
+    >
+      <div style="width: 36px; height: 36px; border-radius: 12px; background: var(--bg-container); box-shadow: var(--neu-inset); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+        <i class="fa-solid fa-circle-notch fa-spin" style="color: var(--color-accent, #4f46e5); font-size: 1.05rem;"></i>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.9rem; color: var(--text-main);">
+          Importation du fichier témoin en cours…
+        </span>
+        <span style="font-size: 0.78rem; color: var(--text-muted);">
+          Lecture de <strong>{importFileName || 'votre CSV'}</strong> et rapprochement avec vos encaissements.
+        </span>
+      </div>
+    </div>
+  {/if}
 {/if}
 
 <!-- BLOC 2 : INDICATEURS CLÉS EN VUMÈTRES VERTICAUX -->
@@ -1232,7 +1253,7 @@
         style="display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: none; cursor: pointer; font-family: var(--font-title); font-size: 0.78rem; font-weight: 700; transition: all 0.16s ease; {displayMode === 'pointage' ? 'background: var(--bg-card); color: var(--text-main); box-shadow: var(--neu-raised-sm);' : 'background: transparent; color: var(--text-muted);'}"
       >
         <i class="fa-solid fa-users" style="color: {displayMode === 'pointage' ? '#4f46e5' : 'var(--text-muted)'}; font-size: 0.76rem;"></i>
-        <span>Suivi individuel & Impayés</span>
+        <span>Fichier témoin & Suivi</span>
         <span class="tito-num" style="font-size: 0.7rem; padding: 1px 7px; border-radius: 999px; {displayMode === 'pointage' ? 'background: rgba(79, 70, 229, 0.12); color: #4f46e5;' : 'background: rgba(148, 163, 184, 0.14); color: var(--text-muted);'}">
           {$members.length}
         </span>
@@ -1349,6 +1370,9 @@
           <tr style="background: var(--bg-subtle); border-bottom: 1.5px solid var(--border-color); text-transform: uppercase; font-size: 0.76rem; letter-spacing: 0.6px; color: var(--text-muted);">
             <th style="padding: 12px 18px; text-align: left; width: 120px;">Date</th>
             <th style="padding: 12px 18px; text-align: left;">Émetteur / Libellé bancaire</th>
+            {#if $members.length > 0}
+              <th style="padding: 12px 14px; text-align: left; width: 220px;">Rapprochement témoin</th>
+            {/if}
             <th style="padding: 12px 18px; text-align: center; width: 170px;">Compte Comptable</th>
             <th style="padding: 12px 18px; text-align: right; width: 150px;">Montant Encaissé</th>
             <th style="padding: 12px 18px; text-align: right; width: 230px;">
@@ -1360,7 +1384,7 @@
         <tbody>
           {#if displayedTransactions.length === 0}
             <tr>
-              <td colspan="5" style="text-align: center; color: #64748b; padding: 45px 10px;">
+              <td colspan={$members.length > 0 ? 6 : 5} style="text-align: center; color: #64748b; padding: 45px 10px;">
                 Aucun encaissement ne correspond aux critères sélectionnés.
               </td>
             </tr>
@@ -1369,6 +1393,7 @@
               {@const cpt = String(t.compteAttribué || t.compteCredit || t.compte || t.account || '706')}
               {@const is487 = cpt === '487'}
               {@const cleanName = cleanMemberName(t.libelle)}
+              {@const witnessMatch = $members.length > 0 ? Categorizer.détecterEntité(t, $members) : null}
               <tr 
                 class="table-row-hover"
                 style="border-bottom: 1px solid var(--border-color); background: var(--bg-card); transition: background 0.15s ease;"
@@ -1391,25 +1416,50 @@
                   </div>
                 </td>
 
-                <!-- Compte Comptable -->
+                <!-- Rapprochement Fichier Témoin (affiché dès qu'un CSV témoin est importé) -->
+                {#if $members.length > 0}
+                  <td style="padding: 10px 14px; text-align: left; white-space: nowrap;">
+                    {#if witnessMatch?.member}
+                      <div style="display: inline-flex; flex-direction: column; gap: 2px;">
+                        <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; color: #059669; background: rgba(16, 185, 129, 0.12); padding: 3px 9px; border-radius: 999px;">
+                          <i class="fa-solid fa-link" style="font-size: 0.68rem;"></i>
+                          <span>{witnessMatch.member.nom}</span>
+                        </span>
+                        {#if witnessMatch.member.montantAttendu}
+                          <span style="font-size: 0.7rem; color: var(--text-muted); padding-left: 6px;">
+                            Attendu : {Number(witnessMatch.member.montantAttendu).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                          </span>
+                        {/if}
+                      </div>
+                    {:else}
+                      <span style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; font-weight: 600; color: var(--text-muted); background: var(--bg-container); box-shadow: var(--neu-inset); padding: 3px 9px; border-radius: 999px;">
+                        <i class="fa-solid fa-circle-question" style="font-size: 0.68rem; opacity: 0.7;"></i>
+                        <span>Non trouvé</span>
+                      </span>
+                    {/if}
+                  </td>
+                {/if}
+
+                <!-- Compte Comptable (modifiable en 1 clic) -->
                 <td style="padding: 10px 18px; text-align: center; white-space: nowrap;">
-                  {#if is487}
-                    <span style="background: rgba(245, 158, 11, 0.14); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 6px;">
-                      487 · Reports
-                    </span>
-                  {:else if cpt === "756" || cpt.startsWith("756")}
-                    <span style="background: rgba(37, 99, 235, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 6px;">
-                      756 · Cotisations
-                    </span>
-                  {:else if cpt.startsWith("754")}
-                    <span style="background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 6px;">
-                      754 · Dons
-                    </span>
-                  {:else}
-                    <span style="background: rgba(37, 99, 235, 0.14); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); font-size: 0.75rem; font-weight: 700; padding: 3px 9px; border-radius: 6px;">
-                      706 · Cours
-                    </span>
-                  {/if}
+                  <select
+                    value={is487 ? '487' : cpt.startsWith('756') ? '756' : cpt.startsWith('754') ? '754' : '706'}
+                    onchange={(e) => {
+                      const nextCompte = e.currentTarget.value;
+                      const updated = $transactions.map((row) =>
+                        row.id === t.id ? { ...row, compteAttribué: nextCompte } : row
+                      );
+                      updateTransactions(updated);
+                      showToast(`Compte modifié en ${nextCompte} !`);
+                    }}
+                    aria-label="Modifier le compte comptable"
+                    style="font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 8px; cursor: pointer; outline: none; font-family: inherit; {is487 ? 'background: rgba(245, 158, 11, 0.14); color: #d97706; border: 1px solid rgba(245, 158, 11, 0.35);' : cpt.startsWith('754') ? 'background: rgba(16, 185, 129, 0.14); color: #059669; border: 1px solid rgba(16, 185, 129, 0.3);' : 'background: rgba(59, 130, 246, 0.12); color: #2563eb; border: 1px solid rgba(59, 130, 246, 0.3);'}"
+                  >
+                    <option value="756">756 · Cotisations</option>
+                    <option value="706">706 · Activités</option>
+                    <option value="754">754 · Dons</option>
+                    <option value="487">487 · Reports</option>
+                  </select>
                 </td>
 
                 <!-- Montant Encaissé -->

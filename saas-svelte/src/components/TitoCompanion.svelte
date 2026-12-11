@@ -210,7 +210,7 @@
     if (view === 'activity' || view === 'workspace_asso' || view === 'members' || view === 'sales' || view === 'donations') {
       return {
         title: 'Espace Gestion',
-        text: 'Suivez ici vos adhésions, vos activités, vos dons et vos ventes. Vous pouvez importer un fichier témoin CSV pour repérer les impayés automatiquement.',
+        text: "Pilotez ici le quotidien de votre structure : adhésions, activités, dons et ventes. Importez votre liste d'adhérents (CSV) pour suivre facilement les entrées, les règlements et les éventuelles relances.",
         ctaLabel: null,
         ctaView: null,
         hasDiag: false
