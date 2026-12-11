@@ -4,7 +4,7 @@
  * La clé GEMINI_API_KEY reste 100 % côté serveur (variable d'environnement Netlify).
  */
 
-const GEMINI_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+const GEMINI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'];
 
 async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
   let lastErr = '';
