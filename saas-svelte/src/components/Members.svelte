@@ -822,9 +822,6 @@
       margin-top: 10px !important;
       padding-top: 10px !important;
     }
-    .members-witness-kpi-grid .kpi-box:first-child {
-      grid-column: 1 / -1 !important;
-    }
     .kpi-box {
       padding: 12px 14px !important;
       min-height: 72px !important;
@@ -1229,7 +1226,7 @@
       accent: 'amber',
       icon: 'fa-clock-rotate-left'
     },
-    ...($members.length > 0 ? [
+    ...($members.length > 0 ? /** @type {any[]} */ ([
       {
         id: 'attendu',
         label: 'Attendu',
@@ -1250,7 +1247,7 @@
         accent: kpiRestant > 0 ? 'coral' : 'emerald',
         icon: 'fa-hourglass-half'
       }
-    ] : [])
+    ]) : [])
   ]} />
 </div>
 
@@ -1297,15 +1294,19 @@
 
   <!-- Barre de modification de compte en masse (visible dès qu'une ligne est cochée) -->
   {#if selectedTxIds.length > 0}
-    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 10px 16px; margin-bottom: 14px; border-radius: 14px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 11px 16px; margin-bottom: 14px; border-radius: 14px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
       <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">
         <i class="fa-solid fa-check-double" style="color: #4f46e5; margin-right: 6px;"></i>
         {selectedTxIds.length} opération{selectedTxIds.length > 1 ? 's' : ''} sélectionnée{selectedTxIds.length > 1 ? 's' : ''}
       </span>
       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);">
+          Reclasser vers :
+        </span>
         <select
           bind:value={bulkTargetCompte}
-          style="padding: 6px 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-color); color: var(--text-main); font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+          aria-label="Nouveau compte à attribuer"
+          style="padding: 6px 11px; border-radius: 999px; background: var(--bg-card); box-shadow: var(--neu-raised-sm); border: 1px solid var(--border-color); color: var(--text-main); font-size: 0.8rem; font-weight: 700; cursor: pointer;"
         >
           <option value="756">756 · Cotisations</option>
           <option value="706">706 · Activités</option>
@@ -1315,9 +1316,9 @@
         <button
           type="button"
           onclick={appliquerCompteEnMasse}
-          style="padding: 6px 14px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+          style="padding: 6px 15px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
         >
-          Appliquer
+          Valider le changement
         </button>
         <button
           type="button"
@@ -1336,14 +1337,17 @@
       <table class="members-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
         <thead>
           <tr style="background: var(--bg-subtle); border-bottom: 1.5px solid var(--border-color); text-transform: uppercase; font-size: 0.76rem; letter-spacing: 0.6px; color: var(--text-muted);">
-            <th style="padding: 12px 10px 12px 14px; text-align: center; width: 36px;">
-              <input
-                type="checkbox"
-                checked={displayedTransactions.length > 0 && displayedTransactions.every((t) => selectedTxIds.includes(String(t.id)))}
-                onchange={toggleSelectAllDisplayed}
-                aria-label="Tout sélectionner"
-                style="width: 15px; height: 15px; accent-color: #4f46e5; cursor: pointer;"
-              />
+            <th style="padding: 12px 8px 12px 14px; text-align: left; width: 68px; white-space: nowrap;">
+              <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: none;">
+                <input
+                  type="checkbox"
+                  checked={displayedTransactions.length > 0 && displayedTransactions.every((t) => selectedTxIds.includes(String(t.id)))}
+                  onchange={toggleSelectAllDisplayed}
+                  aria-label="Tout sélectionner"
+                  style="width: 15px; height: 15px; accent-color: #4f46e5; cursor: pointer;"
+                />
+                <span>Tout</span>
+              </label>
             </th>
             <th style="padding: 12px 12px; text-align: left; width: 96px;">Date</th>
             <th style="padding: 12px 12px; text-align: left;">Libellé</th>
@@ -1367,7 +1371,7 @@
               {@const cpt = String(t.compteAttribué || t.compteCredit || t.compte || t.account || '706')}
               {@const is487 = cpt === '487'}
               {@const cleanName = cleanMemberName(t.libelle)}
-              {@const witnessMatch = $members.length > 0 ? Categorizer.détecterEntité(t, $members) : null}
+              {@const witnessMatch = $members.length > 0 ? Categorizer.détecterEntité(t) : null}
               {@const matchedMember = witnessMatch?.member || null}
               {@const memberForfait = matchedMember ? Number(matchedMember.forfait || 0) : 0}
               {@const memberDejaPaye = matchedMember ? Number(matchedMember.dejaPaye || 0) : 0}

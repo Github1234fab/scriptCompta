@@ -210,7 +210,7 @@
     if (view === 'activity' || view === 'workspace_asso' || view === 'members' || view === 'sales' || view === 'donations') {
       return {
         title: 'Espace Gestion',
-        text: "Pilotez ici le quotidien de votre structure : adhésions, activités, dons et ventes. Importez votre liste d'adhérents (CSV) pour suivre facilement les entrées, les règlements et les éventuelles relances.",
+        text: "Pilotez ici vos adhésions, activités, dons et ventes. Pour modifier plusieurs comptes d'un coup : cochez les lignes souhaitées (ou « Tout »), choisissez le nouveau compte puis cliquez sur « Valider le changement ».",
         ctaLabel: null,
         ctaView: null,
         hasDiag: false
