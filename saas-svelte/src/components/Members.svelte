@@ -15,6 +15,7 @@
 
   // Mode unifié : tableau unique des encaissements avec rapprochement fichier témoin intégré
   let displayMode = $state("releve");
+  let bulkEditMode = $state(false);
   /** @type {string[]} */
   let selectedTxIds = $state([]);
   let bulkTargetCompte = $state("756");
@@ -47,6 +48,7 @@
     updateTransactions(updated);
     showToast(`${selectedTxIds.length} opération(s) passée(s) en compte ${bulkTargetCompte} !`);
     selectedTxIds = [];
+    bulkEditMode = false;
   }
 
   // Filtres
@@ -1267,6 +1269,19 @@
     </div>
 
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <!-- CTA explicite pour activer la modification de comptes en masse -->
+      <button
+        type="button"
+        onclick={() => {
+          bulkEditMode = !bulkEditMode;
+          if (!bulkEditMode) selectedTxIds = [];
+        }}
+        style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; border: 1px solid {bulkEditMode ? '#4f46e5' : 'var(--border-color)'}; background: {bulkEditMode ? '#4f46e5' : 'var(--bg-card)'}; color: {bulkEditMode ? '#ffffff' : 'var(--text-main)'}; box-shadow: var(--neu-raised-sm); font-size: 0.78rem; font-weight: 700; cursor: pointer; font-family: inherit;"
+      >
+        <i class="fa-solid fa-pen-to-square" style="font-size: 0.74rem; color: {bulkEditMode ? '#ffffff' : '#4f46e5'};"></i>
+        <span>{bulkEditMode ? 'Quitter la modification' : 'Modifier plusieurs comptes'}</span>
+      </button>
+
       <!-- Filtre unique par compte -->
       <select
         bind:value={txFilter}
@@ -1292,16 +1307,18 @@
     </div>
   </div>
 
-  <!-- Barre de modification de compte en masse (visible dès qu'une ligne est cochée) -->
-  {#if selectedTxIds.length > 0}
-    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 11px 16px; margin-bottom: 14px; border-radius: 14px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
-      <span style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">
-        <i class="fa-solid fa-check-double" style="color: #4f46e5; margin-right: 6px;"></i>
-        {selectedTxIds.length} opération{selectedTxIds.length > 1 ? 's' : ''} sélectionnée{selectedTxIds.length > 1 ? 's' : ''}
-      </span>
-      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        <span style="font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);">
-          Reclasser vers :
+  <!-- Barre guidée de modification en masse (3 étapes claires) -->
+  {#if bulkEditMode}
+    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 16px; margin-bottom: 14px; border-radius: 16px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-main);">
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700;">
+          <span style="width: 20px; height: 20px; border-radius: 50%; background: #4f46e5; color: #fff; font-size: 0.7rem; display: inline-flex; align-items: center; justify-content: center;">1</span>
+          {selectedTxIds.length > 0 ? `${selectedTxIds.length} opération${selectedTxIds.length > 1 ? 's' : ''} cochée${selectedTxIds.length > 1 ? 's' : ''}` : 'Cochez les lignes ci-dessous'}
+        </span>
+        <span style="color: var(--text-muted);">→</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700;">
+          <span style="width: 20px; height: 20px; border-radius: 50%; background: #4f46e5; color: #fff; font-size: 0.7rem; display: inline-flex; align-items: center; justify-content: center;">2</span>
+          Nouveau compte :
         </span>
         <select
           bind:value={bulkTargetCompte}
@@ -1313,16 +1330,23 @@
           <option value="754">754 · Dons</option>
           <option value="487">487 · Reports</option>
         </select>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px;">
         <button
           type="button"
+          disabled={selectedTxIds.length === 0}
           onclick={appliquerCompteEnMasse}
-          style="padding: 6px 15px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
+          style="padding: 7px 15px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.8rem; font-weight: 700; cursor: {selectedTxIds.length === 0 ? 'not-allowed' : 'pointer'}; opacity: {selectedTxIds.length === 0 ? 0.45 : 1}; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
         >
-          Valider le changement
+          3. Valider ({selectedTxIds.length})
         </button>
         <button
           type="button"
-          onclick={() => (selectedTxIds = [])}
+          onclick={() => {
+            bulkEditMode = false;
+            selectedTxIds = [];
+          }}
           style="padding: 6px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.78rem; font-weight: 600; cursor: pointer;"
         >
           Annuler
@@ -1337,18 +1361,20 @@
       <table class="members-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
         <thead>
           <tr style="background: var(--bg-subtle); border-bottom: 1.5px solid var(--border-color); text-transform: uppercase; font-size: 0.76rem; letter-spacing: 0.6px; color: var(--text-muted);">
-            <th style="padding: 12px 8px 12px 14px; text-align: left; width: 68px; white-space: nowrap;">
-              <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: none;">
-                <input
-                  type="checkbox"
-                  checked={displayedTransactions.length > 0 && displayedTransactions.every((t) => selectedTxIds.includes(String(t.id)))}
-                  onchange={toggleSelectAllDisplayed}
-                  aria-label="Tout sélectionner"
-                  style="width: 15px; height: 15px; accent-color: #4f46e5; cursor: pointer;"
-                />
-                <span>Tout</span>
-              </label>
-            </th>
+            {#if bulkEditMode}
+              <th style="padding: 12px 8px 12px 14px; text-align: left; width: 68px; white-space: nowrap;">
+                <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: none;">
+                  <input
+                    type="checkbox"
+                    checked={displayedTransactions.length > 0 && displayedTransactions.every((t) => selectedTxIds.includes(String(t.id)))}
+                    onchange={toggleSelectAllDisplayed}
+                    aria-label="Tout sélectionner"
+                    style="width: 15px; height: 15px; accent-color: #4f46e5; cursor: pointer;"
+                  />
+                  <span>Tout</span>
+                </label>
+              </th>
+            {/if}
             <th style="padding: 12px 12px; text-align: left; width: 96px;">Date</th>
             <th style="padding: 12px 12px; text-align: left;">Libellé</th>
             <th style="padding: 12px 10px; text-align: center; width: 155px;">Compte</th>
@@ -1381,16 +1407,18 @@
                 class="table-row-hover"
                 style="border-bottom: 1px solid var(--border-color); background: {isSelected ? 'rgba(79, 70, 229, 0.05)' : 'var(--bg-card)'}; transition: background 0.15s ease;"
               >
-                <!-- Sélection -->
-                <td style="padding: 10px 10px 10px 14px; text-align: center;">
-                  <input
-                    type="checkbox"
-                    checked={isSelected}
-                    onchange={() => toggleSelectTx(String(t.id))}
-                    aria-label="Sélectionner cette opération"
-                    style="width: 15px; height: 15px; accent-color: #4f46e5; cursor: pointer;"
-                  />
-                </td>
+                <!-- Sélection (uniquement en mode modification en masse) -->
+                {#if bulkEditMode}
+                  <td style="padding: 10px 10px 10px 14px; text-align: center;">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onchange={() => toggleSelectTx(String(t.id))}
+                      aria-label="Sélectionner cette opération"
+                      style="width: 15px; height: 15px; accent-color: #4f46e5; cursor: pointer;"
+                    />
+                  </td>
+                {/if}
 
                 <!-- Date -->
                 <td style="padding: 10px 12px; text-align: left; color: var(--text-muted); font-weight: 600; font-size: 0.82rem; white-space: nowrap;">
