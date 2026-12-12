@@ -1036,7 +1036,82 @@
   }
 </style>
 
-<!-- BLOC 1 : OUTILS DE RAPPROCHEMENTS -->
+<!-- BLOC 1 : INDICATEURS CLÉS EN VUMÈTRES VERTICAUX -->
+<div class="members-kpi-container" style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; margin-bottom: 22px; box-shadow: var(--neu-raised);">
+  <div class="members-kpi-header" style="margin-bottom: 16px;">
+    <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title); display: flex; align-items: center; gap: 8px;">
+      <i class="fa-solid fa-sliders" style="color: var(--color-accent); font-size: 0.92rem;"></i>
+      Indicateurs clés
+    </h3>
+  </div>
+
+  <VuMeterConsole items={[
+    {
+      id: 'total',
+      label: 'Total encaissé',
+      value: `${totalGlobalRecettes.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      pct: totalGlobalRecettes > 0 ? 100 : 0,
+      subtext: `${allAssoTransactions.length} règlements réels (756 & 706)`,
+      guideTip: 'Total des cotisations et cours encaissés sur le compte bancaire.',
+      accent: 'emerald',
+      icon: 'fa-wallet'
+    },
+    {
+      id: 'cotis756',
+      label: 'Cotisations',
+      value: `${totalRecettes756.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      pct: totalGlobalRecettes > 0 ? Math.min(100, Math.max(totalRecettes756 > 0 ? 10 : 0, Math.round((totalRecettes756 / totalGlobalRecettes) * 100))) : 0,
+      subtext: `${countTx756} règlements (compte 756)`,
+      guideTip: 'Cotisations pures et adhésions statutaires.',
+      accent: 'indigo',
+      icon: 'fa-id-card'
+    },
+    {
+      id: 'cours706',
+      label: 'Activités & Forfaits',
+      value: `${totalRecettes706.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      pct: totalGlobalRecettes > 0 ? Math.min(100, Math.max(totalRecettes706 > 0 ? 10 : 0, Math.round((totalRecettes706 / totalGlobalRecettes) * 100))) : 0,
+      subtext: `${countTx706} règlements (compte 706)`,
+      guideTip: 'Activités, stages, ateliers et forfaits encaissés.',
+      accent: 'emerald',
+      icon: 'fa-calendar-check'
+    },
+    {
+      id: 'report487',
+      label: 'Reports saison',
+      value: `${totalRecettes487.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+      pct: totalGlobalRecettes > 0 && totalRecettes487 > 0 ? Math.min(100, Math.max(10, Math.round((totalRecettes487 / Math.max(totalGlobalRecettes, totalRecettes487)) * 100))) : 0,
+      subtext: `${countTx487} règlement${countTx487 > 1 ? 's' : ''} neutralisé${countTx487 > 1 ? 's' : ''} (487)`,
+      guideTip: 'Paiements encaissés pour la saison suivante.',
+      accent: 'amber',
+      icon: 'fa-clock-rotate-left'
+    },
+    ...($members.length > 0 ? /** @type {any[]} */ ([
+      {
+        id: 'attendu',
+        label: 'Attendu',
+        value: `${kpiTotalAttendu.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+        pct: kpiTotalAttendu > 0 ? 100 : 0,
+        subtext: `${$members.length} inscrits au registre`,
+        guideTip: 'Montant total attendu selon votre fichier témoin.',
+        accent: 'indigo',
+        icon: 'fa-list-check'
+      },
+      {
+        id: 'restant',
+        label: 'À recouvrer',
+        value: `${kpiRestant.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
+        pct: kpiTotalAttendu > 0 && kpiRestant > 0 ? Math.min(100, Math.max(10, Math.round((kpiRestant / kpiTotalAttendu) * 100))) : 0,
+        subtext: `${kpiImpayesCount} personne${kpiImpayesCount > 1 ? 's' : ''} en retard`,
+        guideTip: 'Montant restant dû par les adhérents.',
+        accent: kpiRestant > 0 ? 'coral' : 'emerald',
+        icon: 'fa-hourglass-half'
+      }
+    ]) : [])
+  ]} />
+</div>
+
+<!-- BLOC 2 : BARRE FICHIER TÉMOIN JUSTE AU-DESSUS DU TABLEAU -->
 {#if $members.length > 0}
   <!-- ÉTAT COMPACT QUAND UN FICHIER TÉMOIN EST CHARGÉ (GAIN DE HAUTEUR) -->
   <div class="witness-active-banner">
@@ -1156,102 +1231,27 @@
       />
     </div>
   </div>
-
-  {#if isImporting}
-    <div
-      style="display: flex; align-items: center; gap: 14px; padding: 14px 20px; margin-bottom: 18px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-raised); border: 1px solid rgba(99, 102, 241, 0.25);"
-      role="status"
-      aria-live="polite"
-    >
-      <div style="width: 36px; height: 36px; border-radius: 12px; background: var(--bg-container); box-shadow: var(--neu-inset); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <i class="fa-solid fa-circle-notch fa-spin" style="color: var(--color-accent, #4f46e5); font-size: 1.05rem;"></i>
-      </div>
-      <div style="display: flex; flex-direction: column; gap: 2px;">
-        <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.9rem; color: var(--text-main);">
-          Importation du fichier témoin en cours…
-        </span>
-        <span style="font-size: 0.78rem; color: var(--text-muted);">
-          Lecture de <strong>{importFileName || 'votre CSV'}</strong> et rapprochement avec vos encaissements.
-        </span>
-      </div>
-    </div>
-  {/if}
 {/if}
 
-<!-- BLOC 2 : INDICATEURS CLÉS EN VUMÈTRES VERTICAUX -->
-<div class="members-kpi-container" style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; margin-bottom: 22px; box-shadow: var(--neu-raised);">
-  <div class="members-kpi-header" style="margin-bottom: 16px;">
-    <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title); display: flex; align-items: center; gap: 8px;">
-      <i class="fa-solid fa-sliders" style="color: var(--color-accent); font-size: 0.92rem;"></i>
-      Indicateurs clés
-    </h3>
+{#if isImporting}
+  <div
+    style="display: flex; align-items: center; gap: 14px; padding: 14px 20px; margin-bottom: 18px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-raised); border: 1px solid rgba(99, 102, 241, 0.25);"
+    role="status"
+    aria-live="polite"
+  >
+    <div style="width: 36px; height: 36px; border-radius: 12px; background: var(--bg-container); box-shadow: var(--neu-inset); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+      <i class="fa-solid fa-circle-notch fa-spin" style="color: var(--color-accent, #4f46e5); font-size: 1.05rem;"></i>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 2px;">
+      <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.9rem; color: var(--text-main);">
+        Importation du fichier témoin en cours…
+      </span>
+      <span style="font-size: 0.78rem; color: var(--text-muted);">
+        Lecture de <strong>{importFileName || 'votre CSV'}</strong> et rapprochement avec vos encaissements.
+      </span>
+    </div>
   </div>
-
-  <VuMeterConsole items={[
-    {
-      id: 'total',
-      label: 'Total encaissé',
-      value: `${totalGlobalRecettes.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
-      pct: totalGlobalRecettes > 0 ? 100 : 0,
-      subtext: `${allAssoTransactions.length} règlements réels (756 & 706)`,
-      guideTip: 'Total des cotisations et cours encaissés sur le compte bancaire.',
-      accent: 'emerald',
-      icon: 'fa-wallet'
-    },
-    {
-      id: 'cotis756',
-      label: 'Cotisations',
-      value: `${totalRecettes756.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
-      pct: totalGlobalRecettes > 0 ? Math.min(100, Math.max(totalRecettes756 > 0 ? 10 : 0, Math.round((totalRecettes756 / totalGlobalRecettes) * 100))) : 0,
-      subtext: `${countTx756} règlements (compte 756)`,
-      guideTip: 'Cotisations pures et adhésions statutaires.',
-      accent: 'indigo',
-      icon: 'fa-id-card'
-    },
-    {
-      id: 'cours706',
-      label: 'Activités & Forfaits',
-      value: `${totalRecettes706.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
-      pct: totalGlobalRecettes > 0 ? Math.min(100, Math.max(totalRecettes706 > 0 ? 10 : 0, Math.round((totalRecettes706 / totalGlobalRecettes) * 100))) : 0,
-      subtext: `${countTx706} règlements (compte 706)`,
-      guideTip: 'Activités, stages, ateliers et forfaits encaissés.',
-      accent: 'emerald',
-      icon: 'fa-calendar-check'
-    },
-    {
-      id: 'report487',
-      label: 'Reports saison',
-      value: `${totalRecettes487.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
-      pct: totalGlobalRecettes > 0 && totalRecettes487 > 0 ? Math.min(100, Math.max(10, Math.round((totalRecettes487 / Math.max(totalGlobalRecettes, totalRecettes487)) * 100))) : 0,
-      subtext: `${countTx487} règlement${countTx487 > 1 ? 's' : ''} neutralisé${countTx487 > 1 ? 's' : ''} (487)`,
-      guideTip: 'Paiements encaissés pour la saison suivante.',
-      accent: 'amber',
-      icon: 'fa-clock-rotate-left'
-    },
-    ...($members.length > 0 ? /** @type {any[]} */ ([
-      {
-        id: 'attendu',
-        label: 'Attendu',
-        value: `${kpiTotalAttendu.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
-        pct: kpiTotalAttendu > 0 ? 100 : 0,
-        subtext: `${$members.length} inscrits au registre`,
-        guideTip: 'Montant total attendu selon votre fichier témoin.',
-        accent: 'indigo',
-        icon: 'fa-list-check'
-      },
-      {
-        id: 'restant',
-        label: 'À recouvrer',
-        value: `${kpiRestant.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
-        pct: kpiTotalAttendu > 0 && kpiRestant > 0 ? Math.min(100, Math.max(10, Math.round((kpiRestant / kpiTotalAttendu) * 100))) : 0,
-        subtext: `${kpiImpayesCount} personne${kpiImpayesCount > 1 ? 's' : ''} en retard`,
-        guideTip: 'Montant restant dû par les adhérents.',
-        accent: kpiRestant > 0 ? 'coral' : 'emerald',
-        icon: 'fa-hourglass-half'
-      }
-    ]) : [])
-  ]} />
-</div>
+{/if}
 
 <!-- BLOC 3 : TABLEAU DE SUIVI DES ENCAISSEMENTS -->
 <div class="members-content-card" style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
