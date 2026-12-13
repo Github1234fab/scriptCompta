@@ -1993,7 +1993,7 @@
                           <i class="fa-solid fa-wand-magic-sparkles"></i>
                         </span>
                         <span class="tito-status-text">
-                          <strong>Tito a compris</strong> · {sug.label}
+                          <strong>Tito a compris</strong> · <span class="tito-num" style="display: inline-block; padding: 1px 7px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); font-weight: 800; font-size: 0.76rem;">{sug.compte}</span> {sug.label}
                         </span>
                       </div>
                     {:else if isStateC}
