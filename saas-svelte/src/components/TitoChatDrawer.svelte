@@ -94,19 +94,26 @@
       } : null
     };
 
-    // 1. Sauvegarde dans Firestore
-    saveUserQuestion(uid, payload);
+    try {
+      // 1. Sauvegarde dans Firestore
+      await saveUserQuestion(uid, payload);
 
-    // 2. Envoi direct de l'e-mail vers gralypho@gmail.com
-    await sendQuestionEmailNotification(payload);
+      // 2. Envoi direct de l'e-mail vers tito@fabienmarceau.com
+      const sent = await sendQuestionEmailNotification(payload);
 
-    isSubmitting = false;
-    submitSuccess = true;
-    userQuestionText = '';
-    showToast("Votre question a été envoyée par e-mail !");
-    setTimeout(() => {
-      submitSuccess = false;
-    }, 6000);
+      submitSuccess = true;
+      userQuestionText = '';
+      showToast(
+        sent
+          ? "Votre question a bien été envoyée !"
+          : "Votre question a été enregistrée (envoi e-mail différé)."
+      );
+      setTimeout(() => {
+        submitSuccess = false;
+      }, 6000);
+    } finally {
+      isSubmitting = false;
+    }
   }
 </script>
 

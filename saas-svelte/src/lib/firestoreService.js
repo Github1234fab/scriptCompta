@@ -16,7 +16,7 @@ export const ADMIN_EMAILS = [
   'gralypho@gmail.com'
 ];
 
-export const NOTIFICATION_ADMIN_EMAIL = 'gralypho@gmail.com';
+export const NOTIFICATION_ADMIN_EMAIL = 'tito@fabienmarceau.com';
 
 /**
  * Vérifie si une adresse e-mail appartient à la liste des administrateurs
@@ -233,7 +233,7 @@ export async function saveUserQuestion(uid, data) {
 }
 
 /**
- * Envoie un email de notification instantané à gralypho@gmail.com
+ * Envoie un email de notification instantané à tito@fabienmarceau.com
  * @param {Record<string, any>} payload
  */
 export async function sendQuestionEmailNotification(payload) {
@@ -241,13 +241,15 @@ export async function sendQuestionEmailNotification(payload) {
   try {
     const res = await fetch(`https://formsubmit.co/ajax/${NOTIFICATION_ADMIN_EMAIL}`, {
       method: 'POST',
+      signal: AbortSignal.timeout(8000),
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
       body: JSON.stringify({
-        _subject: `💬 [Tito] Question de ${payload.email || 'Utilisateur'} (${(payload.model || 'Micro').toUpperCase()})`,
+        _subject: `[Tito] Question de ${payload.email || 'Utilisateur'} (${(payload.model || 'Micro').toUpperCase()})`,
         _replyto: payload.email || NOTIFICATION_ADMIN_EMAIL,
+        _captcha: 'false',
         'Email client': payload.email || 'Non renseigné',
         'Structure': `${payload.structureName || 'Ma structure'} (${(payload.model || '').toUpperCase()})`,
         'Page active': payload.view || 'Accueil',
