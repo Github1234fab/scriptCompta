@@ -1,5 +1,5 @@
 <script>
-  import { activeEntityId, showToast } from '../lib/store.js';
+  import { activeEntityId, transactions, showToast, formatDateFr } from '../lib/store.js';
 
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, date: string }} SaleLine */
   /** @typedef {{ id: string, name: string, date: string, lines: SaleLine[] }} SaleSession */
@@ -40,6 +40,57 @@
 
   /** @type {HTMLInputElement | null} */
   let csvFileInput = $state(null);
+
+  // Rapatriement depuis le relevé bancaire (comptes 707/706/606/607)
+  let showBankPicker = $state(false);
+  /** @type {string[]} */
+  let pickedTxIds = $state([]);
+
+  let bankCandidates = $derived.by(() => {
+    const existingIds = new Set((activeSession?.lines || []).map((l) => l.id));
+    return $transactions.filter((/** @type {any} */ t) => {
+      if (t.entityId && t.entityId !== $activeEntityId) return false;
+      if (t.statut !== 'attribue') return false;
+      const cpt = String(t.compteAttribué || '');
+      const isSaleOrCost = cpt.startsWith('707') || cpt.startsWith('706') || cpt.startsWith('607') || cpt.startsWith('606');
+      if (!isSaleOrCost) return false;
+      return !existingIds.has(`bank-${t.id}`);
+    });
+  });
+
+  /** @param {string} id */
+  function togglePickTx(id) {
+    if (pickedTxIds.includes(id)) {
+      pickedTxIds = pickedTxIds.filter((x) => x !== id);
+    } else {
+      pickedTxIds = [...pickedTxIds, id];
+    }
+  }
+
+  function importPickedFromBank() {
+    if (!activeSession || pickedTxIds.length === 0) return;
+    const idSet = new Set(pickedTxIds);
+    /** @type {SaleLine[]} */
+    const imported = bankCandidates
+      .filter((/** @type {any} */ t) => idSet.has(String(t.id)))
+      .map((/** @type {any} */ t) => ({
+        id: `bank-${t.id}`,
+        type: Number(t.credit || 0) > 0 ? 'vente' : 'achat',
+        label: t.libelle || 'Opération bancaire',
+        amount: Number(t.credit || 0) > 0 ? Number(t.credit) : Number(t.debit || 0),
+        date: t.date || new Date().toISOString().split('T')[0]
+      }));
+
+    if (imported.length === 0) return;
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, lines: [...imported, ...s.lines] } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    pickedTxIds = [];
+    showBankPicker = false;
+    showToast(`${imported.length} opération(s) rapatriée(s) dans « ${activeSession.name} » !`);
+  }
 
   $effect(() => {
     const loaded = loadSessions($activeEntityId);
@@ -265,6 +316,17 @@
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <button
             type="button"
+            onclick={() => {
+              showBankPicker = !showBankPicker;
+              if (showBankPicker) pickedTxIds = bankCandidates.map((/** @type {any} */ t) => String(t.id));
+            }}
+            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: 1px solid {showBankPicker ? '#4f46e5' : 'var(--border-color)'}; background: {showBankPicker ? '#4f46e5' : 'var(--bg-card)'}; box-shadow: var(--neu-raised-sm); color: {showBankPicker ? '#ffffff' : 'var(--text-main)'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;"
+          >
+            <i class="fa-solid fa-building-columns" style="color: {showBankPicker ? '#ffffff' : '#10b981'};"></i>
+            <span>Rapatrier du relevé ({bankCandidates.length})</span>
+          </button>
+          <button
+            type="button"
             onclick={downloadTemplateCsv}
             style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer;"
           >
@@ -299,6 +361,62 @@
     </div>
 
     {#if activeSession}
+      <!-- Sélecteur de rapatriement depuis le relevé bancaire -->
+      {#if showBankPicker}
+        <div style="padding: 14px 16px; margin-bottom: 16px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-inset); border: 1px solid rgba(79, 70, 229, 0.25);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <span style="font-size: 0.82rem; font-weight: 800; color: var(--text-main);">
+              Sélectionnez les opérations classées (707, 706, 606, 607) à intégrer dans « {activeSession.name} » :
+            </span>
+            <div style="display: flex; gap: 8px;">
+              <button
+                type="button"
+                disabled={pickedTxIds.length === 0}
+                onclick={importPickedFromBank}
+                style="padding: 6px 14px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.78rem; font-weight: 700; cursor: {pickedTxIds.length === 0 ? 'not-allowed' : 'pointer'}; opacity: {pickedTxIds.length === 0 ? 0.45 : 1};"
+              >
+                Rapatrier ({pickedTxIds.length})
+              </button>
+              <button
+                type="button"
+                onclick={() => (showBankPicker = false)}
+                style="padding: 6px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.78rem; cursor: pointer;"
+              >
+                Fermer
+              </button>
+            </div>
+          </div>
+
+          {#if bankCandidates.length === 0}
+            <div style="font-size: 0.8rem; color: var(--text-muted); padding: 8px 0;">
+              Aucune opération classée (707, 706, 606, 607) disponible à rapatrier.
+            </div>
+          {:else}
+            <div style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+              {#each bankCandidates as t}
+                {@const isCredit = Number(t.credit || 0) > 0}
+                <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 10px; background: var(--bg-container); cursor: pointer; font-size: 0.8rem;">
+                  <span style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                    <input
+                      type="checkbox"
+                      checked={pickedTxIds.includes(String(t.id))}
+                      onchange={() => togglePickTx(String(t.id))}
+                      style="width: 15px; height: 15px; accent-color: #4f46e5; flex-shrink: 0;"
+                    />
+                    <span style="color: var(--text-muted); font-size: 0.74rem; white-space: nowrap;">{formatDateFr(t.date)}</span>
+                    <span style="font-weight: 700; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: rgba(79,70,229,0.1); color: #4f46e5;">{t.compteAttribué}</span>
+                    <span style="font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{t.libelle}</span>
+                  </span>
+                  <span class="tito-num" style="font-weight: 700; white-space: nowrap; color: {isCredit ? '#10b981' : '#ef4444'};">
+                    {isCredit ? '+' : '−'} {Number(isCredit ? t.credit : t.debit).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                  </span>
+                </label>
+              {/each}
+            </div>
+          {/if}
+        </div>
+      {/if}
+
       <!-- 3 Compteurs : CA, Achats, Bénéfice / Perte -->
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
         <div style="background: var(--bg-card); box-shadow: var(--neu-raised-sm); border-radius: 16px; padding: 14px 16px;">
