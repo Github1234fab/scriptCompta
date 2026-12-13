@@ -216,15 +216,6 @@
         <div class="seuils-arcs-box">
           <!-- Jauge arrondie 1 : TVA -->
           <div class="seuil-arc-item">
-            <button
-              type="button"
-              class="seuil-mini-help seuil-arc-help"
-              onclick={() => (showSeuilsInfo = !showSeuilsInfo)}
-              title="Comprendre le seuil de TVA"
-              aria-label="Comprendre le seuil de TVA"
-            >
-              <i class="fa-solid fa-question"></i>
-            </button>
             <div class="seuil-arc-svg-wrap">
               <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
                 <!-- Rail de fond arrondi -->
@@ -269,15 +260,6 @@
 
           <!-- Jauge arrondie 2 : Statut micro -->
           <div class="seuil-arc-item">
-            <button
-              type="button"
-              class="seuil-mini-help seuil-arc-help"
-              onclick={() => (showSeuilsInfo = !showSeuilsInfo)}
-              title="Comprendre le plafond du statut micro"
-              aria-label="Comprendre le plafond du statut micro"
-            >
-              <i class="fa-solid fa-question"></i>
-            </button>
             <div class="seuil-arc-svg-wrap">
               <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
                 <!-- Rail de fond arrondi -->

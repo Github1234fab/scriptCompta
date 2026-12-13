@@ -297,15 +297,6 @@
         <div class="seuils-arcs-box">
           <!-- Jauge 1 : Opérations attribuées -->
           <div class="seuil-arc-item">
-            <button
-              type="button"
-              class="seuil-mini-help seuil-arc-help"
-              onclick={() => openHelpGuide('accueil')}
-              title="Aide sur l'avancement comptable"
-              aria-label="Aide sur l'avancement comptable"
-            >
-              <i class="fa-solid fa-question"></i>
-            </button>
             <div class="seuil-arc-svg-wrap">
               <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
                 <path d="M 15 62 A 50 50 0 0 1 115 62" fill="none" stroke="var(--neu-well)" stroke-width="11" stroke-linecap="round" />
@@ -330,15 +321,6 @@
 
           <!-- Jauge 2 : Dépenses justifiées -->
           <div class="seuil-arc-item">
-            <button
-              type="button"
-              class="seuil-mini-help seuil-arc-help"
-              onclick={() => activeView.set('books')}
-              title="Gérer les justificatifs"
-              aria-label="Gérer les justificatifs"
-            >
-              <i class="fa-solid fa-question"></i>
-            </button>
             <div class="seuil-arc-svg-wrap">
               <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
                 <path d="M 15 62 A 50 50 0 0 1 115 62" fill="none" stroke="var(--neu-well)" stroke-width="11" stroke-linecap="round" />

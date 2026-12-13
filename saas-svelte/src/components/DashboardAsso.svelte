@@ -77,6 +77,7 @@
   );
 
   // Dictionnaire de préservation et correction des sigles, abréviations et particules bancaires
+  /** @type {Record<string, string>} */
   const ACRONYMS_AND_WORDS = {
     'sepa': 'SEPA',
     'cb': 'CB',
@@ -108,6 +109,7 @@
   };
 
   // Helper pour uniformiser l'espacement et la typographie des montants
+  /** @param {any} val */
   function formatCurrency(val, withSign = false) {
     const num = Number(val) || 0;
     const parts = Math.abs(num).toFixed(2).split('.');
@@ -180,6 +182,7 @@
   }
 
   // Helper pour nettoyer les libellés bancaires bruts (SEPA, CB, virements) façon app fintech
+  /** @param {any} raw */
   function formatCleanLibelle(raw) {
     if (!raw) return 'Opération bancaire';
     let s = String(raw).trim();
@@ -408,15 +411,6 @@
         <div class="seuils-arcs-box">
           <!-- Jauge 1 : Opérations classées -->
           <div class="seuil-arc-item">
-            <button
-              type="button"
-              class="seuil-mini-help seuil-arc-help"
-              onclick={() => openHelpGuide('accueil')}
-              title="Aide sur le classement des opérations"
-              aria-label="Aide sur le classement des opérations"
-            >
-              <i class="fa-solid fa-question"></i>
-            </button>
             <div class="seuil-arc-svg-wrap">
               <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
                 <path d="M 15 62 A 50 50 0 0 1 115 62" fill="none" stroke="var(--neu-well)" stroke-width="11" stroke-linecap="round" />
@@ -441,15 +435,6 @@
 
           <!-- Jauge 2 : Cotisations encaissées -->
           <div class="seuil-arc-item">
-            <button
-              type="button"
-              class="seuil-mini-help seuil-arc-help"
-              onclick={() => activeView.set('activity')}
-              title="Voir le suivi des cotisations"
-              aria-label="Voir le suivi des cotisations"
-            >
-              <i class="fa-solid fa-question"></i>
-            </button>
             <div class="seuil-arc-svg-wrap">
               <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
                 <path d="M 15 62 A 50 50 0 0 1 115 62" fill="none" stroke="var(--neu-well)" stroke-width="11" stroke-linecap="round" />
