@@ -210,7 +210,7 @@
     if (view === 'activity' || view === 'workspace_asso' || view === 'members' || view === 'sales' || view === 'donations') {
       return {
         title: 'Espace Gestion',
-        text: "Créez une Nouvelle vente (buvette, boutique, produits, etc.) en cliquant sur le bouton +. Ensuite, sélectionnez vos opérations depuis votre compta (sans rien réimporter). Si besoin, importez aussi votre propre fichier de gestion des ventes : Tito calcule automatiquement votre chiffre d'affaires et votre bénéfice net.",
+        text: "Créez une Nouvelle recette (buvette, boutique, produits, etc.) avec le bouton +, puis sélectionnez vos opérations depuis votre compta (sans rien réimporter). Pour importer un CSV : utilisez 2 colonnes « Nom ; Tarif » pour les adhésions, ou 3 colonnes « Type (Achat/Vente) ; Libellé ; Montant » pour vos ventes.",
         ctaLabel: null,
         ctaView: null,
         hasDiag: false

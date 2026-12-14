@@ -1133,16 +1133,6 @@
     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
       <button 
         type="button"
-        onclick={telechargerModeleCSV}
-        style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-main); font-weight: 600; font-size: 0.78rem; border-radius: 6px; cursor: pointer; transition: all 0.15s ease;"
-        title="Télécharger le modèle CSV exemple (Nom ; Tarif annuel)"
-      >
-        <i class="fa-solid fa-download" style="color: #4f46e5;"></i>
-        <span>Modèle CSV</span>
-      </button>
-
-      <button 
-        type="button"
         onclick={() => !isImporting && memberFileInputDirect && memberFileInputDirect.click()}
         disabled={isImporting}
         style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 0.78rem; font-weight: 700; color: #ffffff; background: #4f46e5; border: none; border-radius: 6px; cursor: {isImporting ? 'wait' : 'pointer'}; opacity: {isImporting ? 0.75 : 1}; transition: all 0.15s ease; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);"
@@ -1187,16 +1177,6 @@
     </div>
 
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <button 
-        type="button"
-        onclick={telechargerModeleCSV}
-        style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--bg-card); border: none; box-shadow: var(--neu-raised-sm); color: var(--text-main); font-family: var(--font-title); font-weight: 700; font-size: 0.78rem; border-radius: 999px; cursor: pointer;"
-        title="Télécharger le modèle CSV standardisé à 2 colonnes (Nom ; Tarif annuel attendu)"
-      >
-        <i class="fa-solid fa-download" style="color: var(--color-accent);"></i>
-        <span>Modèle CSV</span>
-      </button>
-
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div 
         class={isDropHover ? 'dragover' : ''}

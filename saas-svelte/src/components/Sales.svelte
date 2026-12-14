@@ -293,7 +293,7 @@
       style="display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; font-family: var(--font-title); font-weight: 700; font-size: 0.8rem; cursor: pointer; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
     >
       <i class="fa-solid fa-plus"></i>
-      <span>Nouvelle vente</span>
+      <span>Nouvelle recette</span>
     </button>
   </div>
 
@@ -351,14 +351,6 @@
           >
             <i class="fa-solid fa-building-columns" style="color: {showBankPicker ? '#ffffff' : '#10b981'};"></i>
             <span>Ajouter depuis ma compta ({bankCandidates.length})</span>
-          </button>
-          <button
-            type="button"
-            onclick={downloadTemplateCsv}
-            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer;"
-          >
-            <i class="fa-solid fa-download" style="color: #4f46e5;"></i>
-            <span>Modèle CSV</span>
           </button>
           <button
             type="button"
@@ -582,7 +574,7 @@
     {/if}
   {:else if !showCreateForm}
     <div style="text-align: center; padding: 26px; font-size: 0.85rem; color: var(--text-muted); background: var(--bg-card); border-radius: 16px; box-shadow: var(--neu-inset);">
-      Cliquez sur <strong>+ Nouvelle vente</strong> pour démarrer.
+      Cliquez sur <strong>+ Nouvelle recette</strong> pour démarrer.
     </div>
   {/if}
 </div>
