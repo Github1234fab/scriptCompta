@@ -96,6 +96,56 @@
     });
   });
 
+  // Sélection tactile (clic ou glisser pour peindre) sur les résultats compta
+  /** @type {string[]} */
+  let selectedQuickIds = $state([]);
+  let isDraggingSelect = $state(false);
+  /** @type {'select' | 'deselect'} */
+  let dragMode = $state('select');
+
+  /** @param {string} id */
+  function startDragSelect(id) {
+    const exists = selectedQuickIds.includes(id);
+    dragMode = exists ? 'deselect' : 'select';
+    isDraggingSelect = true;
+    selectedQuickIds = exists
+      ? selectedQuickIds.filter((x) => x !== id)
+      : [...selectedQuickIds, id];
+  }
+
+  /** @param {string} id */
+  function continueDragSelect(id) {
+    if (!isDraggingSelect) return;
+    if (dragMode === 'select' && !selectedQuickIds.includes(id)) {
+      selectedQuickIds = [...selectedQuickIds, id];
+    } else if (dragMode === 'deselect' && selectedQuickIds.includes(id)) {
+      selectedQuickIds = selectedQuickIds.filter((x) => x !== id);
+    }
+  }
+
+  function addSelectedQuickMatches() {
+    if (!activeSession || selectedQuickIds.length === 0) return;
+    const idSet = new Set(selectedQuickIds);
+    /** @type {SaleLine[]} */
+    const imported = quickComptaMatches
+      .filter((/** @type {any} */ t) => idSet.has(String(t.id)))
+      .map((/** @type {any} */ t) => ({
+        id: `bank-${t.id}`,
+        type: Number(t.credit || 0) > 0 ? 'vente' : 'achat',
+        label: t.libelle || 'Opération bancaire',
+        amount: Number(t.credit || 0) > 0 ? Number(t.credit) : Number(t.debit || 0),
+        date: t.date || new Date().toISOString().split('T')[0]
+      }));
+    if (imported.length === 0) return;
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, lines: [...imported, ...s.lines] } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    selectedQuickIds = [];
+    showToast(`${imported.length} opération(s) ajoutée(s) depuis votre compta !`);
+  }
+
   function addAllQuickMatches() {
     if (!activeSession || quickComptaMatches.length === 0) return;
     /** @type {SaleLine[]} */
@@ -111,30 +161,10 @@
     );
     sessions = next;
     saveSessions($activeEntityId, next);
+    selectedQuickIds = [];
     newLineLabel = '';
     newLineAmount = '';
     showToast(`${imported.length} opération(s) ajoutée(s) depuis votre compta !`);
-  }
-
-  /** @param {any} t */
-  function addSingleFromBank(t) {
-    if (!activeSession) return;
-    /** @type {SaleLine} */
-    const line = {
-      id: `bank-${t.id}`,
-      type: Number(t.credit || 0) > 0 ? 'vente' : 'achat',
-      label: t.libelle || 'Opération bancaire',
-      amount: Number(t.credit || 0) > 0 ? Number(t.credit) : Number(t.debit || 0),
-      date: t.date || new Date().toISOString().split('T')[0]
-    };
-    const next = sessions.map((s) =>
-      s.id === activeSession.id ? { ...s, lines: [line, ...s.lines] } : s
-    );
-    sessions = next;
-    saveSessions($activeEntityId, next);
-    newLineLabel = '';
-    newLineAmount = '';
-    showToast(`Opération ajoutée depuis votre compta !`);
   }
 
   /** @type {HTMLInputElement | null} */
@@ -209,9 +239,18 @@
   /** @param {any} e */
   function addLine(e) {
     e.preventDefault();
-    if (!activeSession || !newLineLabel.trim()) return;
+    if (!activeSession) return;
     const amt = parseFloat(String(newLineAmount).replace(',', '.')) || 0;
-    if (amt <= 0) return;
+    // Si l'utilisateur appuie sur Entrée pendant une recherche compta sans montant manuel
+    if (amt <= 0 && quickComptaMatches.length > 0) {
+      if (selectedQuickIds.length > 0) {
+        addSelectedQuickMatches();
+      } else {
+        addAllQuickMatches();
+      }
+      return;
+    }
+    if (!newLineLabel.trim() || amt <= 0) return;
 
     /** @type {SaleLine} */
     const line = {
@@ -316,6 +355,8 @@
     if (e.target) e.target.value = '';
   }
 </script>
+
+<svelte:window onpointerup={() => (isDraggingSelect = false)} />
 
 <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
   <!-- En-tête unique -->
@@ -447,7 +488,6 @@
           <input
             type="text"
             bind:value={newLineLabel}
-            required
             placeholder="Rechercher dans ma compta (mot-clé, compte 707/606...) ou saisir un achat/vente..."
             style="flex: 1; min-width: 220px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.82rem; outline: none;"
           />
@@ -470,7 +510,6 @@
             step="0.01"
             min="0.01"
             bind:value={newLineAmount}
-            required
             placeholder="Montant €"
             style="width: 120px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.82rem; outline: none;"
           />
@@ -483,39 +522,61 @@
         </form>
 
         {#if quickComptaMatches.length > 0}
-          <div style="margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--bg-card); box-shadow: var(--neu-raised); border: 1px solid rgba(79, 70, 229, 0.28); display: flex; flex-direction: column; gap: 6px;">
+          <div style="margin-top: 8px; padding: 12px 14px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-raised); border: 1px solid rgba(79, 70, 229, 0.28); display: flex; flex-direction: column; gap: 8px; user-select: none;">
             <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
-              <span style="font-size: 0.72rem; font-weight: 800; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.03em;">
-                Trouvé dans votre compta ({quickComptaMatches.length}) — cliquez pour ajouter :
-              </span>
-              {#if quickComptaMatches.length > 1}
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span style="font-size: 0.72rem; font-weight: 800; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.03em;">
+                  Trouvé dans votre compta ({quickComptaMatches.length})
+                </span>
+                <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 600;">
+                  · Cliquez ou glissez sur plusieurs lignes pour sélectionner
+                </span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                {#if selectedQuickIds.length > 0}
+                  <button
+                    type="button"
+                    onclick={addSelectedQuickMatches}
+                    style="padding: 5px 13px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.75rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(79,70,229,0.28);"
+                  >
+                    Ajouter la sélection ({selectedQuickIds.length})
+                  </button>
+                {/if}
                 <button
                   type="button"
                   onclick={addAllQuickMatches}
-                  style="padding: 4px 12px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.74rem; font-weight: 700; cursor: pointer;"
+                  style="padding: 5px 13px; border-radius: 999px; border: none; background: {selectedQuickIds.length > 0 ? 'var(--bg-container)' : '#10b981'}; color: {selectedQuickIds.length > 0 ? 'var(--text-main)' : '#ffffff'}; font-size: 0.75rem; font-weight: 700; cursor: pointer; {selectedQuickIds.length > 0 ? 'box-shadow: var(--neu-raised-sm);' : ''}"
                 >
                   Tout ajouter ({quickComptaMatches.length})
                 </button>
-              {/if}
+              </div>
             </div>
-            <div style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
-            {#each quickComptaMatches as t}
-              {@const isCredit = Number(t.credit || 0) > 0}
-              <button
-                type="button"
-                onclick={() => addSingleFromBank(t)}
-                style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-container); cursor: pointer; text-align: left; font-family: inherit;"
-              >
-                <span style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                  <span style="color: var(--text-muted); font-size: 0.74rem; white-space: nowrap;">{formatDateFr(t.date)}</span>
-                  <span style="font-weight: 700; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: rgba(79,70,229,0.1); color: #4f46e5;">{t.compteAttribué}</span>
-                  <span style="font-weight: 600; color: var(--text-main); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{t.libelle}</span>
-                </span>
-                <span class="tito-num" style="font-weight: 700; font-size: 0.84rem; white-space: nowrap; color: {isCredit ? '#10b981' : '#ef4444'};">
-                  {isCredit ? '+' : '−'} {Number(isCredit ? t.credit : t.debit).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                </span>
-              </button>
-            {/each}
+            <div style="max-height: 230px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px;">
+              {#each quickComptaMatches as t}
+                {@const isCredit = Number(t.credit || 0) > 0}
+                {@const isSelected = selectedQuickIds.includes(String(t.id))}
+                <button
+                  type="button"
+                  onpointerdown={(e) => {
+                    e.preventDefault();
+                    startDragSelect(String(t.id));
+                  }}
+                  onpointerenter={() => continueDragSelect(String(t.id))}
+                  style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1.5px solid {isSelected ? '#4f46e5' : 'transparent'}; background: {isSelected ? 'rgba(79, 70, 229, 0.08)' : 'var(--bg-container)'}; box-shadow: {isSelected ? 'var(--neu-inset)' : 'var(--neu-raised-sm)'}; cursor: pointer; text-align: left; font-family: inherit; transition: all 0.12s ease;"
+                >
+                  <span style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                    <span style="width: 18px; height: 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.64rem; transition: all 0.12s ease; {isSelected ? 'background: #4f46e5; color: #ffffff;' : 'background: var(--bg-card); box-shadow: var(--neu-inset); color: transparent;'}">
+                      <i class="fa-solid fa-check"></i>
+                    </span>
+                    <span style="color: var(--text-muted); font-size: 0.74rem; white-space: nowrap;">{formatDateFr(t.date)}</span>
+                    <span style="font-weight: 700; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: rgba(79,70,229,0.1); color: #4f46e5;">{t.compteAttribué}</span>
+                    <span style="font-weight: 600; color: var(--text-main); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{t.libelle}</span>
+                  </span>
+                  <span class="tito-num" style="font-weight: 700; font-size: 0.84rem; white-space: nowrap; color: {isCredit ? '#10b981' : '#ef4444'};">
+                    {isCredit ? '+' : '−'} {Number(isCredit ? t.credit : t.debit).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                  </span>
+                </button>
+              {/each}
             </div>
           </div>
         {/if}

@@ -238,7 +238,7 @@
       if (sub === 'sales') {
         return {
           title: 'Ventes & Manifestations',
-          text: "Créez une Nouvelle recette (buvette, boutique, produits…) avec le bouton +, puis tapez un mot-clé ou une période (ex : 2026, 04/2026) pour ajouter vos opérations depuis votre compta, ou importez un CSV (3 colonnes : Type Achat/Vente ; Libellé ; Montant). Tito calcule votre CA et votre bénéfice net.",
+          text: "Créez une Nouvelle recette avec le bouton +, puis tapez un mot-clé, un compte (707, 606…) ou une période (2026, 04/2026) dans la barre. Cliquez ou glissez sur les lignes pour sélectionner vos opérations en un geste, ou importez un CSV (3 colonnes : Type Achat/Vente ; Libellé ; Montant).",
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
