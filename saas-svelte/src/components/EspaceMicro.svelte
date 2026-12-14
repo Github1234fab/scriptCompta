@@ -90,6 +90,7 @@
     return quarters;
   })());
 
+  /** @param {number} val */
   function copierMontant(val) {
     navigator.clipboard.writeText(val.toFixed(2));
     showToast(`📋 Montant ${val.toFixed(2)} € copié pour votre déclaration Urssaf !`);
