@@ -356,7 +356,7 @@
   }
 </script>
 
-<svelte:window onpointerup={() => (isDraggingSelect = false)} />
+<svelte:window onmouseup={() => (isDraggingSelect = false)} onpointerup={() => (isDraggingSelect = false)} />
 
 <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
   <!-- En-tête unique -->
@@ -555,16 +555,25 @@
               {#each quickComptaMatches as t}
                 {@const isCredit = Number(t.credit || 0) > 0}
                 {@const isSelected = selectedQuickIds.includes(String(t.id))}
-                <button
-                  type="button"
-                  onpointerdown={(e) => {
+                <div
+                  role="option"
+                  tabindex="0"
+                  aria-selected={isSelected}
+                  onmousedown={(e) => {
                     e.preventDefault();
                     startDragSelect(String(t.id));
                   }}
-                  onpointerenter={() => continueDragSelect(String(t.id))}
-                  style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1.5px solid {isSelected ? '#4f46e5' : 'transparent'}; background: {isSelected ? 'rgba(79, 70, 229, 0.08)' : 'var(--bg-container)'}; box-shadow: {isSelected ? 'var(--neu-inset)' : 'var(--neu-raised-sm)'}; cursor: pointer; text-align: left; font-family: inherit; transition: all 0.12s ease;"
+                  onmouseenter={() => continueDragSelect(String(t.id))}
+                  onkeydown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      startDragSelect(String(t.id));
+                      isDraggingSelect = false;
+                    }
+                  }}
+                  style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1.5px solid {isSelected ? '#4f46e5' : 'transparent'}; background: {isSelected ? 'rgba(79, 70, 229, 0.08)' : 'var(--bg-container)'}; box-shadow: {isSelected ? 'var(--neu-inset)' : 'var(--neu-raised-sm)'}; cursor: pointer; text-align: left; font-family: inherit; transition: all 0.12s ease; user-select: none;"
                 >
-                  <span style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                  <span style="display: flex; align-items: center; gap: 8px; min-width: 0; pointer-events: none;">
                     <span style="width: 18px; height: 18px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.64rem; transition: all 0.12s ease; {isSelected ? 'background: #4f46e5; color: #ffffff;' : 'background: var(--bg-card); box-shadow: var(--neu-inset); color: transparent;'}">
                       <i class="fa-solid fa-check"></i>
                     </span>
@@ -572,10 +581,10 @@
                     <span style="font-weight: 700; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: rgba(79,70,229,0.1); color: #4f46e5;">{t.compteAttribué}</span>
                     <span style="font-weight: 600; color: var(--text-main); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{t.libelle}</span>
                   </span>
-                  <span class="tito-num" style="font-weight: 700; font-size: 0.84rem; white-space: nowrap; color: {isCredit ? '#10b981' : '#ef4444'};">
+                  <span class="tito-num" style="font-weight: 700; font-size: 0.84rem; white-space: nowrap; pointer-events: none; color: {isCredit ? '#10b981' : '#ef4444'};">
                     {isCredit ? '+' : '−'} {Number(isCredit ? t.credit : t.debit).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
                   </span>
-                </button>
+                </div>
               {/each}
             </div>
           </div>
