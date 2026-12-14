@@ -41,8 +41,11 @@
   /** @type {HTMLInputElement | null} */
   let csvFileInput = $state(null);
 
-  // Rapatriement depuis le relevé bancaire (comptes 707/706/606/607)
+  // Sélection depuis ma compta (comptes 707/706/606/607)
   let showBankPicker = $state(false);
+  let bankSearch = $state('');
+  let bankDateFrom = $state('');
+  let bankDateTo = $state('');
   /** @type {string[]} */
   let pickedTxIds = $state([]);
 
@@ -57,6 +60,30 @@
       return !existingIds.has(`bank-${t.id}`);
     });
   });
+
+  let filteredBankCandidates = $derived.by(() => {
+    const q = bankSearch.trim().toLowerCase();
+    return bankCandidates.filter((/** @type {any} */ t) => {
+      if (q) {
+        const hay = `${t.libelle || ''} ${t.info || ''} ${t.compteAttribué || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      const d = String(t.date || '').slice(0, 10);
+      if (bankDateFrom && d && d < bankDateFrom) return false;
+      if (bankDateTo && d && d > bankDateTo) return false;
+      return true;
+    });
+  });
+
+  function toggleAllFilteredBank() {
+    const ids = filteredBankCandidates.map((/** @type {any} */ t) => String(t.id));
+    const allChecked = ids.length > 0 && ids.every((id) => pickedTxIds.includes(id));
+    if (allChecked) {
+      pickedTxIds = pickedTxIds.filter((id) => !ids.includes(id));
+    } else {
+      pickedTxIds = Array.from(new Set([...pickedTxIds, ...ids]));
+    }
+  }
 
   /** @param {string} id */
   function togglePickTx(id) {
@@ -89,7 +116,7 @@
     saveSessions($activeEntityId, next);
     pickedTxIds = [];
     showBankPicker = false;
-    showToast(`${imported.length} opération(s) rapatriée(s) dans « ${activeSession.name} » !`);
+    showToast(`${imported.length} opération(s) ajoutée(s) depuis votre compta !`);
   }
 
   $effect(() => {
@@ -323,7 +350,7 @@
             style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: 1px solid {showBankPicker ? '#4f46e5' : 'var(--border-color)'}; background: {showBankPicker ? '#4f46e5' : 'var(--bg-card)'}; box-shadow: var(--neu-raised-sm); color: {showBankPicker ? '#ffffff' : 'var(--text-main)'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;"
           >
             <i class="fa-solid fa-building-columns" style="color: {showBankPicker ? '#ffffff' : '#10b981'};"></i>
-            <span>Rapatrier du relevé ({bankCandidates.length})</span>
+            <span>Ajouter depuis ma compta ({bankCandidates.length})</span>
           </button>
           <button
             type="button"
@@ -361,21 +388,28 @@
     </div>
 
     {#if activeSession}
-      <!-- Sélecteur de rapatriement depuis le relevé bancaire -->
+      <!-- Sélecteur d'ajout depuis ma compta -->
       {#if showBankPicker}
         <div style="padding: 14px 16px; margin-bottom: 16px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-inset); border: 1px solid rgba(79, 70, 229, 0.25);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
             <span style="font-size: 0.82rem; font-weight: 800; color: var(--text-main);">
-              Sélectionnez les opérations classées (707, 706, 606, 607) à intégrer dans « {activeSession.name} » :
+              Sélectionnez les opérations de votre compta (707, 706, 606, 607) à ajouter dans « {activeSession.name} » :
             </span>
-            <div style="display: flex; gap: 8px;">
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button
+                type="button"
+                onclick={toggleAllFilteredBank}
+                style="padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.74rem; font-weight: 700; cursor: pointer;"
+              >
+                {filteredBankCandidates.length > 0 && filteredBankCandidates.every((t) => pickedTxIds.includes(String(t.id))) ? 'Tout décocher' : 'Tout cocher'}
+              </button>
               <button
                 type="button"
                 disabled={pickedTxIds.length === 0}
                 onclick={importPickedFromBank}
                 style="padding: 6px 14px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.78rem; font-weight: 700; cursor: {pickedTxIds.length === 0 ? 'not-allowed' : 'pointer'}; opacity: {pickedTxIds.length === 0 ? 0.45 : 1};"
               >
-                Rapatrier ({pickedTxIds.length})
+                Ajouter ({pickedTxIds.length})
               </button>
               <button
                 type="button"
@@ -387,13 +421,36 @@
             </div>
           </div>
 
-          {#if bankCandidates.length === 0}
+          <!-- Filtres rapides : mot-clé + période optionnelle -->
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
+            <input
+              type="text"
+              bind:value={bankSearch}
+              placeholder="Filtrer par mot-clé (ex: buvette, miel, t-shirt)..."
+              style="flex: 1; min-width: 180px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.78rem; outline: none;"
+            />
+            <input
+              type="date"
+              bind:value={bankDateFrom}
+              title="Date de début (optionnel)"
+              style="padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
+            />
+            <span style="font-size: 0.74rem; color: var(--text-muted);">→</span>
+            <input
+              type="date"
+              bind:value={bankDateTo}
+              title="Date de fin (optionnel)"
+              style="padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
+            />
+          </div>
+
+          {#if filteredBankCandidates.length === 0}
             <div style="font-size: 0.8rem; color: var(--text-muted); padding: 8px 0;">
-              Aucune opération classée (707, 706, 606, 607) disponible à rapatrier.
+              Aucune opération ne correspond à vos critères.
             </div>
           {:else}
-            <div style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
-              {#each bankCandidates as t}
+            <div style="max-height: 240px; overflow-y: auto; padding: 4px 2px; display: flex; flex-direction: column; gap: 6px;">
+              {#each filteredBankCandidates as t}
                 {@const isCredit = Number(t.credit || 0) > 0}
                 <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 10px; background: var(--bg-container); cursor: pointer; font-size: 0.8rem;">
                   <span style="display: flex; align-items: center; gap: 8px; min-width: 0;">

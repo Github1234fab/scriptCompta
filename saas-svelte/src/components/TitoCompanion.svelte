@@ -210,7 +210,7 @@
     if (view === 'activity' || view === 'workspace_asso' || view === 'members' || view === 'sales' || view === 'donations') {
       return {
         title: 'Espace Gestion',
-        text: "Pilotez ici vos adhésions, activités, dons et ventes. Pour modifier plusieurs comptes d'un coup : cochez les lignes souhaitées (ou « Tout »), choisissez le nouveau compte puis cliquez sur « Valider le changement ».",
+        text: "Créez une Nouvelle vente (buvette, boutique, produits, etc.) en cliquant sur le bouton +. Ensuite, sélectionnez vos opérations depuis votre compta (sans rien réimporter). Si besoin, importez aussi votre propre fichier de gestion des ventes : Tito calcule automatiquement votre chiffre d'affaires et votre bénéfice net.",
         ctaLabel: null,
         ctaView: null,
         hasDiag: false
