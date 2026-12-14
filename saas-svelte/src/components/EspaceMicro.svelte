@@ -1,6 +1,7 @@
 <script>
   import LivreRecettes from './LivreRecettes.svelte';
   import KpiCard from './KpiCard.svelte';
+  import Sales from './Sales.svelte';
   import { transactions, activeEntityId, entities, showToast, activeGestionSubTab } from '../lib/store.js';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { name: 'Ma Structure' });
@@ -135,6 +136,14 @@
     style="padding: 10px 18px; font-weight: 700; font-size: 0.9rem; background: transparent; border: none; border-bottom: 2.5px solid {activeTab === 'achats' ? '#0f172a' : 'transparent'}; color: {activeTab === 'achats' ? '#0f172a' : '#64748b'}; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; margin-bottom: -4px;"
   >
     <i class="fa-solid fa-cart-shopping" style="color: {activeTab === 'achats' ? '#0f172a' : '#64748b'};"></i> Registre des Achats ({achatsList.length})
+  </button>
+
+  <button 
+    class="nav-tab-btn" 
+    onclick={() => activeTab = 'sales'} 
+    style="padding: 10px 18px; font-weight: 700; font-size: 0.9rem; background: transparent; border: none; border-bottom: 2.5px solid {activeTab === 'sales' ? '#0f172a' : 'transparent'}; color: {activeTab === 'sales' ? '#0f172a' : '#64748b'}; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; margin-bottom: -4px;"
+  >
+    <i class="fa-solid fa-store" style="color: {activeTab === 'sales' ? '#0f172a' : '#64748b'};"></i> Gestion des Ventes
   </button>
 </div>
 
@@ -418,4 +427,6 @@
       </table>
     </div>
   </div>
+{:else if activeTab === 'sales'}
+  <Sales />
 {/if}

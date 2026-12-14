@@ -1,5 +1,11 @@
 <script>
-  import { activeEntityId, transactions, showToast, formatDateFr } from '../lib/store.js';
+  import { activeEntityId, entities, transactions, showToast, formatDateFr } from '../lib/store.js';
+
+  let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
+  let accountingModel = $derived(activeEntity?.model || 'asso');
+  let microUrssafRate = $derived(
+    activeEntity?.microRegime === 'vente_bic' ? 0.123 : activeEntity?.microRegime === 'services_bnc' ? 0.258 : 0.212
+  );
 
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, date: string }} SaleLine */
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, fee?: number, paymentMethod?: string, date: string }} WitnessLine */
@@ -204,7 +210,11 @@
   let totalAchats = $derived(
     (activeSession?.lines || []).filter((l) => l.type === 'achat').reduce((s, l) => s + Number(l.amount || 0), 0)
   );
-  let beneficeNet = $derived(totalVentes - totalAchats);
+  let beneficeNet = $derived(
+    accountingModel === 'micro'
+      ? totalVentes - totalAchats - totalVentes * microUrssafRate
+      : totalVentes - totalAchats
+  );
   let margePct = $derived(totalVentes > 0 ? Math.round((beneficeNet / totalVentes) * 100) : 0);
 
   /** @param {any} e */
@@ -832,7 +842,13 @@
         </div>
         <div style="background: var(--bg-card); box-shadow: var(--neu-raised-sm); border-radius: 16px; padding: 14px 16px;">
           <div style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">
-            {beneficeNet >= 0 ? 'Bénéfice net' : 'Perte nette'} {totalVentes > 0 ? `(${margePct}%)` : ''}
+            {#if accountingModel === 'micro'}
+              Net après URSSAF ({Math.round(microUrssafRate * 100)}%)
+            {:else if accountingModel === 'tpe'}
+              {beneficeNet >= 0 ? 'Marge commerciale' : 'Perte nette'} {totalVentes > 0 ? `(${margePct}%)` : ''}
+            {:else}
+              {beneficeNet >= 0 ? 'Bénéfice net' : 'Perte nette'} {totalVentes > 0 ? `(${margePct}%)` : ''}
+            {/if}
           </div>
           <div class="tito-num" style="font-size: 1.25rem; font-weight: 800; color: {beneficeNet >= 0 ? '#4f46e5' : '#ef4444'};">
             {beneficeNet >= 0 ? '+' : '−'} {Math.abs(beneficeNet).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €

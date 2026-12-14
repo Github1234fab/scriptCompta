@@ -365,9 +365,9 @@
             {#if accountingModel === 'asso'}
               <EspaceAsso />
             {:else if accountingModel === 'micro'}
-              <DashboardMicro />
+              <EspaceMicro />
             {:else}
-              <DashboardTPE />
+              <EspaceTPE />
             {/if}
           {:else if $activeView === 'books' || $activeView === 'recettes'}
             <Books />

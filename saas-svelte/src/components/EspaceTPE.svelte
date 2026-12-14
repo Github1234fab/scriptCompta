@@ -37,12 +37,22 @@
   >
     <i class="fa-solid fa-receipt" style="color: {activeTab === 'pieces' ? '#0f172a' : '#64748b'};"></i> Pièces manquantes
   </button>
+
+  <button 
+    class="nav-tab-btn" 
+    onclick={() => activeTab = 'sales'} 
+    style="padding: 8px 16px; font-weight: 700; font-size: 0.9rem; background: transparent; border: none; border-bottom: 2.5px solid {activeTab === 'sales' ? '#0f172a' : 'transparent'}; color: {activeTab === 'sales' ? '#0f172a' : '#64748b'}; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 8px; margin-bottom: -4px;"
+  >
+    <i class="fa-solid fa-store" style="color: {activeTab === 'sales' ? '#0f172a' : '#64748b'};"></i> Gestion des Ventes
+  </button>
 </div>
 
 {#if activeTab === 'tresorerie'}
   <MeteoTresorerie />
 {:else if activeTab === 'echeances'}
   <RadarEcheances />
+{:else if activeTab === 'sales'}
+  <Sales />
 {:else}
   <PiecesManquantes />
 {/if}
