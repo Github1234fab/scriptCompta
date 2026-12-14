@@ -220,7 +220,7 @@
       if (sub === 'members') {
         return {
           title: 'Adhésions & Activités',
-          text: "Retrouvez ici tous vos encaissements d'adhésions (756) et d'activités (706). Importez votre fichier témoin CSV (2 colonnes : Nom ; Tarif) pour pointer qui est à jour ou en reste à régler. Pour corriger plusieurs comptes d'un coup, cliquez sur « Modifier plusieurs comptes ».",
+          text: "1. Retrouvez vos encaissements d'adhésions (756) et d'activités (706).\n2. Importez votre fichier témoin CSV (2 colonnes : Nom ; Tarif) pour pointer qui est à jour.\n3. Besoin de corriger plusieurs comptes ? Cliquez sur « Modifier plusieurs comptes ».",
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
@@ -229,7 +229,7 @@
       if (sub === 'donations') {
         return {
           title: 'Dons & Mécénat',
-          text: 'Suivez ici vos dons et mécénats classés en compta et générez vos reçus fiscaux (Cerfa) en un clic pour chaque donateur.',
+          text: "1. Retrouvez vos dons et mécénats déjà classés en compta.\n2. Générez vos reçus fiscaux (Cerfa) en un clic pour chaque donateur.",
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
@@ -238,7 +238,7 @@
       if (sub === 'sales') {
         return {
           title: 'Ventes & Manifestations',
-          text: "Créez une Nouvelle recette avec le bouton +, puis tapez un mot-clé, un compte (707, 606…) ou une période (2026, 04/2026) dans la barre. Cliquez ou glissez sur les lignes pour sélectionner vos opérations en un geste, ou importez un CSV (3 colonnes : Type Achat/Vente ; Libellé ; Montant).",
+          text: "1. Créez une Nouvelle recette avec le bouton +.\n2. Tapez un mot-clé, un compte (707, 606…) ou une période (2026, 04/2026) dans la barre.\n3. Cliquez ou glissez sur les lignes pour sélectionner, ou importez un CSV (Type Achat/Vente ; Libellé ; Montant).",
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
@@ -544,8 +544,9 @@
   .tito-bubble-text {
     margin: 0 0 10px 0;
     font-size: 0.78rem;
-    line-height: 1.48;
+    line-height: 1.58;
     color: var(--text-muted);
+    white-space: pre-line;
   }
 
   .tito-diag-box {

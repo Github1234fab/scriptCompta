@@ -2,7 +2,8 @@
   import { activeEntityId, transactions, showToast, formatDateFr } from '../lib/store.js';
 
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, date: string }} SaleLine */
-  /** @typedef {{ id: string, name: string, date: string, lines: SaleLine[] }} SaleSession */
+  /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, fee?: number, paymentMethod?: string, date: string }} WitnessLine */
+  /** @typedef {{ id: string, name: string, date: string, lines: SaleLine[], witnessLines?: WitnessLine[], witnessFileName?: string }} SaleSession */
 
   /** @param {string} entityId @returns {SaleSession[]} */
   function loadSessions(entityId) {
@@ -241,7 +242,7 @@
     e.preventDefault();
     if (!activeSession) return;
     const amt = parseFloat(String(newLineAmount).replace(',', '.')) || 0;
-    // Si l'utilisateur appuie sur Entrée pendant une recherche compta sans montant manuel
+    // Si des résultats compta sont affichés sans montant manuel saisi, on les ajoute
     if (amt <= 0 && quickComptaMatches.length > 0) {
       if (selectedQuickIds.length > 0) {
         addSelectedQuickMatches();
@@ -250,7 +251,14 @@
       }
       return;
     }
-    if (!newLineLabel.trim() || amt <= 0) return;
+    if (!newLineLabel.trim()) {
+      showToast('Saisissez un libellé et un montant, ou recherchez une opération (ex : 707, 606).');
+      return;
+    }
+    if (amt <= 0) {
+      showToast('Renseignez un montant € pour ajouter cette ligne manuellement.');
+      return;
+    }
 
     /** @type {SaleLine} */
     const line = {
@@ -334,6 +342,227 @@
     showToast('Modèle CSV téléchargé !');
   }
 
+  /** @param {string} s */
+  function normalizeTokens(s) {
+    return String(s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 4 && !/^(vente|achat|stand|paiement|virement|helloasso|sumup|stripe|manifestation|commande)$/.test(w));
+  }
+
+  /** @param {string} a @param {string} b */
+  function labelOverlapScore(a, b) {
+    const ta = normalizeTokens(a);
+    const tb = new Set(normalizeTokens(b));
+    if (ta.length === 0 || tb.size === 0) return 0;
+    let hits = 0;
+    for (const w of ta) {
+      if (tb.has(w)) hits++;
+    }
+    return hits / Math.max(1, Math.min(ta.length, tb.size));
+  }
+
+  // Moteur de rapprochement Banque (Compta) vs Export Témoin (HelloAsso, SumUp, Stripe, Facturier, Excel)
+  let reconciliation = $derived.by(() => {
+    const bankLines = activeSession?.lines || [];
+    const witnessLines = activeSession?.witnessLines || [];
+    const hasWitness = witnessLines.length > 0;
+
+    /** @type {Set<string>} */
+    const usedWitness = new Set();
+    /** @type {Array<{ id: string, bankLine: SaleLine | null, witnessMatched: WitnessLine[], type: 'vente' | 'achat', label: string, date: string, bankAmt: number | null, expectedAmt: number | null, diff: number | null, status: 'matched' | 'fee' | 'batch' | 'diff' | 'bank_only' | 'missing' }>} */
+    const rows = [];
+
+    // Étape 1 : Rapprochement 1-pour-1 (montant exact, net de frais, ou fort chevauchement de libellé)
+    /** @type {SaleLine[]} */
+    const unmatchedBank = [];
+    for (const b of bankLines) {
+      if (!hasWitness) {
+        rows.push({
+          id: b.id,
+          bankLine: b,
+          witnessMatched: [],
+          type: b.type,
+          label: b.label,
+          date: b.date,
+          bankAmt: Number(b.amount || 0),
+          expectedAmt: null,
+          diff: null,
+          status: 'bank_only'
+        });
+        continue;
+      }
+
+      let best = null;
+      let bestScore = -1;
+      let bestStatus = /** @type {'matched' | 'fee' | 'diff'} */ ('matched');
+
+      for (const w of witnessLines) {
+        if (usedWitness.has(w.id) || w.type !== b.type) continue;
+        const bAmt = Number(b.amount || 0);
+        const wAmt = Number(w.amount || 0);
+        const wFee = Number(w.fee || 0);
+        const overlap = labelOverlapScore(b.label, w.label);
+        const exactAmt = Math.abs(bAmt - wAmt) < 0.02;
+        const netFeeAmt = wFee > 0 && Math.abs(bAmt - (wAmt - wFee)) < 0.05;
+
+        if (exactAmt) {
+          const sc = 100 + overlap * 50;
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = w;
+            bestStatus = 'matched';
+          }
+        } else if (netFeeAmt) {
+          const sc = 90 + overlap * 50;
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = w;
+            bestStatus = 'fee';
+          }
+        } else if (overlap >= 0.45) {
+          const sc = 40 + overlap * 40;
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = w;
+            bestStatus = 'diff';
+          }
+        }
+      }
+
+      if (best) {
+        usedWitness.add(best.id);
+        const bAmt = Number(b.amount || 0);
+        const wAmt = Number(best.amount || 0);
+        rows.push({
+          id: b.id,
+          bankLine: b,
+          witnessMatched: [best],
+          type: b.type,
+          label: b.label,
+          date: b.date,
+          bankAmt: bAmt,
+          expectedAmt: wAmt,
+          diff: bAmt - wAmt,
+          status: bestStatus
+        });
+      } else {
+        unmatchedBank.push(b);
+      }
+    }
+
+    // Étape 2 : Rapprochement par lot 1-pour-N (ex : 1 virement HelloAsso / SumUp = N ventes témoin)
+    if (hasWitness && unmatchedBank.length > 0) {
+      for (const b of unmatchedBank) {
+        const remainingSameType = witnessLines.filter((w) => !usedWitness.has(w.id) && w.type === b.type);
+        const sumRemaining = remainingSameType.reduce((s, w) => s + Number(w.amount || 0), 0);
+        const sumFees = remainingSameType.reduce((s, w) => s + Number(w.fee || 0), 0);
+        const bAmt = Number(b.amount || 0);
+
+        const isExactBatch = remainingSameType.length > 1 && Math.abs(bAmt - sumRemaining) < 0.05;
+        const isFeeBatch =
+          remainingSameType.length > 1 &&
+          ((sumFees > 0 && Math.abs(bAmt - (sumRemaining - sumFees)) < 0.1) ||
+            (bAmt < sumRemaining && (sumRemaining - bAmt) / sumRemaining <= 0.05));
+
+        if (isExactBatch || isFeeBatch) {
+          remainingSameType.forEach((w) => usedWitness.add(w.id));
+          rows.push({
+            id: b.id,
+            bankLine: b,
+            witnessMatched: remainingSameType,
+            type: b.type,
+            label: b.label,
+            date: b.date,
+            bankAmt: bAmt,
+            expectedAmt: sumRemaining,
+            diff: bAmt - sumRemaining,
+            status: isExactBatch ? 'batch' : 'fee'
+          });
+        } else {
+          rows.push({
+            id: b.id,
+            bankLine: b,
+            witnessMatched: [],
+            type: b.type,
+            label: b.label,
+            date: b.date,
+            bankAmt: bAmt,
+            expectedAmt: null,
+            diff: null,
+            status: 'bank_only'
+          });
+        }
+      }
+    }
+
+    // Étape 3 : Lignes du fichier témoin jamais encaissées en banque (impayés / espèces non déposées)
+    for (const w of witnessLines) {
+      if (usedWitness.has(w.id)) continue;
+      const wAmt = Number(w.amount || 0);
+      rows.push({
+        id: w.id,
+        bankLine: null,
+        witnessMatched: [w],
+        type: w.type,
+        label: w.label,
+        date: w.date,
+        bankAmt: 0,
+        expectedAmt: wAmt,
+        diff: -wAmt,
+        status: 'missing'
+      });
+    }
+
+    const totalExpectedVentes = witnessLines
+      .filter((w) => w.type === 'vente')
+      .reduce((s, w) => s + Number(w.amount || 0), 0);
+    const ecartGlobal = hasWitness ? totalVentes - totalExpectedVentes : null;
+
+    return { rows, hasWitness, totalExpectedVentes, ecartGlobal };
+  });
+
+  function clearWitnessCsv() {
+    if (!activeSession) return;
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, witnessLines: [], witnessFileName: '' } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    showToast('Fichier témoin retiré.');
+  }
+
+  function exportReconciliationCsv() {
+    if (!activeSession) return;
+    const header = 'Type;Libellé;Banque (€);Attendu CSV (€);Écart (€);Statut';
+    const statusLabels = {
+      matched: 'Rapproché',
+      batch: 'Rapproché (lot)',
+      fee: 'Frais TPE / Commission',
+      diff: 'Écart détecté',
+      bank_only: 'Banque seule',
+      missing: 'Non encaissé'
+    };
+    const lines = reconciliation.rows.map((r) => [
+      r.type === 'vente' ? 'Vente' : 'Achat',
+      `"${String(r.label || '').replace(/"/g, '""')}"`,
+      r.bankAmt !== null ? r.bankAmt.toFixed(2).replace('.', ',') : '',
+      r.expectedAmt !== null ? r.expectedAmt.toFixed(2).replace('.', ',') : '',
+      r.diff !== null ? r.diff.toFixed(2).replace('.', ',') : '',
+      statusLabels[r.status] || r.status
+    ].join(';'));
+    const csv = [header, ...lines].join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `bilan_ventes_${activeSession.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.csv`;
+    a.click();
+    showToast('Bilan CSV exporté !');
+  }
+
   /** @param {any} e */
   function handleCsvImport(e) {
     const file = e.target?.files?.[0];
@@ -342,26 +571,99 @@
     reader.onload = (evt) => {
       const text = String(evt.target?.result || '').replace(/^\uFEFF/, '');
       const rawLines = text.split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
-      const sep = (rawLines[0] || '').includes(';') ? ';' : ',';
-      /** @type {SaleLine[]} */
+      if (rawLines.length === 0) {
+        showToast('Fichier CSV vide.');
+        return;
+      }
+
+      // Détection automatique du séparateur sur la ligne la plus riche
+      const sampleLine = rawLines.find((l) => l.includes(';') || l.includes(',') || l.includes('\t')) || rawLines[0];
+      const sep = sampleLine.includes(';') ? ';' : sampleLine.includes('\t') ? '\t' : ',';
+
+      /** @param {string} line */
+      const splitCsvLine = (line) => {
+        const res = [];
+        let cur = '';
+        let inQ = false;
+        for (let c = 0; c < line.length; c++) {
+          const ch = line[c];
+          if (ch === '"') {
+            inQ = !inQ;
+          } else if (ch === sep && !inQ) {
+            res.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        res.push(cur.trim());
+        return res;
+      };
+
+      // Détection d'en-tête (HelloAsso, SumUp, Stripe, Facturier, Excel)
+      const firstCols = splitCsvLine(rawLines[0]).map((c) =>
+        c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      );
+      const hasHeader = firstCols.some((c) =>
+        /montant|amount|total|prix|tarif|libelle|description|produit|campagne|client|date|statut|frais|commission/.test(c)
+      );
+
+      let idxDate = -1;
+      let idxLabel = -1;
+      let idxAmount = -1;
+      let idxFee = -1;
+      let idxType = -1;
+      let idxStatus = -1;
+      let idxPay = -1;
+
+      if (hasHeader) {
+        idxDate = firstCols.findIndex((c) => /date/.test(c));
+        idxAmount = firstCols.findIndex((c) => /montant total|montant ttc|total ttc|montant brut|montant|amount|total|prix/.test(c));
+        idxFee = firstCols.findIndex((c) => /frais|commission|fee/.test(c));
+        idxType = firstCols.findIndex((c) => /^type$|sens|categorie/.test(c));
+        idxStatus = firstCols.findIndex((c) => /statut|status|etat/.test(c));
+        idxPay = firstCols.findIndex((c) => /moyen|paiement|payment|mode/.test(c));
+        idxLabel = firstCols.findIndex((c) => /libelle|description|produit|article|tarif|campagne|objet|client|nom/.test(c));
+      }
+
+      /** @type {WitnessLine[]} */
       const imported = [];
+      const startRow = hasHeader ? 1 : 0;
 
-      for (let i = 0; i < rawLines.length; i++) {
-        const cols = rawLines[i].split(sep).map((c) => c.trim().replace(/^["']|["']$/g, ''));
-        if (cols.length < 2) continue;
-        // Ignorer la ligne d'en-tête
-        if (i === 0 && /type|libell|montant/i.test(cols.join(' '))) continue;
+      for (let i = startRow; i < rawLines.length; i++) {
+        const rawCols = splitCsvLine(rawLines[i]);
+        const nonEmpty = rawCols.filter(Boolean);
+        if (nonEmpty.length < 2) continue;
 
-        let typeRaw = '';
-        let label = '';
-        let amountRaw = '';
-        if (cols.length >= 3) {
-          [typeRaw, label, amountRaw] = cols;
-        } else {
-          [label, amountRaw] = cols;
+        // Ignorer les paiements annulés/refusés (HelloAsso / Stripe)
+        if (idxStatus >= 0 && /annul|refus|rembours|cancel|failed|refund/i.test(rawCols[idxStatus] || '')) {
+          continue;
+        }
+
+        let typeRaw = idxType >= 0 ? (rawCols[idxType] || '') : '';
+        let label = idxLabel >= 0 ? (rawCols[idxLabel] || '') : '';
+        let amountRaw = idxAmount >= 0 ? (rawCols[idxAmount] || '') : '';
+        let feeRaw = idxFee >= 0 ? (rawCols[idxFee] || '') : '';
+        let dateRaw = idxDate >= 0 ? (rawCols[idxDate] || '') : '';
+        let payRaw = idxPay >= 0 ? (rawCols[idxPay] || '') : '';
+
+        // Fallback intelligent pour CSV libre sans en-tête (ex : Excel/Numbers maison)
+        if (!hasHeader || (!label && !amountRaw)) {
+          if (nonEmpty.length >= 3 && /^(achat|vente|co[uû]t|d[eé]pense|recette)/i.test(nonEmpty[0])) {
+            [typeRaw, label, amountRaw] = nonEmpty;
+          } else {
+            const numIdx = nonEmpty.findIndex((c) => /^-?\d+([.,]\d+)?\s*€?$/.test(c.replace(/\s/g, '')));
+            if (numIdx !== -1) {
+              amountRaw = nonEmpty[numIdx];
+              label = nonEmpty.find((_, idx) => idx !== numIdx) || '';
+            } else {
+              [label, amountRaw] = nonEmpty;
+            }
+          }
         }
 
         const num = parseFloat(String(amountRaw).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.-]/g, ''));
+        const fee = parseFloat(String(feeRaw).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0;
         if (!label || isNaN(num) || num === 0) continue;
 
         /** @type {'achat' | 'vente'} */
@@ -371,25 +673,29 @@
             : 'vente';
 
         imported.push({
-          id: `imp-${Date.now()}-${i}`,
+          id: `wit-${Date.now()}-${i}`,
           type,
           label,
           amount: Math.abs(num),
-          date: new Date().toISOString().split('T')[0]
+          fee: Math.abs(fee),
+          paymentMethod: payRaw,
+          date: parseFlexibleDate(dateRaw, false) || new Date().toISOString().split('T')[0]
         });
       }
 
       if (imported.length === 0) {
-        showToast('Aucune ligne valide détectée dans ce CSV.');
+        showToast('Aucune ligne valide détectée dans ce fichier.');
         return;
       }
 
       const next = sessions.map((s) =>
-        s.id === activeSession.id ? { ...s, lines: [...imported, ...s.lines] } : s
+        s.id === activeSession.id
+          ? { ...s, witnessLines: imported, witnessFileName: file.name }
+          : s
       );
       sessions = next;
       saveSessions($activeEntityId, next);
-      showToast(`${imported.length} ligne(s) importée(s) dans « ${activeSession.name} » !`);
+      showToast(`Fichier témoin « ${file.name} » chargé (${imported.length} ligne${imported.length > 1 ? 's' : ''}) — rapprochement calculé !`);
     };
     reader.readAsText(file, 'UTF-8');
     if (e.target) e.target.value = '';
@@ -468,13 +774,27 @@
 
       {#if activeSession}
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          {#if activeSession.witnessFileName}
+            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 0.74rem; font-weight: 700;">
+              <i class="fa-solid fa-file-csv"></i>
+              <span>{activeSession.witnessFileName}</span>
+              <button
+                type="button"
+                onclick={clearWitnessCsv}
+                title="Retirer le fichier témoin"
+                style="background: transparent; border: none; color: #059669; cursor: pointer; padding: 0 2px; font-size: 0.75rem;"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </span>
+          {/if}
           <button
             type="button"
             onclick={() => csvFileInput && csvFileInput.click()}
             style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.76rem; font-weight: 700; cursor: pointer;"
           >
-            <i class="fa-solid fa-cloud-arrow-up"></i>
-            <span>Importer CSV</span>
+            <i class="fa-solid fa-scale-balanced"></i>
+            <span>{activeSession.witnessFileName ? 'Changer CSV témoin' : 'Comparer CSV témoin'}</span>
           </button>
           <button
             type="button"
@@ -496,7 +816,7 @@
     </div>
 
     {#if activeSession}
-      <!-- 3 Compteurs : CA, Achats, Bénéfice / Perte -->
+      <!-- 4 Compteurs : CA, Achats, Bénéfice / Perte, Écart / Manque à gagner -->
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
         <div style="background: var(--bg-card); box-shadow: var(--neu-raised-sm); border-radius: 16px; padding: 14px 16px;">
           <div style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">Chiffre d'affaires</div>
@@ -517,6 +837,20 @@
           <div class="tito-num" style="font-size: 1.25rem; font-weight: 800; color: {beneficeNet >= 0 ? '#4f46e5' : '#ef4444'};">
             {beneficeNet >= 0 ? '+' : '−'} {Math.abs(beneficeNet).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
           </div>
+        </div>
+        <div style="background: var(--bg-card); box-shadow: var(--neu-raised-sm); border-radius: 16px; padding: 14px 16px;">
+          <div style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">
+            {reconciliation.hasWitness ? 'Écart Banque vs Témoin' : 'Rapprochement témoin'}
+          </div>
+          {#if reconciliation.ecartGlobal !== null}
+            <div class="tito-num" style="font-size: 1.25rem; font-weight: 800; color: {Math.abs(reconciliation.ecartGlobal) < 0.05 ? '#10b981' : reconciliation.ecartGlobal < 0 ? '#ef4444' : '#f59e0b'};">
+              {reconciliation.ecartGlobal >= 0 ? '+' : '−'} {Math.abs(reconciliation.ecartGlobal).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+            </div>
+          {:else}
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); padding-top: 4px;">
+              Importez un CSV témoin
+            </div>
+          {/if}
         </div>
       </div>
 
@@ -640,8 +974,8 @@
         {/if}
       </div>
 
-      <!-- Tableau simple et épuré (avec sélection tactile clic / glisser) -->
-      {#if activeSession.lines.length > 0}
+      <!-- Tableau unique de rapprochement (avec sélection tactile clic / glisser) -->
+      {#if reconciliation.rows.length > 0}
         {#if selectedLineIds.length > 0}
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 14px; margin-bottom: 8px; border-radius: 12px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
             <span style="font-size: 0.78rem; font-weight: 700; color: #4f46e5;">
@@ -671,51 +1005,116 @@
           <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
             <thead>
               <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
-                <th style="padding: 10px 14px; text-align: left; width: 100px;">Type</th>
+                <th style="padding: 10px 14px; text-align: left; width: 92px;">Type</th>
                 <th style="padding: 10px 14px; text-align: left;">Libellé</th>
-                <th style="padding: 10px 14px; text-align: right; width: 140px;">Montant</th>
-                <th style="padding: 10px 14px; text-align: right; width: 50px;"></th>
+                <th style="padding: 10px 14px; text-align: right; width: 125px;">Banque</th>
+                {#if reconciliation.hasWitness}
+                  <th style="padding: 10px 14px; text-align: right; width: 125px;">Attendu (CSV)</th>
+                  <th style="padding: 10px 14px; text-align: right; width: 110px;">Écart</th>
+                  <th style="padding: 10px 14px; text-align: center; width: 140px;">Statut</th>
+                {/if}
+                <th style="padding: 10px 14px; text-align: right; width: 44px;"></th>
               </tr>
             </thead>
             <tbody>
-              {#each activeSession.lines as line}
-                {@const isRowSelected = selectedLineIds.includes(line.id)}
+              {#each reconciliation.rows as row}
+                {@const isRowSelected = row.bankLine ? selectedLineIds.includes(row.bankLine.id) : false}
                 <tr
                   onmousedown={(e) => {
-                    if (/** @type {HTMLElement} */ (e.target).closest('button')) return;
+                    if (!row.bankLine || /** @type {HTMLElement} */ (e.target).closest('button')) return;
                     e.preventDefault();
-                    startTableDrag(line.id);
+                    startTableDrag(row.bankLine.id);
                   }}
-                  onmouseenter={() => continueTableDrag(line.id)}
-                  style="border-bottom: 1px solid var(--border-color); cursor: pointer; transition: background 0.12s ease; {isRowSelected ? 'background: rgba(79, 70, 229, 0.08); box-shadow: inset 3px 0 0 #4f46e5;' : ''}"
+                  onmouseenter={() => row.bankLine && continueTableDrag(row.bankLine.id)}
+                  style="border-bottom: 1px solid var(--border-color); cursor: {row.bankLine ? 'pointer' : 'default'}; transition: background 0.12s ease; {isRowSelected ? 'background: rgba(79, 70, 229, 0.08); box-shadow: inset 3px 0 0 #4f46e5;' : row.status === 'missing' ? 'background: rgba(239, 68, 68, 0.04);' : ''}"
                 >
                   <td style="padding: 10px 14px;">
-                    <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; {line.type === 'vente' ? 'background: rgba(16,185,129,0.14); color: #059669;' : 'background: rgba(239,68,68,0.12); color: #dc2626;'}">
-                      {line.type === 'vente' ? 'VENTE' : 'ACHAT'}
+                    <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; {row.type === 'vente' ? 'background: rgba(16,185,129,0.14); color: #059669;' : 'background: rgba(239,68,68,0.12); color: #dc2626;'}">
+                      {row.type === 'vente' ? 'VENTE' : 'ACHAT'}
                     </span>
                   </td>
-                  <td style="padding: 10px 14px; font-weight: 600; color: var(--text-main);">{line.label}</td>
-                  <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; color: {line.type === 'vente' ? '#10b981' : '#ef4444'}; white-space: nowrap;">
-                    {line.type === 'vente' ? '+' : '−'} {Number(line.amount).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                  <td style="padding: 10px 14px; font-weight: 600; color: var(--text-main);">
+                    <div>{row.label}</div>
+                    {#if row.witnessMatched.length > 1}
+                      <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">
+                        Rapproché avec {row.witnessMatched.length} lignes du CSV témoin
+                      </div>
+                    {:else if row.witnessMatched.length === 1 && row.bankLine && row.witnessMatched[0].label !== row.label}
+                      <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">
+                        CSV : {row.witnessMatched[0].label}
+                      </div>
+                    {/if}
                   </td>
+                  <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; color: {row.bankAmt === 0 ? 'var(--text-muted)' : row.type === 'vente' ? '#10b981' : '#ef4444'}; white-space: nowrap;">
+                    {#if row.bankAmt !== null && row.bankAmt > 0}
+                      {row.type === 'vente' ? '+' : '−'} {row.bankAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                    {:else}
+                      0,00 €
+                    {/if}
+                  </td>
+                  {#if reconciliation.hasWitness}
+                    <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; color: var(--text-main); white-space: nowrap;">
+                      {#if row.expectedAmt !== null}
+                        {row.expectedAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                      {:else}
+                        <span style="color: var(--text-muted);">—</span>
+                      {/if}
+                    </td>
+                    <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; white-space: nowrap; color: {row.diff === null ? 'var(--text-muted)' : Math.abs(row.diff) < 0.05 ? '#10b981' : row.diff < 0 ? '#ef4444' : '#f59e0b'};">
+                      {#if row.diff !== null}
+                        {row.diff >= 0 ? '+' : '−'} {Math.abs(row.diff).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                      {:else}
+                        —
+                      {/if}
+                    </td>
+                    <td style="padding: 10px 14px; text-align: center; white-space: nowrap;">
+                      {#if row.status === 'matched'}
+                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #059669;">Rapproché</span>
+                      {:else if row.status === 'batch'}
+                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #059669;">Lot ({row.witnessMatched.length})</span>
+                      {:else if row.status === 'fee'}
+                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #d97706;">Frais TPE</span>
+                      {:else if row.status === 'diff'}
+                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #d97706;">Écart</span>
+                      {:else if row.status === 'missing'}
+                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(239,68,68,0.14); color: #dc2626;">Non encaissé</span>
+                      {:else}
+                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(59,130,246,0.12); color: #2563eb;">Banque seule</span>
+                      {/if}
+                    </td>
+                  {/if}
                   <td style="padding: 10px 14px; text-align: right;">
-                    <button
-                      type="button"
-                      onclick={() => removeLine(line.id)}
-                      aria-label="Supprimer cette ligne"
-                      style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.8rem;"
-                    >
-                      <i class="fa-solid fa-xmark"></i>
-                    </button>
+                    {#if row.bankLine}
+                      <button
+                        type="button"
+                        onclick={() => row.bankLine && removeLine(row.bankLine.id)}
+                        aria-label="Supprimer cette ligne"
+                        style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.8rem;"
+                      >
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+                    {/if}
                   </td>
                 </tr>
               {/each}
             </tbody>
           </table>
         </div>
+
+        <!-- Pied de tableau : Export pro -->
+        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+          <button
+            type="button"
+            onclick={exportReconciliationCsv}
+            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer;"
+          >
+            <i class="fa-solid fa-file-export" style="color: #4f46e5;"></i>
+            <span>Exporter le bilan CSV</span>
+          </button>
+        </div>
       {:else}
         <div style="text-align: center; padding: 22px; font-size: 0.84rem; color: var(--text-muted); background: var(--bg-card); border-radius: 16px; box-shadow: var(--neu-inset);">
-          Importez un fichier CSV ou ajoutez votre première ligne ci-dessus.
+          Recherchez vos opérations compta ci-dessus ou importez un CSV témoin (HelloAsso, SumUp, Stripe, Excel).
         </div>
       {/if}
     {/if}
