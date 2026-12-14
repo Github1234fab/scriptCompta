@@ -38,13 +38,61 @@
   let newLineLabel = $state('');
   let newLineAmount = $state('');
 
+  // Parseur de temporalité souple : "2026", "04/2026", "12/10/26", "12/10/2026"
+  /** @param {string} raw @param {boolean} isEnd @returns {string} */
+  function parseFlexibleDate(raw, isEnd) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    // Année seule : 2026
+    if (/^\d{4}$/.test(s)) {
+      return isEnd ? `${s}-12-31` : `${s}-01-01`;
+    }
+    // Mois/Année : 04/2026 ou 4/26
+    const mMy = s.match(/^(\d{1,2})[\/\-](\d{2}|\d{4})$/);
+    if (mMy) {
+      const mm = mMy[1].padStart(2, '0');
+      const yyyy = mMy[2].length === 2 ? `20${mMy[2]}` : mMy[2];
+      return isEnd ? `${yyyy}-${mm}-31` : `${yyyy}-${mm}-01`;
+    }
+    // Date complète : 12/10/26 ou 12/10/2026
+    const mDmy = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2}|\d{4})$/);
+    if (mDmy) {
+      const dd = mDmy[1].padStart(2, '0');
+      const mm = mDmy[2].padStart(2, '0');
+      const yyyy = mDmy[3].length === 2 ? `20${mDmy[3]}` : mDmy[3];
+      return `${yyyy}-${mm}-${dd}`;
+    }
+    // Format ISO déjà saisi
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    return '';
+  }
+
+  /** @param {any} t @param {string} fromRaw @param {string} toRaw */
+  function matchesDateRange(t, fromRaw, toRaw) {
+    const d = String(t.date || '').slice(0, 10);
+    if (!d) return true;
+    const f = fromRaw.trim();
+    const to = toRaw.trim();
+    if (!f && !to) return true;
+    const startIso = parseFlexibleDate(f, false);
+    // Si seul "Du" est rempli (ex: "2026" ou "04/2026"), borne automatiquement la fin à la même période !
+    const endIso = to ? parseFlexibleDate(to, true) : parseFlexibleDate(f, true);
+    if (startIso && d < startIso) return false;
+    if (endIso && d > endIso) return false;
+    return true;
+  }
+
   // Autocomplétion instantanée depuis la compta dès qu'on tape dans la barre principale
   let quickComptaMatches = $derived.by(() => {
     const q = newLineLabel.trim().toLowerCase();
-    if (q.length < 2) return [];
+    const hasDate = bankDateFrom.trim().length >= 4 || bankDateTo.trim().length >= 4;
+    if (q.length < 2 && !hasDate) return [];
     return bankCandidates.filter((/** @type {any} */ t) => {
-      const hay = `${t.libelle || ''} ${t.info || ''} ${t.compteAttribué || ''}`.toLowerCase();
-      return hay.includes(q);
+      if (q.length >= 2) {
+        const hay = `${t.libelle || ''} ${t.info || ''} ${t.compteAttribué || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return matchesDateRange(t, bankDateFrom, bankDateTo);
     });
   });
 
@@ -92,15 +140,9 @@
   /** @type {HTMLInputElement | null} */
   let csvFileInput = $state(null);
 
-  // Sélection depuis ma compta (comptes 707/706/606/607)
-  let showBankPicker = $state(false);
-  let bankSearch = $state('');
+  // Filtres de période pour la barre universelle (comptes 707/706/606/607)
   let bankDateFrom = $state('');
   let bankDateTo = $state('');
-  let bankAmountMin = $state('');
-  let bankAmountMax = $state('');
-  /** @type {string[]} */
-  let pickedTxIds = $state([]);
 
   let bankCandidates = $derived.by(() => {
     const existingIds = new Set((activeSession?.lines || []).map((l) => l.id));
@@ -113,69 +155,6 @@
       return !existingIds.has(`bank-${t.id}`);
     });
   });
-
-  let filteredBankCandidates = $derived.by(() => {
-    const q = bankSearch.trim().toLowerCase();
-    return bankCandidates.filter((/** @type {any} */ t) => {
-      if (q) {
-        const hay = `${t.libelle || ''} ${t.info || ''} ${t.compteAttribué || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      const d = String(t.date || '').slice(0, 10);
-      if (bankDateFrom && d && d < bankDateFrom) return false;
-      if (bankDateTo && d && d > bankDateTo) return false;
-      const amt = Number(t.credit || 0) > 0 ? Number(t.credit) : Number(t.debit || 0);
-      const minVal = parseFloat(String(bankAmountMin).replace(',', '.'));
-      const maxVal = parseFloat(String(bankAmountMax).replace(',', '.'));
-      if (!isNaN(minVal) && amt < minVal) return false;
-      if (!isNaN(maxVal) && amt > maxVal) return false;
-      return true;
-    });
-  });
-
-  function toggleAllFilteredBank() {
-    const ids = filteredBankCandidates.map((/** @type {any} */ t) => String(t.id));
-    const allChecked = ids.length > 0 && ids.every((id) => pickedTxIds.includes(id));
-    if (allChecked) {
-      pickedTxIds = pickedTxIds.filter((id) => !ids.includes(id));
-    } else {
-      pickedTxIds = Array.from(new Set([...pickedTxIds, ...ids]));
-    }
-  }
-
-  /** @param {string} id */
-  function togglePickTx(id) {
-    if (pickedTxIds.includes(id)) {
-      pickedTxIds = pickedTxIds.filter((x) => x !== id);
-    } else {
-      pickedTxIds = [...pickedTxIds, id];
-    }
-  }
-
-  function importPickedFromBank() {
-    if (!activeSession || pickedTxIds.length === 0) return;
-    const idSet = new Set(pickedTxIds);
-    /** @type {SaleLine[]} */
-    const imported = bankCandidates
-      .filter((/** @type {any} */ t) => idSet.has(String(t.id)))
-      .map((/** @type {any} */ t) => ({
-        id: `bank-${t.id}`,
-        type: Number(t.credit || 0) > 0 ? 'vente' : 'achat',
-        label: t.libelle || 'Opération bancaire',
-        amount: Number(t.credit || 0) > 0 ? Number(t.credit) : Number(t.debit || 0),
-        date: t.date || new Date().toISOString().split('T')[0]
-      }));
-
-    if (imported.length === 0) return;
-    const next = sessions.map((s) =>
-      s.id === activeSession.id ? { ...s, lines: [...imported, ...s.lines] } : s
-    );
-    sessions = next;
-    saveSessions($activeEntityId, next);
-    pickedTxIds = [];
-    showBankPicker = false;
-    showToast(`${imported.length} opération(s) ajoutée(s) depuis votre compta !`);
-  }
 
   $effect(() => {
     const loaded = loadSessions($activeEntityId);
@@ -401,17 +380,6 @@
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <button
             type="button"
-            onclick={() => {
-              showBankPicker = !showBankPicker;
-              if (showBankPicker) pickedTxIds = bankCandidates.map((/** @type {any} */ t) => String(t.id));
-            }}
-            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: 1px solid {showBankPicker ? '#4f46e5' : 'var(--border-color)'}; background: {showBankPicker ? '#4f46e5' : 'var(--bg-card)'}; box-shadow: var(--neu-raised-sm); color: {showBankPicker ? '#ffffff' : 'var(--text-main)'}; font-size: 0.76rem; font-weight: 700; cursor: pointer;"
-          >
-            <i class="fa-solid fa-building-columns" style="color: {showBankPicker ? '#ffffff' : '#10b981'};"></i>
-            <span>Ajouter depuis ma compta ({bankCandidates.length})</span>
-          </button>
-          <button
-            type="button"
             onclick={() => csvFileInput && csvFileInput.click()}
             style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.76rem; font-weight: 700; cursor: pointer;"
           >
@@ -438,108 +406,6 @@
     </div>
 
     {#if activeSession}
-      <!-- Sélecteur d'ajout depuis ma compta -->
-      {#if showBankPicker}
-        <div style="padding: 14px 16px; margin-bottom: 16px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-inset); border: 1px solid rgba(79, 70, 229, 0.25);">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
-            <span style="font-size: 0.82rem; font-weight: 800; color: var(--text-main);">
-              Sélectionnez les opérations de votre compta (707, 706, 606, 607) à ajouter dans « {activeSession.name} » :
-            </span>
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <button
-                type="button"
-                onclick={toggleAllFilteredBank}
-                style="padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.74rem; font-weight: 700; cursor: pointer;"
-              >
-                {filteredBankCandidates.length > 0 && filteredBankCandidates.every((t) => pickedTxIds.includes(String(t.id))) ? 'Tout décocher' : 'Tout cocher'}
-              </button>
-              <button
-                type="button"
-                disabled={pickedTxIds.length === 0}
-                onclick={importPickedFromBank}
-                style="padding: 6px 14px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.78rem; font-weight: 700; cursor: {pickedTxIds.length === 0 ? 'not-allowed' : 'pointer'}; opacity: {pickedTxIds.length === 0 ? 0.45 : 1};"
-              >
-                Ajouter ({pickedTxIds.length})
-              </button>
-              <button
-                type="button"
-                onclick={() => (showBankPicker = false)}
-                style="padding: 6px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.78rem; cursor: pointer;"
-              >
-                Fermer
-              </button>
-            </div>
-          </div>
-
-          <!-- Filtres rapides : mot-clé + période optionnelle -->
-          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px;">
-            <input
-              type="text"
-              bind:value={bankSearch}
-              placeholder="Filtrer par mot-clé (ex: buvette, miel, t-shirt)..."
-              style="flex: 1; min-width: 180px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.78rem; outline: none;"
-            />
-            <input
-              type="date"
-              bind:value={bankDateFrom}
-              title="Date de début (optionnel)"
-              style="padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
-            />
-            <span style="font-size: 0.74rem; color: var(--text-muted);">→</span>
-            <input
-              type="date"
-              bind:value={bankDateTo}
-              title="Date de fin (optionnel)"
-              style="padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
-            />
-            <input
-              type="number"
-              step="0.01"
-              bind:value={bankAmountMin}
-              placeholder="Min €"
-              title="Montant minimum (optionnel)"
-              style="width: 82px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
-            />
-            <input
-              type="number"
-              step="0.01"
-              bind:value={bankAmountMax}
-              placeholder="Max €"
-              title="Montant maximum (optionnel)"
-              style="width: 82px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
-            />
-          </div>
-
-          {#if filteredBankCandidates.length === 0}
-            <div style="font-size: 0.8rem; color: var(--text-muted); padding: 8px 0;">
-              Aucune opération ne correspond à vos critères.
-            </div>
-          {:else}
-            <div style="max-height: 240px; overflow-y: auto; padding: 4px 2px; display: flex; flex-direction: column; gap: 6px;">
-              {#each filteredBankCandidates as t}
-                {@const isCredit = Number(t.credit || 0) > 0}
-                <label style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 10px; background: var(--bg-container); cursor: pointer; font-size: 0.8rem;">
-                  <span style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-                    <input
-                      type="checkbox"
-                      checked={pickedTxIds.includes(String(t.id))}
-                      onchange={() => togglePickTx(String(t.id))}
-                      style="width: 15px; height: 15px; accent-color: #4f46e5; flex-shrink: 0;"
-                    />
-                    <span style="color: var(--text-muted); font-size: 0.74rem; white-space: nowrap;">{formatDateFr(t.date)}</span>
-                    <span style="font-weight: 700; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: rgba(79,70,229,0.1); color: #4f46e5;">{t.compteAttribué}</span>
-                    <span style="font-weight: 600; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{t.libelle}</span>
-                  </span>
-                  <span class="tito-num" style="font-weight: 700; white-space: nowrap; color: {isCredit ? '#10b981' : '#ef4444'};">
-                    {isCredit ? '+' : '−'} {Number(isCredit ? t.credit : t.debit).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                  </span>
-                </label>
-              {/each}
-            </div>
-          {/if}
-        </div>
-      {/if}
-
       <!-- 3 Compteurs : CA, Achats, Bénéfice / Perte -->
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
         <div style="background: var(--bg-card); box-shadow: var(--neu-raised-sm); border-radius: 16px; padding: 14px 16px;">
@@ -582,8 +448,22 @@
             type="text"
             bind:value={newLineLabel}
             required
-            placeholder="Rechercher dans ma compta (ex: Stand sandwichs) ou saisir un achat/vente..."
+            placeholder="Rechercher dans ma compta (mot-clé, compte 707/606...) ou saisir un achat/vente..."
             style="flex: 1; min-width: 220px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.82rem; outline: none;"
+          />
+          <input
+            type="text"
+            bind:value={bankDateFrom}
+            placeholder="Période (2026, 04/2026…)"
+            title="Filtrer par année (2026), mois (04/2026) ou date (12/10/26)"
+            style="width: 155px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.8rem; outline: none;"
+          />
+          <input
+            type="text"
+            bind:value={bankDateTo}
+            placeholder="→ Au"
+            title="Date de fin (optionnel)"
+            style="width: 95px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.8rem; outline: none;"
           />
           <input
             type="number"

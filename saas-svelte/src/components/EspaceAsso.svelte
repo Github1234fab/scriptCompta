@@ -2,9 +2,13 @@
   import Members from './Members.svelte';
   import Donations from './Donations.svelte';
   import Sales from './Sales.svelte';
-  import { openHelpGuide } from '../lib/store.js';
+  import { openHelpGuide, activeGestionSubTab } from '../lib/store.js';
 
   let activeTab = $state('members'); // 'members', 'donations', or 'sales'
+
+  $effect(() => {
+    activeGestionSubTab.set(activeTab);
+  });
 
   /** @param {'members' | 'donations' | 'sales'} tab */
   function handleActivateTab(tab) {

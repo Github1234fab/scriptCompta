@@ -97,6 +97,7 @@ export const appTheme = writable(initialTheme);
 // Guide compagnon Tito (activé par défaut, désactivable en 1 clic dans le header)
 const initialTitoGuide = (typeof window !== 'undefined' && localStorage.getItem('tito_guide_enabled') !== 'false');
 export const titoGuideEnabled = writable(initialTitoGuide);
+export const activeGestionSubTab = writable('members');
 export const categorizeSearchJump = writable('');
 /** @type {import('svelte/store').Writable<{ title: string, text: string, busy?: boolean } | null>} */
 export const titoLiveStatus = writable(null);

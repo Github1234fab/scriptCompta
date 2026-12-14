@@ -3,8 +3,13 @@
   import Sales from './Sales.svelte';
   import MeteoTresorerie from './MeteoTresorerie.svelte';
   import RadarEcheances from './RadarEcheances.svelte';
+  import { activeGestionSubTab } from '../lib/store.js';
 
   let activeTab = $state('tresorerie'); // 'tresorerie', 'echeances', or 'pieces'
+
+  $effect(() => {
+    activeGestionSubTab.set(activeTab);
+  });
 </script>
 
 <!-- Fine Discrete Contextual Tab Bar -->

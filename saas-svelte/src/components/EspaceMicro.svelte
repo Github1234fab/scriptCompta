@@ -1,11 +1,15 @@
 <script>
   import LivreRecettes from './LivreRecettes.svelte';
   import KpiCard from './KpiCard.svelte';
-  import { transactions, activeEntityId, entities, showToast } from '../lib/store.js';
+  import { transactions, activeEntityId, entities, showToast, activeGestionSubTab } from '../lib/store.js';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { name: 'Ma Structure' });
 
   let activeTab = $state('ca'); // 'ca', 'recettes', or 'achats'
+
+  $effect(() => {
+    activeGestionSubTab.set(activeTab);
+  });
 
   // Régimes Urssaf et taux officiels en vigueur
   /** @type {Record<string, { label: string, rate: number, plafondCA: number, franchiseTVA: number, franchiseTVAMajoree: number }>} */

@@ -9,7 +9,8 @@
     titoGuideEnabled,
     toggleTitoGuide,
     categorizeSearchJump,
-    titoLiveStatus
+    titoLiveStatus,
+    activeGestionSubTab
   } from '../lib/store.js';
   import { Categorizer } from '../lib/categorizer.js';
 
@@ -122,13 +123,19 @@
     return s + n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' €';
   }
 
-  // Réouvrir la bulle automatiquement sur desktop (et la replier sur mobile) quand on change d'écran
+  let contextKey = $derived(
+    $activeView === 'activity' || $activeView === 'workspace_asso'
+      ? `${$activeView}:${$activeGestionSubTab}`
+      : $activeView
+  );
+
+  // Réouvrir la bulle automatiquement sur desktop (et la replier sur mobile) quand on change d'écran ou d'onglet Gestion
   $effect(() => {
-    if ($activeView) {
-      if (dismissedForView && dismissedForView !== $activeView) {
+    if (contextKey) {
+      if (dismissedForView && dismissedForView !== contextKey) {
         dismissedForView = '';
       }
-      if (mobileOpenForView && mobileOpenForView !== $activeView) {
+      if (mobileOpenForView && mobileOpenForView !== contextKey) {
         mobileOpenForView = '';
       }
       showDeepDiag = false;
@@ -136,14 +143,14 @@
   });
 
   let isBubbleOpen = $derived(
-    isMobile ? mobileOpenForView === $activeView : dismissedForView !== $activeView
+    isMobile ? mobileOpenForView === contextKey : dismissedForView !== contextKey
   );
 
   function toggleBubble() {
     if (isMobile) {
-      mobileOpenForView = isBubbleOpen ? '' : $activeView;
+      mobileOpenForView = isBubbleOpen ? '' : contextKey;
     } else {
-      dismissedForView = isBubbleOpen ? $activeView : '';
+      dismissedForView = isBubbleOpen ? contextKey : '';
     }
   }
 
@@ -151,7 +158,7 @@
     if (isMobile) {
       mobileOpenForView = '';
     } else {
-      dismissedForView = $activeView;
+      dismissedForView = contextKey;
     }
   }
 
@@ -208,9 +215,92 @@
       };
     }
     if (view === 'activity' || view === 'workspace_asso' || view === 'members' || view === 'sales' || view === 'donations') {
+      const sub = view === 'members' || view === 'sales' || view === 'donations' ? view : $activeGestionSubTab;
+
+      if (sub === 'members') {
+        return {
+          title: 'Adhésions & Activités',
+          text: "Retrouvez ici tous vos encaissements d'adhésions (756) et d'activités (706). Importez votre fichier témoin CSV (2 colonnes : Nom ; Tarif) pour pointer qui est à jour ou en reste à régler. Pour corriger plusieurs comptes d'un coup, cliquez sur « Modifier plusieurs comptes ».",
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
+      if (sub === 'donations') {
+        return {
+          title: 'Dons & Mécénat',
+          text: 'Suivez ici vos dons et mécénats classés en compta et générez vos reçus fiscaux (Cerfa) en un clic pour chaque donateur.',
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
+      if (sub === 'sales') {
+        return {
+          title: 'Ventes & Manifestations',
+          text: "Créez une Nouvelle recette (buvette, boutique, produits…) avec le bouton +, puis tapez un mot-clé ou une période (ex : 2026, 04/2026) pour ajouter vos opérations depuis votre compta, ou importez un CSV (3 colonnes : Type Achat/Vente ; Libellé ; Montant). Tito calcule votre CA et votre bénéfice net.",
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
+      if (sub === 'ca') {
+        return {
+          title: "Chiffre d'affaires & URSSAF",
+          text: 'Sélectionnez votre régime pour estimer instantanément vos cotisations URSSAF et suivre vos plafonds de CA et de franchise TVA.',
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
+      if (sub === 'recettes') {
+        return {
+          title: 'Livre des recettes',
+          text: 'Consultez toutes vos recettes encaissées et attribuées, classées chronologiquement pour votre déclaration.',
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
+      if (sub === 'achats') {
+        return {
+          title: 'Registre des achats',
+          text: "Retrouvez l'ensemble de vos dépenses professionnelles attribuées pour suivre votre trésorerie réelle.",
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
+      if (sub === 'tresorerie') {
+        return {
+          title: 'Trésorerie & Prévisionnel',
+          text: "Visualisez l'évolution de votre trésorerie et anticipez vos prochains encaissements et décaissements.",
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
+      if (sub === 'echeances') {
+        return {
+          title: 'TVA & Échéances',
+          text: 'Gardez un œil sur vos prochaines échéances fiscales et sociales pour ne rien manquer.',
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
+      if (sub === 'pieces') {
+        return {
+          title: 'Pièces manquantes',
+          text: "Repérez en un coup d'œil les opérations qui attendent encore leur justificatif.",
+          ctaLabel: null,
+          ctaView: null,
+          hasDiag: false
+        };
+      }
       return {
         title: 'Espace Gestion',
-        text: "Créez une Nouvelle recette (buvette, boutique, produits, etc.) avec le bouton +, puis sélectionnez vos opérations depuis votre compta (sans rien réimporter). Pour importer un CSV : utilisez 2 colonnes « Nom ; Tarif » pour les adhésions, ou 3 colonnes « Type (Achat/Vente) ; Libellé ; Montant » pour vos ventes.",
+        text: 'Pilotez ici votre activité en temps réel à partir de vos opérations déjà classées.',
         ctaLabel: null,
         ctaView: null,
         hasDiag: false
