@@ -38,6 +38,57 @@
   let newLineLabel = $state('');
   let newLineAmount = $state('');
 
+  // Autocomplétion instantanée depuis la compta dès qu'on tape dans la barre principale
+  let quickComptaMatches = $derived.by(() => {
+    const q = newLineLabel.trim().toLowerCase();
+    if (q.length < 2) return [];
+    return bankCandidates.filter((/** @type {any} */ t) => {
+      const hay = `${t.libelle || ''} ${t.info || ''} ${t.compteAttribué || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  });
+
+  function addAllQuickMatches() {
+    if (!activeSession || quickComptaMatches.length === 0) return;
+    /** @type {SaleLine[]} */
+    const imported = quickComptaMatches.map((/** @type {any} */ t) => ({
+      id: `bank-${t.id}`,
+      type: Number(t.credit || 0) > 0 ? 'vente' : 'achat',
+      label: t.libelle || 'Opération bancaire',
+      amount: Number(t.credit || 0) > 0 ? Number(t.credit) : Number(t.debit || 0),
+      date: t.date || new Date().toISOString().split('T')[0]
+    }));
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, lines: [...imported, ...s.lines] } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    newLineLabel = '';
+    newLineAmount = '';
+    showToast(`${imported.length} opération(s) ajoutée(s) depuis votre compta !`);
+  }
+
+  /** @param {any} t */
+  function addSingleFromBank(t) {
+    if (!activeSession) return;
+    /** @type {SaleLine} */
+    const line = {
+      id: `bank-${t.id}`,
+      type: Number(t.credit || 0) > 0 ? 'vente' : 'achat',
+      label: t.libelle || 'Opération bancaire',
+      amount: Number(t.credit || 0) > 0 ? Number(t.credit) : Number(t.debit || 0),
+      date: t.date || new Date().toISOString().split('T')[0]
+    };
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, lines: [line, ...s.lines] } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    newLineLabel = '';
+    newLineAmount = '';
+    showToast(`Opération ajoutée depuis votre compta !`);
+  }
+
   /** @type {HTMLInputElement | null} */
   let csvFileInput = $state(null);
 
@@ -46,6 +97,8 @@
   let bankSearch = $state('');
   let bankDateFrom = $state('');
   let bankDateTo = $state('');
+  let bankAmountMin = $state('');
+  let bankAmountMax = $state('');
   /** @type {string[]} */
   let pickedTxIds = $state([]);
 
@@ -71,6 +124,11 @@
       const d = String(t.date || '').slice(0, 10);
       if (bankDateFrom && d && d < bankDateFrom) return false;
       if (bankDateTo && d && d > bankDateTo) return false;
+      const amt = Number(t.credit || 0) > 0 ? Number(t.credit) : Number(t.debit || 0);
+      const minVal = parseFloat(String(bankAmountMin).replace(',', '.'));
+      const maxVal = parseFloat(String(bankAmountMax).replace(',', '.'));
+      if (!isNaN(minVal) && amt < minVal) return false;
+      if (!isNaN(maxVal) && amt > maxVal) return false;
       return true;
     });
   });
@@ -434,6 +492,22 @@
               title="Date de fin (optionnel)"
               style="padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
             />
+            <input
+              type="number"
+              step="0.01"
+              bind:value={bankAmountMin}
+              placeholder="Min €"
+              title="Montant minimum (optionnel)"
+              style="width: 82px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
+            />
+            <input
+              type="number"
+              step="0.01"
+              bind:value={bankAmountMax}
+              placeholder="Max €"
+              title="Montant maximum (optionnel)"
+              style="width: 82px; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.76rem; outline: none;"
+            />
           </div>
 
           {#if filteredBankCandidates.length === 0}
@@ -490,42 +564,82 @@
         </div>
       </div>
 
-      <!-- Saisie rapide 1 ligne -->
-      <form
-        onsubmit={addLine}
-        style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;"
-      >
-        <select
-          bind:value={newLineType}
-          aria-label="Type"
-          style="padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+      <!-- Barre universelle : recherche instantanée dans ma compta OU saisie libre -->
+      <div style="position: relative; margin-bottom: 14px;">
+        <form
+          onsubmit={addLine}
+          style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"
         >
-          <option value="achat">Achat (−)</option>
-          <option value="vente">Vente (+)</option>
-        </select>
-        <input
-          type="text"
-          bind:value={newLineLabel}
-          required
-          placeholder="Ex : Pain, saucisses, bière, recette buvette..."
-          style="flex: 1; min-width: 190px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.82rem; outline: none;"
-        />
-        <input
-          type="number"
-          step="0.01"
-          min="0.01"
-          bind:value={newLineAmount}
-          required
-          placeholder="Montant €"
-          style="width: 120px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.82rem; outline: none;"
-        />
-        <button
-          type="submit"
-          style="padding: 8px 16px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
-        >
-          Ajouter
-        </button>
-      </form>
+          <select
+            bind:value={newLineType}
+            aria-label="Type"
+            style="padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+          >
+            <option value="achat">Achat (−)</option>
+            <option value="vente">Vente (+)</option>
+          </select>
+          <input
+            type="text"
+            bind:value={newLineLabel}
+            required
+            placeholder="Rechercher dans ma compta (ex: Stand sandwichs) ou saisir un achat/vente..."
+            style="flex: 1; min-width: 220px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.82rem; outline: none;"
+          />
+          <input
+            type="number"
+            step="0.01"
+            min="0.01"
+            bind:value={newLineAmount}
+            required
+            placeholder="Montant €"
+            style="width: 120px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.82rem; outline: none;"
+          />
+          <button
+            type="submit"
+            style="padding: 8px 16px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
+          >
+            Ajouter
+          </button>
+        </form>
+
+        {#if quickComptaMatches.length > 0}
+          <div style="margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: var(--bg-card); box-shadow: var(--neu-raised); border: 1px solid rgba(79, 70, 229, 0.28); display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span style="font-size: 0.72rem; font-weight: 800; color: #4f46e5; text-transform: uppercase; letter-spacing: 0.03em;">
+                Trouvé dans votre compta ({quickComptaMatches.length}) — cliquez pour ajouter :
+              </span>
+              {#if quickComptaMatches.length > 1}
+                <button
+                  type="button"
+                  onclick={addAllQuickMatches}
+                  style="padding: 4px 12px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.74rem; font-weight: 700; cursor: pointer;"
+                >
+                  Tout ajouter ({quickComptaMatches.length})
+                </button>
+              {/if}
+            </div>
+            <div style="max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;">
+            {#each quickComptaMatches as t}
+              {@const isCredit = Number(t.credit || 0) > 0}
+              <button
+                type="button"
+                onclick={() => addSingleFromBank(t)}
+                style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-container); cursor: pointer; text-align: left; font-family: inherit;"
+              >
+                <span style="display: flex; align-items: center; gap: 8px; min-width: 0;">
+                  <span style="color: var(--text-muted); font-size: 0.74rem; white-space: nowrap;">{formatDateFr(t.date)}</span>
+                  <span style="font-weight: 700; font-size: 0.7rem; padding: 1px 6px; border-radius: 999px; background: rgba(79,70,229,0.1); color: #4f46e5;">{t.compteAttribué}</span>
+                  <span style="font-weight: 600; color: var(--text-main); font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{t.libelle}</span>
+                </span>
+                <span class="tito-num" style="font-weight: 700; font-size: 0.84rem; white-space: nowrap; color: {isCredit ? '#10b981' : '#ef4444'};">
+                  {isCredit ? '+' : '−'} {Number(isCredit ? t.credit : t.debit).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                </span>
+              </button>
+            {/each}
+            </div>
+          </div>
+        {/if}
+      </div>
 
       <!-- Tableau simple et épuré -->
       {#if activeSession.lines.length > 0}
