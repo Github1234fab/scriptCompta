@@ -269,6 +269,46 @@
     newLineAmount = '';
   }
 
+  // Sélection tactile (clic ou glisser) dans le tableau des lignes déjà ajoutées
+  /** @type {string[]} */
+  let selectedLineIds = $state([]);
+  let isDraggingTable = $state(false);
+  /** @type {'select' | 'deselect'} */
+  let tableDragMode = $state('select');
+
+  /** @param {string} id */
+  function startTableDrag(id) {
+    const exists = selectedLineIds.includes(id);
+    tableDragMode = exists ? 'deselect' : 'select';
+    isDraggingTable = true;
+    selectedLineIds = exists
+      ? selectedLineIds.filter((x) => x !== id)
+      : [...selectedLineIds, id];
+  }
+
+  /** @param {string} id */
+  function continueTableDrag(id) {
+    if (!isDraggingTable) return;
+    if (tableDragMode === 'select' && !selectedLineIds.includes(id)) {
+      selectedLineIds = [...selectedLineIds, id];
+    } else if (tableDragMode === 'deselect' && selectedLineIds.includes(id)) {
+      selectedLineIds = selectedLineIds.filter((x) => x !== id);
+    }
+  }
+
+  function removeSelectedLines() {
+    if (!activeSession || selectedLineIds.length === 0) return;
+    const idSet = new Set(selectedLineIds);
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, lines: s.lines.filter((l) => !idSet.has(l.id)) } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    const count = selectedLineIds.length;
+    selectedLineIds = [];
+    showToast(`${count} ligne(s) supprimée(s).`);
+  }
+
   /** @param {string} lineId */
   function removeLine(lineId) {
     if (!activeSession) return;
@@ -356,7 +396,16 @@
   }
 </script>
 
-<svelte:window onmouseup={() => (isDraggingSelect = false)} onpointerup={() => (isDraggingSelect = false)} />
+<svelte:window
+  onmouseup={() => {
+    isDraggingSelect = false;
+    isDraggingTable = false;
+  }}
+  onpointerup={() => {
+    isDraggingSelect = false;
+    isDraggingTable = false;
+  }}
+/>
 
 <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
   <!-- En-tête unique -->
@@ -591,9 +640,34 @@
         {/if}
       </div>
 
-      <!-- Tableau simple et épuré -->
+      <!-- Tableau simple et épuré (avec sélection tactile clic / glisser) -->
       {#if activeSession.lines.length > 0}
-        <div style="overflow-x: auto; border-radius: 16px; border: 1px solid var(--border-color); background: var(--bg-card);">
+        {#if selectedLineIds.length > 0}
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 14px; margin-bottom: 8px; border-radius: 12px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
+            <span style="font-size: 0.78rem; font-weight: 700; color: #4f46e5;">
+              {selectedLineIds.length} ligne{selectedLineIds.length > 1 ? 's' : ''} sélectionnée{selectedLineIds.length > 1 ? 's' : ''}
+            </span>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <button
+                type="button"
+                onclick={() => (selectedLineIds = [])}
+                style="padding: 4px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; cursor: pointer;"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onclick={removeSelectedLines}
+                style="padding: 5px 12px; border-radius: 999px; border: none; background: #ef4444; color: #ffffff; font-size: 0.75rem; font-weight: 700; cursor: pointer;"
+              >
+                <i class="fa-solid fa-trash-can" style="margin-right: 4px;"></i>
+                Supprimer ({selectedLineIds.length})
+              </button>
+            </div>
+          </div>
+        {/if}
+
+        <div style="overflow-x: auto; border-radius: 16px; border: 1px solid var(--border-color); background: var(--bg-card); user-select: none;">
           <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
             <thead>
               <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
@@ -605,7 +679,16 @@
             </thead>
             <tbody>
               {#each activeSession.lines as line}
-                <tr style="border-bottom: 1px solid var(--border-color);">
+                {@const isRowSelected = selectedLineIds.includes(line.id)}
+                <tr
+                  onmousedown={(e) => {
+                    if (/** @type {HTMLElement} */ (e.target).closest('button')) return;
+                    e.preventDefault();
+                    startTableDrag(line.id);
+                  }}
+                  onmouseenter={() => continueTableDrag(line.id)}
+                  style="border-bottom: 1px solid var(--border-color); cursor: pointer; transition: background 0.12s ease; {isRowSelected ? 'background: rgba(79, 70, 229, 0.08); box-shadow: inset 3px 0 0 #4f46e5;' : ''}"
+                >
                   <td style="padding: 10px 14px;">
                     <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; {line.type === 'vente' ? 'background: rgba(16,185,129,0.14); color: #059669;' : 'background: rgba(239,68,68,0.12); color: #dc2626;'}">
                       {line.type === 'vente' ? 'VENTE' : 'ACHAT'}
