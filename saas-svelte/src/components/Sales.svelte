@@ -1,5 +1,6 @@
 <script>
   import { activeEntityId, entities, transactions, showToast, formatDateFr } from '../lib/store.js';
+  import { reconcile, aggregateWitnessIfLarge } from '../lib/reconcileEngine.js';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
   let accountingModel = $derived(activeEntity?.model || 'asso');
@@ -8,8 +9,8 @@
   );
 
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, date: string }} SaleLine */
-  /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, fee?: number, paymentMethod?: string, date: string }} WitnessLine */
-  /** @typedef {{ id: string, name: string, date: string, lines: SaleLine[], witnessLines?: WitnessLine[], witnessFileName?: string }} SaleSession */
+  /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, fee?: number, paymentMethod?: string, ref?: string, date: string, aggregatedCount?: number }} WitnessLine */
+  /** @typedef {{ id: string, name: string, date: string, lines: SaleLine[], witnessLines?: WitnessLine[], witnessFileName?: string, manualLinks?: Record<string, string[]>, unlinkedIds?: string[] }} SaleSession */
 
   /** @param {string} entityId @returns {SaleSession[]} */
   function loadSessions(entityId) {
@@ -352,196 +353,78 @@
     showToast('Modèle CSV téléchargé !');
   }
 
-  /** @param {string} s */
-  function normalizeTokens(s) {
-    return String(s || '')
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, ' ')
-      .split(/\s+/)
-      .filter((w) => w.length >= 4 && !/^(vente|achat|stand|paiement|virement|helloasso|sumup|stripe|manifestation|commande)$/.test(w));
+  // Moteur universel de rapprochement (centimes + scoring + anti-faux positif + Lier/Délier)
+  let reconciliation = $derived.by(() =>
+    reconcile({
+      bankLines: activeSession?.lines || [],
+      witnessLines: activeSession?.witnessLines || [],
+      manualLinks: activeSession?.manualLinks || {},
+      unlinkedIds: activeSession?.unlinkedIds || []
+    })
+  );
+
+  // Mode Lier / Délier manuel (50/50 : Tito propose, l'utilisateur décide)
+  let linkingBankId = $state('');
+  /** @type {string[]} */
+  let linkingPickedWitnessIds = $state([]);
+
+  /** @param {string} bankId */
+  function openLinkPicker(bankId) {
+    if (linkingBankId === bankId) {
+      linkingBankId = '';
+      linkingPickedWitnessIds = [];
+      return;
+    }
+    linkingBankId = bankId;
+    linkingPickedWitnessIds = [];
   }
 
-  /** @param {string} a @param {string} b */
-  function labelOverlapScore(a, b) {
-    const ta = normalizeTokens(a);
-    const tb = new Set(normalizeTokens(b));
-    if (ta.length === 0 || tb.size === 0) return 0;
-    let hits = 0;
-    for (const w of ta) {
-      if (tb.has(w)) hits++;
-    }
-    return hits / Math.max(1, Math.min(ta.length, tb.size));
+  /** @param {string} wId */
+  function toggleLinkWitness(wId) {
+    linkingPickedWitnessIds = linkingPickedWitnessIds.includes(wId)
+      ? linkingPickedWitnessIds.filter((x) => x !== wId)
+      : [...linkingPickedWitnessIds, wId];
   }
 
-  // Moteur de rapprochement Banque (Compta) vs Export Témoin (HelloAsso, SumUp, Stripe, Facturier, Excel)
-  let reconciliation = $derived.by(() => {
-    const bankLines = activeSession?.lines || [];
-    const witnessLines = activeSession?.witnessLines || [];
-    const hasWitness = witnessLines.length > 0;
+  function confirmManualLink() {
+    if (!activeSession || !linkingBankId || linkingPickedWitnessIds.length === 0) return;
+    const nextLinks = { ...(activeSession.manualLinks || {}), [linkingBankId]: [...linkingPickedWitnessIds] };
+    const nextUnlinked = (activeSession.unlinkedIds || []).filter((id) => id !== linkingBankId);
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, manualLinks: nextLinks, unlinkedIds: nextUnlinked } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    linkingBankId = '';
+    linkingPickedWitnessIds = [];
+    showToast('Rapprochement manuel validé !');
+  }
 
-    /** @type {Set<string>} */
-    const usedWitness = new Set();
-    /** @type {Array<{ id: string, bankLine: SaleLine | null, witnessMatched: WitnessLine[], type: 'vente' | 'achat', label: string, date: string, bankAmt: number | null, expectedAmt: number | null, diff: number | null, status: 'matched' | 'fee' | 'batch' | 'diff' | 'bank_only' | 'missing' }>} */
-    const rows = [];
-
-    // Étape 1 : Rapprochement 1-pour-1 (montant exact, net de frais, ou fort chevauchement de libellé)
-    /** @type {SaleLine[]} */
-    const unmatchedBank = [];
-    for (const b of bankLines) {
-      if (!hasWitness) {
-        rows.push({
-          id: b.id,
-          bankLine: b,
-          witnessMatched: [],
-          type: b.type,
-          label: b.label,
-          date: b.date,
-          bankAmt: Number(b.amount || 0),
-          expectedAmt: null,
-          diff: null,
-          status: 'bank_only'
-        });
-        continue;
-      }
-
-      let best = null;
-      let bestScore = -1;
-      let bestStatus = /** @type {'matched' | 'fee' | 'diff'} */ ('matched');
-
-      for (const w of witnessLines) {
-        if (usedWitness.has(w.id) || w.type !== b.type) continue;
-        const bAmt = Number(b.amount || 0);
-        const wAmt = Number(w.amount || 0);
-        const wFee = Number(w.fee || 0);
-        const overlap = labelOverlapScore(b.label, w.label);
-        const exactAmt = Math.abs(bAmt - wAmt) < 0.02;
-        const netFeeAmt = wFee > 0 && Math.abs(bAmt - (wAmt - wFee)) < 0.05;
-
-        if (exactAmt) {
-          const sc = 100 + overlap * 50;
-          if (sc > bestScore) {
-            bestScore = sc;
-            best = w;
-            bestStatus = 'matched';
-          }
-        } else if (netFeeAmt) {
-          const sc = 90 + overlap * 50;
-          if (sc > bestScore) {
-            bestScore = sc;
-            best = w;
-            bestStatus = 'fee';
-          }
-        } else if (overlap >= 0.45) {
-          const sc = 40 + overlap * 40;
-          if (sc > bestScore) {
-            bestScore = sc;
-            best = w;
-            bestStatus = 'diff';
-          }
-        }
-      }
-
-      if (best) {
-        usedWitness.add(best.id);
-        const bAmt = Number(b.amount || 0);
-        const wAmt = Number(best.amount || 0);
-        rows.push({
-          id: b.id,
-          bankLine: b,
-          witnessMatched: [best],
-          type: b.type,
-          label: b.label,
-          date: b.date,
-          bankAmt: bAmt,
-          expectedAmt: wAmt,
-          diff: bAmt - wAmt,
-          status: bestStatus
-        });
-      } else {
-        unmatchedBank.push(b);
-      }
-    }
-
-    // Étape 2 : Rapprochement par lot 1-pour-N (ex : 1 virement HelloAsso / SumUp = N ventes témoin)
-    if (hasWitness && unmatchedBank.length > 0) {
-      for (const b of unmatchedBank) {
-        const remainingSameType = witnessLines.filter((w) => !usedWitness.has(w.id) && w.type === b.type);
-        const sumRemaining = remainingSameType.reduce((s, w) => s + Number(w.amount || 0), 0);
-        const sumFees = remainingSameType.reduce((s, w) => s + Number(w.fee || 0), 0);
-        const bAmt = Number(b.amount || 0);
-
-        const isExactBatch = remainingSameType.length > 1 && Math.abs(bAmt - sumRemaining) < 0.05;
-        const isFeeBatch =
-          remainingSameType.length > 1 &&
-          ((sumFees > 0 && Math.abs(bAmt - (sumRemaining - sumFees)) < 0.1) ||
-            (bAmt < sumRemaining && (sumRemaining - bAmt) / sumRemaining <= 0.05));
-
-        if (isExactBatch || isFeeBatch) {
-          remainingSameType.forEach((w) => usedWitness.add(w.id));
-          rows.push({
-            id: b.id,
-            bankLine: b,
-            witnessMatched: remainingSameType,
-            type: b.type,
-            label: b.label,
-            date: b.date,
-            bankAmt: bAmt,
-            expectedAmt: sumRemaining,
-            diff: bAmt - sumRemaining,
-            status: isExactBatch ? 'batch' : 'fee'
-          });
-        } else {
-          rows.push({
-            id: b.id,
-            bankLine: b,
-            witnessMatched: [],
-            type: b.type,
-            label: b.label,
-            date: b.date,
-            bankAmt: bAmt,
-            expectedAmt: null,
-            diff: null,
-            status: 'bank_only'
-          });
-        }
-      }
-    }
-
-    // Étape 3 : Lignes du fichier témoin jamais encaissées en banque (impayés / espèces non déposées)
-    for (const w of witnessLines) {
-      if (usedWitness.has(w.id)) continue;
-      const wAmt = Number(w.amount || 0);
-      rows.push({
-        id: w.id,
-        bankLine: null,
-        witnessMatched: [w],
-        type: w.type,
-        label: w.label,
-        date: w.date,
-        bankAmt: 0,
-        expectedAmt: wAmt,
-        diff: -wAmt,
-        status: 'missing'
-      });
-    }
-
-    const totalExpectedVentes = witnessLines
-      .filter((w) => w.type === 'vente')
-      .reduce((s, w) => s + Number(w.amount || 0), 0);
-    const ecartGlobal = hasWitness ? totalVentes - totalExpectedVentes : null;
-
-    return { rows, hasWitness, totalExpectedVentes, ecartGlobal };
-  });
+  /** @param {string} bankId */
+  function unlinkBankRow(bankId) {
+    if (!activeSession) return;
+    const nextLinks = { ...(activeSession.manualLinks || {}) };
+    delete nextLinks[bankId];
+    const nextUnlinked = Array.from(new Set([...(activeSession.unlinkedIds || []), bankId]));
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, manualLinks: nextLinks, unlinkedIds: nextUnlinked } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    showToast('Lien retiré — vous pouvez le relier manuellement.');
+  }
 
   function clearWitnessCsv() {
     if (!activeSession) return;
     const next = sessions.map((s) =>
-      s.id === activeSession.id ? { ...s, witnessLines: [], witnessFileName: '' } : s
+      s.id === activeSession.id
+        ? { ...s, witnessLines: [], witnessFileName: '', manualLinks: {}, unlinkedIds: [] }
+        : s
     );
     sessions = next;
     saveSessions($activeEntityId, next);
+    linkingBankId = '';
+    linkingPickedWitnessIds = [];
     showToast('Fichier témoin retiré.');
   }
 
@@ -550,9 +433,11 @@
     const header = 'Type;Libellé;Banque (€);Attendu CSV (€);Écart (€);Statut';
     const statusLabels = {
       matched: 'Rapproché',
+      manual: 'Rapproché (manuel)',
       batch: 'Rapproché (lot)',
       fee: 'Frais TPE / Commission',
-      diff: 'Écart détecté',
+      suggested: 'À valider',
+      diff: 'À vérifier',
       bank_only: 'Banque seule',
       missing: 'Non encaissé'
     };
@@ -626,14 +511,23 @@
       let idxStatus = -1;
       let idxPay = -1;
 
+      let idxRef = -1;
+
       if (hasHeader) {
         idxDate = firstCols.findIndex((c) => /date/.test(c));
-        idxAmount = firstCols.findIndex((c) => /montant total|montant ttc|total ttc|montant brut|montant|amount|total|prix/.test(c));
+        // Priorité stricte : montant brut / total / ttc / net AVANT prix (évite de prendre prix_unitaire !)
+        idxAmount = firstCols.findIndex((c) => /montant[_ ]?(brut|total|ttc)|total[_ ]?ttc|amount/.test(c));
+        if (idxAmount === -1) idxAmount = firstCols.findIndex((c) => /montant|total/.test(c) && !/unitaire/.test(c));
+        if (idxAmount === -1) idxAmount = firstCols.findIndex((c) => /prix/.test(c) && !/unitaire/.test(c));
+        if (idxAmount === -1) idxAmount = firstCols.findIndex((c) => /prix/.test(c));
+
         idxFee = firstCols.findIndex((c) => /frais|commission|fee/.test(c));
         idxType = firstCols.findIndex((c) => /^type$|sens|categorie/.test(c));
-        idxStatus = firstCols.findIndex((c) => /statut|status|etat/.test(c));
+        idxStatus = firstCols.findIndex((c) => /statut[_ ]?paiement|statut|status|etat/.test(c));
         idxPay = firstCols.findIndex((c) => /moyen|paiement|payment|mode/.test(c));
-        idxLabel = firstCols.findIndex((c) => /libelle|description|produit|article|tarif|campagne|objet|client|nom/.test(c));
+        idxRef = firstCols.findIndex((c) => /reference|ref[_ ]?virement/.test(c));
+        idxLabel = firstCols.findIndex((c) => /libelle|description|produit|article|tarif|objet/.test(c));
+        if (idxLabel === -1) idxLabel = firstCols.findIndex((c) => /campagne|evenement|client|nom/.test(c));
       }
 
       /** @type {WitnessLine[]} */
@@ -656,6 +550,7 @@
         let feeRaw = idxFee >= 0 ? (rawCols[idxFee] || '') : '';
         let dateRaw = idxDate >= 0 ? (rawCols[idxDate] || '') : '';
         let payRaw = idxPay >= 0 ? (rawCols[idxPay] || '') : '';
+        let refRaw = idxRef >= 0 ? (rawCols[idxRef] || '') : '';
 
         // Fallback intelligent pour CSV libre sans en-tête (ex : Excel/Numbers maison)
         if (!hasHeader || (!label && !amountRaw)) {
@@ -689,6 +584,7 @@
           amount: Math.abs(num),
           fee: Math.abs(fee),
           paymentMethod: payRaw,
+          ref: refRaw,
           date: parseFlexibleDate(dateRaw, false) || new Date().toISOString().split('T')[0]
         });
       }
@@ -698,14 +594,20 @@
         return;
       }
 
+      const { lines: finalWitness, aggregated, originalCount } = aggregateWitnessIfLarge(imported, 30);
+
       const next = sessions.map((s) =>
         s.id === activeSession.id
-          ? { ...s, witnessLines: imported, witnessFileName: file.name }
+          ? { ...s, witnessLines: finalWitness, witnessFileName: file.name, manualLinks: {}, unlinkedIds: [] }
           : s
       );
       sessions = next;
       saveSessions($activeEntityId, next);
-      showToast(`Fichier témoin « ${file.name} » chargé (${imported.length} ligne${imported.length > 1 ? 's' : ''}) — rapprochement calculé !`);
+      showToast(
+        aggregated
+          ? `« ${file.name} » (${originalCount} lignes) synthétisé en ${finalWitness.length} totaux — rapprochement calculé !`
+          : `Fichier témoin « ${file.name} » chargé (${finalWitness.length} ligne${finalWitness.length > 1 ? 's' : ''}) — rapprochement calculé !`
+      );
     };
     reader.readAsText(file, 'UTF-8');
     if (e.target) e.target.value = '';
@@ -1051,13 +953,9 @@
                   </td>
                   <td style="padding: 10px 14px; font-weight: 600; color: var(--text-main);">
                     <div>{row.label}</div>
-                    {#if row.witnessMatched.length > 1}
+                    {#if row.explanation}
                       <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">
-                        Rapproché avec {row.witnessMatched.length} lignes du CSV témoin
-                      </div>
-                    {:else if row.witnessMatched.length === 1 && row.bankLine && row.witnessMatched[0].label !== row.label}
-                      <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">
-                        CSV : {row.witnessMatched[0].label}
+                        {row.explanation}
                       </div>
                     {/if}
                   </td>
@@ -1084,19 +982,45 @@
                       {/if}
                     </td>
                     <td style="padding: 10px 14px; text-align: center; white-space: nowrap;">
-                      {#if row.status === 'matched'}
-                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #059669;">Rapproché</span>
-                      {:else if row.status === 'batch'}
-                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #059669;">Lot ({row.witnessMatched.length})</span>
-                      {:else if row.status === 'fee'}
-                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #d97706;">Frais TPE</span>
-                      {:else if row.status === 'diff'}
-                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #d97706;">Écart</span>
-                      {:else if row.status === 'missing'}
-                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(239,68,68,0.14); color: #dc2626;">Non encaissé</span>
-                      {:else}
-                        <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(59,130,246,0.12); color: #2563eb;">Banque seule</span>
-                      {/if}
+                      <div style="display: inline-flex; align-items: center; gap: 6px;">
+                        {#if row.status === 'matched' || row.status === 'manual'}
+                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #059669;">
+                            {row.status === 'manual' ? 'Lié' : 'Rapproché'}
+                          </span>
+                        {:else if row.status === 'batch'}
+                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #059669;">Lot ({row.witnessMatched.length})</span>
+                        {:else if row.status === 'fee'}
+                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #d97706;">Frais TPE</span>
+                        {:else if row.status === 'suggested'}
+                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(79,70,229,0.12); color: #4f46e5;">À valider</span>
+                        {:else if row.status === 'diff'}
+                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #d97706;">À vérifier</span>
+                        {:else if row.status === 'missing'}
+                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(239,68,68,0.14); color: #dc2626;">Non encaissé</span>
+                        {:else}
+                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(59,130,246,0.12); color: #2563eb;">Banque seule</span>
+                        {/if}
+
+                        {#if row.bankLine && row.witnessMatched.length > 0}
+                          <button
+                            type="button"
+                            onclick={() => row.bankLine && unlinkBankRow(row.bankLine.id)}
+                            title="Délier pour rapprocher manuellement"
+                            style="padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-muted); font-size: 0.68rem; font-weight: 700; cursor: pointer;"
+                          >
+                            Délier
+                          </button>
+                        {:else if row.bankLine && reconciliation.availableWitness.length > 0}
+                          <button
+                            type="button"
+                            onclick={() => row.bankLine && openLinkPicker(row.bankLine.id)}
+                            title="Relier manuellement à une ou plusieurs lignes du CSV témoin"
+                            style="padding: 2px 8px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.68rem; font-weight: 700; cursor: pointer;"
+                          >
+                            Lier
+                          </button>
+                        {/if}
+                      </div>
                     </td>
                   {/if}
                   <td style="padding: 10px 14px; text-align: right;">
@@ -1112,6 +1036,47 @@
                     {/if}
                   </td>
                 </tr>
+                {#if row.bankLine && linkingBankId === row.bankLine.id}
+                  <tr style="background: rgba(79, 70, 229, 0.05); border-bottom: 1px solid var(--border-color);">
+                    <td colspan={reconciliation.hasWitness ? 7 : 4} style="padding: 10px 14px;">
+                      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+                        <span style="font-size: 0.76rem; font-weight: 800; color: #4f46e5;">
+                          Sélectionnez 1 ou plusieurs lignes du CSV témoin à lier à cette remise bancaire :
+                        </span>
+                        <div style="display: flex; gap: 6px;">
+                          <button
+                            type="button"
+                            onclick={() => (linkingBankId = '')}
+                            style="padding: 4px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.74rem; cursor: pointer;"
+                          >
+                            Annuler
+                          </button>
+                          <button
+                            type="button"
+                            disabled={linkingPickedWitnessIds.length === 0}
+                            onclick={confirmManualLink}
+                            style="padding: 4px 12px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.74rem; font-weight: 700; cursor: {linkingPickedWitnessIds.length === 0 ? 'not-allowed' : 'pointer'}; opacity: {linkingPickedWitnessIds.length === 0 ? 0.5 : 1};"
+                          >
+                            Valider le lien ({linkingPickedWitnessIds.length})
+                          </button>
+                        </div>
+                      </div>
+                      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        {#each reconciliation.availableWitness as w}
+                          {@const picked = linkingPickedWitnessIds.includes(w.id)}
+                          <button
+                            type="button"
+                            onclick={() => toggleLinkWitness(w.id)}
+                            style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid {picked ? '#4f46e5' : 'var(--border-color)'}; background: {picked ? 'rgba(79,70,229,0.12)' : 'var(--bg-container)'}; color: var(--text-main); font-size: 0.75rem; font-weight: 600; cursor: pointer;"
+                          >
+                            <span>{w.label}</span>
+                            <strong class="tito-num" style="color: #4f46e5;">{Number(w.amount).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €</strong>
+                          </button>
+                        {/each}
+                      </div>
+                    </td>
+                  </tr>
+                {/if}
               {/each}
             </tbody>
           </table>
