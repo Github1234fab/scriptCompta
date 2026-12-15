@@ -286,6 +286,7 @@
           }
 
           const importId = 'import_' + Date.now();
+          const importDate = new Date().toISOString();
           const currentEntId = $activeEntityId;
 
           // Préparation et assignation des métadonnées
@@ -293,6 +294,8 @@
             id: `imported_${Date.now()}_${idx}`,
             entityId: currentEntId,
             importId,
+            importFileName: file.name || 'Relevé CSV',
+            importDate,
             date: t.date || new Date().toISOString().split('T')[0],
             libelle: t.libelle || "Opération sans libellé",
             debit: t.debit || 0,
@@ -970,6 +973,54 @@
       updateTransactions(recatted);
 
       showToast(`Import "${fileName}" annulé avec succès.`);
+    }
+  }
+
+  // Historique des relevés importés (groupés par importId, zéro stockage supplémentaire)
+  let showImportsModal = $state(false);
+
+  let importBatches = $derived.by(() => {
+    /** @type {Map<string, { id: string, fileName: string, importDate: string, count: number, minDate: string, maxDate: string }>} */
+    const map = new Map();
+    for (const tx of currentStructureTx) {
+      const id = tx.importId || 'legacy';
+      const existing = map.get(id);
+      const d = String(tx.date || '').slice(0, 10);
+      if (existing) {
+        existing.count++;
+        if (d && (!existing.minDate || d < existing.minDate)) existing.minDate = d;
+        if (d && (!existing.maxDate || d > existing.maxDate)) existing.maxDate = d;
+      } else {
+        const tsFromId = id.startsWith('import_') ? Number(id.replace('import_', '')) : 0;
+        const fallbackDate = tsFromId && !isNaN(tsFromId) ? new Date(tsFromId).toISOString() : '';
+        map.set(id, {
+          id,
+          fileName: tx.importFileName || (id === 'legacy' ? 'Import précédent' : `Relevé (${id.slice(-6)})`),
+          importDate: tx.importDate || fallbackDate,
+          count: 1,
+          minDate: d,
+          maxDate: d
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => (b.importDate || '').localeCompare(a.importDate || ''));
+  });
+
+  /** @param {string} batchId @param {string} fileName @param {number} count */
+  function supprimerImportBatch(batchId, fileName, count) {
+    if (!confirm(`Supprimer le relevé « ${fileName} » (${count} opération${count > 1 ? 's' : ''}) ?\n\nSeules les opérations issues de ce fichier seront supprimées.`)) {
+      return;
+    }
+    const remaining = $transactions.filter((tx) => {
+      const isSameEntity = !tx.entityId || tx.entityId === $activeEntityId;
+      if (!isSameEntity) return true;
+      const txBatch = tx.importId || 'legacy';
+      return txBatch !== batchId;
+    });
+    updateTransactions(remaining);
+    showToast(`Relevé « ${fileName} » supprimé (${count} opération${count > 1 ? 's' : ''}).`);
+    if (importBatches.length <= 1) {
+      showImportsModal = false;
     }
   }
 
@@ -1809,6 +1860,19 @@
           <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--color-accent);"></i>
           <span>Mémoire Tito</span>
         </button>
+
+        <!-- Pilule Historique des imports (supprimer un relevé précis par ID) -->
+        {#if importBatches.length > 0}
+          <button
+            type="button"
+            class="releve-action-pill"
+            onclick={() => (showImportsModal = true)}
+            title="Voir et supprimer un relevé importé en particulier"
+          >
+            <i class="fa-solid fa-clock-rotate-left" style="color: var(--color-accent);"></i>
+            <span>Mes imports ({importBatches.length})</span>
+          </button>
+        {/if}
 
         <!-- Bouton discret Vider le relevé -->
         {#if currentStructureTx.length > 0}
@@ -3861,6 +3925,74 @@
         </button>
       </div>
 
+    </div>
+  </div>
+{/if}
+
+{#if showImportsModal}
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+  <div
+    onclick={() => (showImportsModal = false)}
+    style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px;"
+  >
+    <div
+      onclick={(e) => e.stopPropagation()}
+      style="width: 100%; max-width: 540px; max-height: 82vh; overflow-y: auto; background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 22px 24px; box-shadow: var(--neu-raised);"
+    >
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <h3 style="margin: 0; font-family: var(--font-title); font-size: 1.05rem; font-weight: 800; color: var(--text-main);">
+            Mes relevés importés ({importBatches.length})
+          </h3>
+          <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: var(--text-muted);">
+            Supprimez un relevé précis sans toucher aux autres opérations de votre espace.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick={() => (showImportsModal = false)}
+          aria-label="Fermer"
+          style="width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-muted); cursor: pointer;"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      {#if importBatches.length === 0}
+        <div style="text-align: center; padding: 20px; font-size: 0.84rem; color: var(--text-muted); background: var(--bg-card); border-radius: 14px; box-shadow: var(--neu-inset);">
+          Aucun relevé importé dans cet espace.
+        </div>
+      {:else}
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          {#each importBatches as batch}
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--bg-card); box-shadow: var(--neu-raised-sm);">
+              <div style="min-width: 0;">
+                <div style="font-size: 0.85rem; font-weight: 800; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                  <i class="fa-solid fa-file-csv" style="color: #4f46e5; margin-right: 6px;"></i>
+                  {batch.fileName}
+                </div>
+                <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 3px;">
+                  <strong>{batch.count}</strong> opération{batch.count > 1 ? 's' : ''}
+                  {#if batch.minDate && batch.maxDate}
+                    · du {formatDateFr(batch.minDate)} au {formatDateFr(batch.maxDate)}
+                  {/if}
+                  {#if batch.importDate}
+                    · importé le {new Date(batch.importDate).toLocaleDateString('fr-FR')}
+                  {/if}
+                </div>
+              </div>
+              <button
+                type="button"
+                onclick={() => supprimerImportBatch(batch.id, batch.fileName, batch.count)}
+                style="display: inline-flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(239,68,68,0.3); background: var(--bg-container); color: #ef4444; font-size: 0.74rem; font-weight: 700; cursor: pointer; flex-shrink: 0;"
+              >
+                <i class="fa-solid fa-trash-can"></i>
+                <span>Supprimer</span>
+              </button>
+            </div>
+          {/each}
+        </div>
+      {/if}
     </div>
   </div>
 {/if}
