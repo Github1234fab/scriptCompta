@@ -1052,6 +1052,25 @@
   }
 
   /** @param {any} tx */
+  function detectPaymentBadge(tx) {
+    if (tx?.typeOperation) return tx.typeOperation;
+    const lbl = String(tx?.libelle || '').toUpperCase();
+    if (/\b(REM\s*CHQ|CHQ|CHEQUE|CHÈQUE)\b/.test(lbl)) return 'Chèque';
+    if (/\b(REM\s*ESP|ESPECE|ESPÈCE)\b/.test(lbl)) return 'Espèces';
+    if (/\b(SUMUP|ZETTLE|SQUARE|TPE)\b/.test(lbl)) return 'TPE / CB';
+    if (/\b(HELLOASSO|STRIPE|PAYPAL|SHOPIFY)\b/.test(lbl)) return 'En ligne';
+    if (/\b(PRLV|PRELEV|PRÉLÈV)\b/.test(lbl)) return 'Prélèvement';
+    if (/\b(VIR|VIREMENT)\b/.test(lbl)) return 'Virement';
+    if (/\b(CB|CARTE)\b/.test(lbl)) return 'Carte';
+    return 'Opération';
+  }
+
+  /** @param {any} tx */
+  function isBatchOperation(tx) {
+    return /\b(REM\s*CHQ|BATCH|PAYOUT|LOT|REMISE)\b/i.test(String(tx?.libelle || ''));
+  }
+
+  /** @param {any} tx */
   function getSuggestionForTx(tx) {
     if (!tx) return null;
     const sug = Categorizer.obtenirMeilleureSuggestion(tx);
@@ -2088,7 +2107,7 @@
                       <span class="tx-op-tag accent">{tx.info}</span>
                     {/if}
                     <span class="tx-op-tag">
-                      {tx.typeOperation || (tx.libelle.includes('PRLV') ? 'Prélèvement' : tx.libelle.includes('VIR') ? 'Virement' : 'Carte')}
+                      {detectPaymentBadge(tx)}
                     </span>
                   </div>
 
@@ -2170,15 +2189,16 @@
                     </button>
                   {/if}
 
-                  <!-- 3. Ventiler -->
+                  <!-- 3. Ventiler (mis en avant sur les remises/lots : REM CHQ, BATCH, PAYOUT, LOT) -->
                   <button
                     type="button"
                     class="neu-action-pill"
                     onclick={() => openSplitModal(tx)}
-                    title="Répartir cette opération sur plusieurs catégories"
+                    title={isBatchOperation(tx) ? "Opération groupée détectée : pensez à ventiler si elle regroupe plusieurs catégories (ex : don + cotisation)" : "Répartir cette opération sur plusieurs catégories"}
+                    style={isBatchOperation(tx) ? 'border: 1.5px solid rgba(139, 92, 246, 0.55); background: rgba(139, 92, 246, 0.1); color: #7c3aed;' : ''}
                   >
                     <i class="fa-solid fa-code-branch" style="color: #8b5cf6;"></i>
-                    <span>Ventiler</span>
+                    <span>{isBatchOperation(tx) ? 'Ventiler (lot)' : 'Ventiler'}</span>
                   </button>
 
                   <!-- 4. + Informations -->
@@ -2374,7 +2394,7 @@
                       <span class="tx-op-tag accent">{tx.info}</span>
                     {/if}
                     <span class="tx-op-tag">
-                      {tx.typeOperation || (tx.libelle.includes('PRLV') ? 'Prélèvement' : tx.libelle.includes('VIR') ? 'Virement' : 'Carte')}
+                      {detectPaymentBadge(tx)}
                     </span>
                     {#if tx.isSplit}
                       <span class="tx-op-tag accent">
