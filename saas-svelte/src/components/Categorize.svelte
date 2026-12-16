@@ -1,5 +1,6 @@
 <script>
   import { Categorizer } from "../lib/categorizer.js";
+  import { detectPaymentChannel, isBatchFlow } from "../lib/profileMatrix.js";
   import { CSVParser } from "../lib/parser.js";
   import { getTitoRowExplanation } from "../lib/titoExplainer.js";
   import { analyzeUnknownWithAI, clarifyTransactionWithAI } from "../lib/aiCategorizer.js";
@@ -1053,21 +1054,12 @@
 
   /** @param {any} tx */
   function detectPaymentBadge(tx) {
-    if (tx?.typeOperation) return tx.typeOperation;
-    const lbl = String(tx?.libelle || '').toUpperCase();
-    if (/\b(REM\s*CHQ|CHQ|CHEQUE|CHÈQUE)\b/.test(lbl)) return 'Chèque';
-    if (/\b(REM\s*ESP|ESPECE|ESPÈCE)\b/.test(lbl)) return 'Espèces';
-    if (/\b(SUMUP|ZETTLE|SQUARE|TPE)\b/.test(lbl)) return 'TPE / CB';
-    if (/\b(HELLOASSO|STRIPE|PAYPAL|SHOPIFY)\b/.test(lbl)) return 'En ligne';
-    if (/\b(PRLV|PRELEV|PRÉLÈV)\b/.test(lbl)) return 'Prélèvement';
-    if (/\b(VIR|VIREMENT)\b/.test(lbl)) return 'Virement';
-    if (/\b(CB|CARTE)\b/.test(lbl)) return 'Carte';
-    return 'Opération';
+    return detectPaymentChannel(tx?.libelle, tx?.typeOperation);
   }
 
   /** @param {any} tx */
   function isBatchOperation(tx) {
-    return /\b(REM\s*CHQ|BATCH|PAYOUT|LOT|REMISE)\b/i.test(String(tx?.libelle || ''));
+    return isBatchFlow(tx?.libelle);
   }
 
   /** @param {any} tx */
@@ -1116,9 +1108,13 @@
   let progressPct = $derived(totalOpsCount > 0 ? Math.round((triees.length / totalOpsCount) * 100) : 0);
   let displayedTxList = $derived(activeTab === "pending" ? nonTriees : triees);
 
-  // Auto-recognized transactions ready for 1-click batch validation
+  // Auto-recognized transactions ready for 1-click batch validation (exclut les lots/remises à vérifier ou ventiler)
   let recognizedList = $derived(
-    nonTriees.filter(t => t.statut === 'suggere' || t.autoRecognized || Boolean(getSuggestionForTx(t)))
+    nonTriees.filter(
+      (t) =>
+        !isBatchOperation(t) &&
+        (t.statut === 'suggere' || t.autoRecognized || Boolean(getSuggestionForTx(t)))
+    )
   );
 
   let totalRecognizedAmount = $derived(
@@ -2071,14 +2067,25 @@
                   <div class="tx-op-left">
                     <!-- Statut Tito dans un rond (1er élément lu en haut à gauche, non cliquable) -->
                     {#if isStateA && sug}
-                      <div class="tito-status-indicator ready" title="Tito a reconnu cette opération : {sug.compte} — {sug.label}">
-                        <span class="tito-status-circle" aria-hidden="true">
-                          <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        </span>
-                        <span class="tito-status-text">
-                          <strong>Tito a compris</strong> · <span class="tito-num" style="display: inline-block; padding: 1px 7px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); font-weight: 800; font-size: 0.76rem;">{sug.compte}</span> {sug.label}
-                        </span>
-                      </div>
+                      {#if isBatchOperation(tx)}
+                        <div class="tito-status-indicator" style="color: #7c3aed;" title="Lot ou remise groupée : vérifiez si un seul compte suffit ou cliquez sur Ventiler (lot)">
+                          <span class="tito-status-circle" style="background: rgba(139, 92, 246, 0.16); color: #7c3aed;" aria-hidden="true">
+                            <i class="fa-solid fa-code-branch"></i>
+                          </span>
+                          <span class="tito-status-text">
+                            <strong>Lot à vérifier / ventiler</strong> · <span class="tito-num" style="display: inline-block; padding: 1px 7px; border-radius: 999px; background: rgba(139, 92, 246, 0.14); color: #7c3aed; font-weight: 800; font-size: 0.76rem;">{sug.compte}</span> {sug.label}
+                          </span>
+                        </div>
+                      {:else}
+                        <div class="tito-status-indicator ready" title="Tito a reconnu cette opération : {sug.compte} — {sug.label}">
+                          <span class="tito-status-circle" aria-hidden="true">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                          </span>
+                          <span class="tito-status-text">
+                            <strong>Tito a compris</strong> · <span class="tito-num" style="display: inline-block; padding: 1px 7px; border-radius: 999px; background: rgba(16, 185, 129, 0.14); font-weight: 800; font-size: 0.76rem;">{sug.compte}</span> {sug.label}
+                          </span>
+                        </div>
+                      {/if}
                     {:else if isStateC}
                       <div class="tito-status-indicator ready">
                         <span class="tito-status-circle" aria-hidden="true">

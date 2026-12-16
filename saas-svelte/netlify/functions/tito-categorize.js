@@ -4,6 +4,8 @@
  * La clé GEMINI_API_KEY reste 100 % côté serveur (variable d'environnement Netlify).
  */
 
+import { buildProfilePromptRules } from '../../src/lib/profileMatrix.js';
+
 const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 
 async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
@@ -150,13 +152,15 @@ export async function handler(event) {
       return { statusCode: 200, headers, body: JSON.stringify({ results: [] }) };
     }
 
+    const profileRulesText = buildProfilePromptRules(model);
+
     const systemPrompt =
       `Tu es Tito, expert en classement comptable français sans jargon.\n` +
-      `Structure de l'utilisateur : ${model}.\n` +
+      `${profileRulesText}\n\n` +
       `Analyse chaque opération bancaire en combinant TOUTES ses colonnes (libelle, info, reference, montant, sens).\n` +
       `RÈGLES STRICTES :\n` +
-      `- Choisis "compte" UNIQUEMENT parmi le plan comptable autorisé (recette -> compte 7xx/4xx/5xx, dépense -> compte 6xx/4xx/2xx).\n` +
-      `- Sois FORCE DE PROPOSITION : même sans historique, déduis le compte le plus probable dès que le libellé ou le type d'opération donne un indice (ex: WIX/OVH/CANVA -> logiciels 6132, EDF/ENGIE -> énergie 606, REMISE EUROPRELEVEMENT / SDD entrant en association -> cotisations 756 ou activités 706, FRAIS -> frais bancaires 627). Donne confidence >= 75 dans ces cas.\n` +
+      `- Choisis "compte" UNIQUEMENT parmi le plan comptable autorisé ci-dessous (si un compte par défaut de la matrice n'est pas dans le plan, choisis le compte le plus proche présent dans le plan).\n` +
+      `- Sois FORCE DE PROPOSITION : même sans historique, déduis le compte le plus probable dès que le libellé ou le type d'opération donne un indice (donne confidence >= 75 dans ces cas).\n` +
       `- Ne mets confidence < 60 et compte = "699" QUE si c'est vraiment impossible à deviner (ex: un nom de personne isolé sans contexte ni habitude apprise).\n` +
       `- "motClePropre" : nom propre réutilisable SANS chiffres ni identifiants de transaction (ex: "WIX COM", "REMISE EUROPRELEVEMENT").\n` +
       `Réponds UNIQUEMENT en JSON valide :\n` +
