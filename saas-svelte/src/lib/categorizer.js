@@ -363,28 +363,11 @@ export const Categorizer = {
       { mot: 'VIAMEDIS', debit: '', credit: '7063', note: 'Actes & Soins (Tiers payant mutuelle)' },
       { mot: 'CPAM', debit: '', credit: '7063', note: 'Actes & Soins (CPAM)' },
 
-      // Recettes (706, 707, 756, 758)
-      { mot: 'COTIS', debit: '', credit: '756', note: 'Cotisation adhérent' },
-      { mot: 'ADHESION', debit: '', credit: '756', note: 'Adhésion' },
-      { mot: 'DONATION', debit: '', credit: '758', note: 'Don particulier' },
-      { mot: 'MECENAT', debit: '', credit: '758', note: 'Mécénat d\'entreprise' },
-      { mot: 'HONORAIRE', debit: '', credit: '706', note: 'Honoraires' },
-      { mot: 'HONORAIRES', debit: '', credit: '706', note: 'Honoraires' },
-      { mot: 'MISSION', debit: '', credit: '706', note: 'Honoraires / Prestations' },
-      { mot: 'CONSULTATION', debit: '', credit: '706', note: 'Honoraires' },
-      { mot: 'STRIPE', debit: '', credit: '706', note: 'Prestations de services' },
-      { mot: 'SUMUP', debit: '', credit: '706', note: 'Prestations de services' },
-
-      // SCI / Immobilier & Fiscalité (706, 635, 661, 455)
-      { mot: 'LOYER', debit: '', credit: '706', note: 'Loyers encaissés' },
-      { mot: 'LOYERS', debit: '', credit: '706', note: 'Loyers encaissés' },
-      { mot: 'QUITTANCE', debit: '', credit: '706', note: 'Loyers encaissés' },
-      { mot: 'LOCATAIRE', debit: '', credit: '706', note: 'Loyers encaissés' },
+      // Évidences fiscales & emprunts uniquement (toutes les recettes/encaissements dépendants du profil passent par Mémoire Tito + IA profileMatrix.js)
       { mot: 'TAXE FONCIERE', debit: '635', credit: '', note: 'Taxe foncière' },
       { mot: 'CFE', debit: '635', credit: '', note: 'CFE' },
       { mot: 'INTERETS', debit: '661', credit: '', note: 'Intérêts emprunt' },
-      { mot: 'ECHEANCE PRET', debit: '661', credit: '', note: 'Échéance emprunt' },
-      { mot: 'APPORT CCA', debit: '', credit: '455', note: 'Apport associé (CCA)' }
+      { mot: 'ECHEANCE PRET', debit: '661', credit: '', note: 'Échéance emprunt' }
     ];
 
     for (const sug of suggestionsHeuristiques) {
