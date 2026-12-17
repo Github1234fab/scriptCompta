@@ -212,7 +212,12 @@
       if (t.entityId && t.entityId !== $activeEntityId) return false;
       if (t.statut !== 'attribue') return false;
       const cpt = String(t.compteAttribué || '');
-      const isSaleOrCost = cpt.startsWith('707') || cpt.startsWith('706') || cpt.startsWith('607') || cpt.startsWith('606');
+      const isSaleOrCost =
+        cpt.startsWith('70') ||
+        cpt.startsWith('756') ||
+        cpt.startsWith('754') ||
+        cpt.startsWith('607') ||
+        cpt.startsWith('606');
       if (!isSaleOrCost) return false;
       return !existingIds.has(`bank-${t.id}`);
     });
