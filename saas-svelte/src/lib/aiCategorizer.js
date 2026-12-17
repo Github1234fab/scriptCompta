@@ -60,9 +60,10 @@ export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId
   /** @type {Map<string, { rep: any, members: any[] }>} */
   const groups = new Map();
   for (const tx of unknownTxs) {
-    const cleanKey = Categorizer.extraireMotClePropre(tx.libelle || tx.rawLibelle || '') || String(tx.id);
+    const cleanLib = Categorizer.extraireMotClePropre(tx.libelle || tx.rawLibelle || '') || String(tx.id);
+    const cleanInfo = Categorizer.extraireMotClePropre(tx.info || '');
     const sens = tx.debit > 0 ? 'D' : 'C';
-    const groupKey = `${cleanKey}|${sens}`;
+    const groupKey = `${cleanLib}|${cleanInfo}|${sens}`;
     if (!groups.has(groupKey)) {
       groups.set(groupKey, { rep: tx, members: [tx] });
     } else {
@@ -104,13 +105,19 @@ export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId
     }
 
     if (Array.isArray(data?.results)) {
+      const allowedCodes = new Set(compactPlan.map((p) => p.compte));
       const byRepId = new Map(data.results.map((r) => [String(r.id), r]));
-      // Propager chaque résultat à toutes les opérations du même groupe !
+      // Propager chaque résultat à toutes les opérations du même groupe + validation plan/signe !
       for (const { rep, members } of chunk) {
         const repRes = byRepId.get(String(rep.id));
         if (!repRes) continue;
+        const rawCode = String(repRes.compte || '699').trim();
+        const isCredit = !(rep.debit > 0);
+        const signInvalid = (isCredit && rawCode.startsWith('6') && rawCode !== '699') || (!isCredit && rawCode.startsWith('7'));
+        const validCode = rawCode !== '699' && allowedCodes.has(rawCode) && !signInvalid ? rawCode : '699';
+        const safeRes = validCode === rawCode ? repRes : { ...repRes, compte: '699', confidence: 0 };
         for (const m of members) {
-          allResults.push({ ...repRes, id: m.id });
+          allResults.push({ ...safeRes, id: m.id });
         }
       }
     }
@@ -158,8 +165,18 @@ export async function clarifyTransactionWithAI(tx, userDescription, model, planL
   if (!res.ok) {
     throw new Error(data?.error || `Erreur Tito IA (${res.status})`);
   }
+  const allowedCodes = new Set(compactPlan.map((p) => p.compte));
+  const rawCode = String(data?.compte || '').trim();
+  if (rawCode && rawCode !== '699' && !allowedCodes.has(rawCode)) {
+    throw new Error(`Le compte proposé (${rawCode}) n'existe pas dans votre plan comptable.`);
+  }
+  const isCredit = !(tx.debit > 0);
+  const signInvalid = (isCredit && rawCode.startsWith('6') && rawCode !== '699') || (!isCredit && rawCode.startsWith('7'));
+  if (rawCode && signInvalid) {
+    throw new Error(`Le compte proposé (${rawCode}) est incompatible avec le sens de cette opération.`);
+  }
 
-  if (data?.habitRule) {
+  if (data?.habitRule && rawCode && rawCode !== '699') {
     addAiHabit(entityId, data.habitRule);
   }
 

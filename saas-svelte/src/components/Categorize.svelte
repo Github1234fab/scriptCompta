@@ -1523,17 +1523,29 @@
         const recognizedIds = new Set(recognizedList.map(r => r.id));
         let count = 0;
 
+        /** @type {Map<string, { motCle: string, debit: string, credit: string }>} */
+        const rulesToAdd = new Map();
+
         const updated = $transactions.map(tx => {
           const isRecognized = recognizedIds.has(tx.id);
           if (!isRecognized && tx.statut === 'attribue') return tx;
 
-          if (isRecognized || selectedCategoryMap[tx.id]) {
+          if (isRecognized || (selectedCategoryMap[tx.id] && !isBatchOperation(tx))) {
             count++;
-            const targetCategory = selectedCategoryMap[tx.id] || (tx.compteAttribué && tx.compteAttribué !== '699' ? tx.compteAttribué : null) || getSuggestionForTx(tx)?.compte || (tx.credit > 0 ? '756' : '606');
+            const fallbackCredit = activeEntityModel === 'asso' ? '756' : '706';
+            const targetCategory = selectedCategoryMap[tx.id] || (tx.compteAttribué && tx.compteAttribué !== '699' ? tx.compteAttribué : null) || getSuggestionForTx(tx)?.compte || (tx.credit > 0 ? fallbackCredit : '606');
 
-            const kw = Categorizer.extraireMotClePropre(tx.libelle);
-            if (kw) {
-              Categorizer.ajouterRegle(kw, targetCategory, tx.debit > 0 ? 'debit' : 'credit');
+            if (!isBatchOperation(tx)) {
+              const kw = Categorizer.extraireMotClePropre(tx.libelle);
+              if (kw) {
+                const cleanKw = Categorizer.normaliserTexte(kw);
+                if (cleanKw) {
+                  const prev = rulesToAdd.get(cleanKw) || { motCle: cleanKw, debit: '', credit: '' };
+                  if (tx.debit > 0) prev.debit = targetCategory;
+                  else prev.credit = targetCategory;
+                  rulesToAdd.set(cleanKw, prev);
+                }
+              }
             }
 
             return {
@@ -1548,6 +1560,22 @@
         });
 
         updateTransactions(updated);
+        if (rulesToAdd.size > 0) {
+          const nextRules = [...$rules];
+          for (const nr of rulesToAdd.values()) {
+            const idx = nextRules.findIndex((r) => Categorizer.normaliserTexte(r.motCle) === nr.motCle);
+            if (idx !== -1) {
+              nextRules[idx] = {
+                ...nextRules[idx],
+                debit: nr.debit || nextRules[idx].debit,
+                credit: nr.credit || nextRules[idx].credit
+              };
+            } else {
+              nextRules.push(nr);
+            }
+          }
+          updateRules(nextRules);
+        }
         showToast(`Succès : ${count} écritures validées automatiquement !`);
       } finally {
         isBulkValidating = false;
@@ -1567,6 +1595,13 @@
     nonTriees.filter((t) => !t.compteAttribué || t.compteAttribué === '699')
   );
 
+  // Purger aiAnalyzedIds lors d'un changement d'entité
+  $effect(() => {
+    if ($activeEntityId) {
+      aiAnalyzedIds.clear();
+    }
+  });
+
   // Déclenchement automatique du 2e rideau dès qu'il y a des opérations inconnues non encore analysées
   $effect(() => {
     const toAnalyze = unknownPendingList.filter((t) => !aiAnalyzedIds.has(t.id));
@@ -1578,6 +1613,7 @@
   /** @param {Array<any>} targetList */
   async function analyserAvecTitoIA(targetList = unknownPendingList) {
     if (isAiAnalyzing || targetList.length === 0) return;
+    const startEntityId = $activeEntityId;
     isAiAnalyzing = true;
     targetList.forEach((t) => aiAnalyzedIds.add(t.id));
 
@@ -1611,14 +1647,18 @@
         targetList,
         model,
         $planComptable,
-        $activeEntityId,
+        startEntityId,
         recentExamples
       );
+
+      // Garde anti-race condition si l'utilisateur a changé de structure pendant l'appel IA
+      if ($activeEntityId !== startEntityId) return;
 
       const byId = new Map(results.map((r) => [String(r.id), r]));
       let recognized = 0;
 
       const updated = $transactions.map((tx) => {
+        if (tx.statut === 'attribue') return tx;
         const res = byId.get(String(tx.id));
         if (!res || !res.compte || res.compte === '699' || Number(res.confidence || 0) < 60) {
           return tx;
@@ -1628,6 +1668,7 @@
           ...tx,
           compteAttribué: String(res.compte),
           statut: 'suggere',
+          aiSuggested: true,
           regleAppliquee: `Tito · ${res.raison || 'Reconnu automatiquement'}`
         };
       });
@@ -1665,10 +1706,13 @@
     if (!desc || aiClarifyingId) return;
 
     aiClarifyingId = tx.id;
+    const startEntityId = $activeEntityId;
     try {
-      const currentEnt = $entities.find((e) => e.id === $activeEntityId);
+      const currentEnt = $entities.find((e) => e.id === startEntityId);
       const model = currentEnt?.model || 'micro';
-      const res = await clarifyTransactionWithAI(tx, desc, model, $planComptable, $activeEntityId);
+      const res = await clarifyTransactionWithAI(tx, desc, model, $planComptable, startEntityId);
+
+      if ($activeEntityId !== startEntityId) return;
 
       if (!res?.compte || res.compte === '699') {
         showToast("Tito n'a pas pu déterminer le compte : choisissez-le avec le bouton Classer.");
@@ -1681,7 +1725,7 @@
         ? Categorizer.normaliserTexte(res.motClePropre)
         : Categorizer.extraireMotClePropre(tx.libelle);
 
-      if (kw) {
+      if (kw && !isBatchOperation(tx)) {
         Categorizer.ajouterRegle(kw, targetCompte, type);
       }
 
@@ -1717,31 +1761,34 @@
   // Helper to find similar pending transactions sharing vendor / label words
   /** @param {any} targetTx */
   function trouverOpérationsSimilaires(targetTx) {
-    if (!targetTx || !targetTx.libelle) return [];
+    if (!targetTx || !targetTx.libelle || isBatchOperation(targetTx)) return [];
+    const sameSense = (/** @type {any} */ t) => (t.debit > 0) === (targetTx.debit > 0);
     const kw = Categorizer.normaliserTexte(targetTx.libelle).split(' ')[0];
     if (!kw || kw.length < 3 || ['VIR', 'PRLV', 'SEPA', 'CHEQUE', 'PAIEMENT', 'CARTES'].includes(kw)) {
       const words = Categorizer.normaliserTexte(targetTx.libelle).split(' ').filter(w => w.length >= 3 && !['VIR', 'PRLV', 'SEPA', 'CHEQUE', 'PAIEMENT', 'CARTES'].includes(w));
       if (words.length === 0) return [];
       const coreWord = words[0];
-      return nonTriees.filter(t => t.id !== targetTx.id && Categorizer.normaliserTexte(t.libelle).includes(coreWord));
+      return nonTriees.filter(t => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && Categorizer.normaliserTexte(t.libelle).includes(coreWord));
     }
-    return nonTriees.filter(t => t.id !== targetTx.id && Categorizer.normaliserTexte(t.libelle).includes(kw));
+    return nonTriees.filter(t => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && Categorizer.normaliserTexte(t.libelle).includes(kw));
   }
 
   // Validate single row with similar transactions detection modal
   /** @param {any} tx */
   function validerLigneSeule(tx) {
+    const validExisting = tx.compteAttribué && tx.compteAttribué !== '699' ? tx.compteAttribué : null;
+    const targetCategory = selectedCategoryMap[tx.id] || validExisting || getSuggestionForTx(tx)?.compte || null;
+    if (!targetCategory || targetCategory === '699') {
+      openCategorizeModal(tx);
+      return;
+    }
+
     lastStateTransactions = JSON.parse(JSON.stringify($transactions));
 
-    const targetCategory = selectedCategoryMap[tx.id] || tx.compteAttribué || (tx.credit > 0 ? '756' : '606');
     const isDebit = tx.debit > 0;
     const type = isDebit ? 'debit' : 'credit';
 
     const kw = Categorizer.extraireMotClePropre(tx.libelle);
-    if (kw) {
-      Categorizer.ajouterRegle(kw, targetCategory, type);
-    }
-
     const similarMatches = trouverOpérationsSimilaires(tx);
 
     if (similarMatches.length > 0) {
@@ -1763,6 +1810,9 @@
         return t;
       });
       updateTransactions(updated);
+      if (kw && !isBatchOperation(tx)) {
+        Categorizer.ajouterRegle(kw, targetCategory, type);
+      }
       showToast(`Écriture attribuée au compte ${targetCategory} !`);
     }
   }
@@ -1770,8 +1820,9 @@
   function validerAttributionGroupéeSimilaire() {
     if (!pendingPrimaryTx) return;
 
-    const idsToAssign = new Set([pendingPrimaryTx.id, ...Array.from(selectedSimilarTxIds)]);
-    const kw = Categorizer.normaliserTexte(pendingPrimaryTx.libelle).split(' ').slice(0, 3).join(' ');
+    const primaryTx = pendingPrimaryTx;
+    const idsToAssign = new Set([primaryTx.id, ...Array.from(selectedSimilarTxIds)]);
+    const kw = Categorizer.normaliserTexte(primaryTx.libelle).split(' ').slice(0, 3).join(' ');
 
     const updated = $transactions.map(t => {
       if (idsToAssign.has(t.id)) {
@@ -1786,6 +1837,10 @@
     });
 
     updateTransactions(updated);
+    const cleanKw = Categorizer.extraireMotClePropre(primaryTx.libelle);
+    if (cleanKw && !isBatchOperation(primaryTx)) {
+      Categorizer.ajouterRegle(cleanKw, targetSimilarCategory, primaryTx.debit > 0 ? 'debit' : 'credit');
+    }
     showToast(`${idsToAssign.size} opérations attribuées au compte ${targetSimilarCategory} !`);
     
     showSimilarTxModal = false;

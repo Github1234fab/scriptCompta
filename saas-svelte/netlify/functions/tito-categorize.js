@@ -16,27 +16,31 @@ async function callGeminiJson(apiKey, systemPrompt, userPrompt) {
       model
     )}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: AbortSignal.timeout(8500),
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(6000),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            responseMimeType: 'application/json',
+          },
+        }),
+      });
 
-    if (res.ok) {
-      const data = await res.json();
-      const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      return parseSafeJson(raw);
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        return parseSafeJson(raw);
+      }
+      const errTxt = await res.text().catch(() => '');
+      errors.push(`HTTP ${res.status} (${model}): ${errTxt.slice(0, 140)}`);
+    } catch (err) {
+      errors.push(`Fetch error (${model}): ${err?.message || 'timeout/réseau'}`);
     }
-    const errTxt = await res.text().catch(() => '');
-    errors.push(`HTTP ${res.status} (${model}): ${errTxt.slice(0, 140)}`);
   }
 
   throw new Error(errors.join(' | ') || 'Impossible de contacter Gemini');

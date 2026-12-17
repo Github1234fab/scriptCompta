@@ -9,6 +9,7 @@ import {
   transactions,
   updateTransactions
 } from './store.js';
+import { isBatchFlow } from './profileMatrix.js';
 
 export const Categorizer = {
   /**
@@ -138,6 +139,8 @@ export const Categorizer = {
 
     const reglesActuelles = get(rules);
     const membersList = get(members);
+    const currentEntId = get(activeEntityId);
+    const activeModel = (get(entities) || []).find((e) => e.id === currentEntId)?.model || 'micro';
 
     return transactionsList.map(tx => {
       // Conservation stricte de l'écriture d'origine si déjà attribuée manuellement
@@ -169,6 +172,7 @@ export const Categorizer = {
       }
 
       if (regleTrouvee) {
+        console.debug('[Tito Categorizer]', { libelle: tx.libelle, compte: regleTrouvee.compte, source: 'regle', motCle: regleTrouvee.motCle });
         return {
           ...tx,
           compteAttribué: regleTrouvee.compte,
@@ -181,11 +185,13 @@ export const Categorizer = {
         };
       }
 
-      // 3. Si entité élève détectée en recette (+), affecter par défaut au compte 756 (Cotisation) ou 706
-      if (entiteDetectee && tx.credit > 0) {
+      // 3. Si entité adhérent détectée en recette (+) UNIQUEMENT en profil asso et hors lot/remise groupée
+      if (entiteDetectee && tx.credit > 0 && activeModel === 'asso' && !isBatchFlow(tx.libelle)) {
+        const cpt = tx.compteAttribué && tx.compteAttribué !== '699' ? tx.compteAttribué : '756';
+        console.debug('[Tito Categorizer]', { libelle: tx.libelle, compte: cpt, source: 'membre', member: entiteDetectee.member.nom });
         return {
           ...tx,
-          compteAttribué: tx.compteAttribué || '756',
+          compteAttribué: cpt,
           regleAppliquee: entiteDetectee.reason,
           statut: 'suggere',
           autoRecognized: true,
@@ -198,6 +204,7 @@ export const Categorizer = {
       // 4. Dictionnaire d'heuristiques universelles
       const suggestionDic = this.obtenirSuggestionDictionnaire(tx);
       if (suggestionDic) {
+        console.debug('[Tito Categorizer]', { libelle: tx.libelle, compte: suggestionDic.compte, source: 'heuristique', motCle: suggestionDic.motCle });
         return {
           ...tx,
           compteAttribué: suggestionDic.compte,
@@ -210,7 +217,13 @@ export const Categorizer = {
         };
       }
 
-      // 5. Opération non reconnue automatiquement
+      // 5. Préserver une suggestion IA déjà calculée si aucune règle locale ne matche
+      if (tx.aiSuggested && tx.compteAttribué && tx.compteAttribué !== '699') {
+        return tx;
+      }
+
+      // 6. Opération non reconnue automatiquement -> 2e rideau IA (profileMatrix.js)
+      console.debug('[Tito Categorizer]', { libelle: tx.libelle, compte: '699', source: 'fallback_to_ai' });
       return {
         ...tx,
         compteAttribué: '699',
@@ -370,19 +383,21 @@ export const Categorizer = {
       { mot: 'ECHEANCE PRET', debit: '661', credit: '', note: 'Échéance emprunt' }
     ];
 
+    const allowedCodes = new Set((get(planComptable) || []).map((p) => String(p.compte)));
+
     for (const sug of suggestionsHeuristiques) {
       if (textComplet.includes(sug.mot)) {
-        if (tx.debit > 0 && sug.debit) {
+        if (tx.debit > 0 && sug.debit && (allowedCodes.size === 0 || allowedCodes.has(sug.debit))) {
           return { compte: sug.debit, motCle: sug.mot, note: sug.note };
         }
-        if (tx.credit > 0 && sug.credit) {
+        if (tx.credit > 0 && sug.credit && (allowedCodes.size === 0 || allowedCodes.has(sug.credit))) {
           return { compte: sug.credit, motCle: sug.mot, note: sug.note };
         }
       }
     }
 
     // Détection combinée intelligente pour les frais et rejets bancaires
-    if (tx.debit > 0) {
+    if (tx.debit > 0 && (allowedCodes.size === 0 || allowedCodes.has('627'))) {
       const hasFrais = textComplet.includes('FRAIS') || textComplet.includes('COMMISSION');
       const isBancaire = ['PRLVT', 'PLVT', 'PRELEVEMENT', 'SEPA', 'IMPAYE', 'REJET', 'BANQUE', 'BANCAIRE', 'TENUE', 'DOSSIER', 'COMPTE'].some(k => textComplet.includes(k));
       if (hasFrais && isBancaire) {
@@ -406,6 +421,8 @@ export const Categorizer = {
 
     const reglesActuelles = get(rules);
     const membersList = get(members);
+    const currentEntId = get(activeEntityId);
+    const activeModel = (get(entities) || []).find((e) => e.id === currentEntId)?.model || 'micro';
     const currentPlan = get(planComptable);
 
     const textComplet = this.normaliserTexte(
@@ -437,9 +454,9 @@ export const Categorizer = {
       }
     }
 
-    // 2. Rapprochement d'entité Élève / Membre
+    // 2. Rapprochement d'entité Élève / Membre (uniquement en profil asso et hors lot/remise groupée)
     const entiteDetectee = this.détecterEntité(tx, membersList);
-    if (entiteDetectee && tx.credit > 0) {
+    if (entiteDetectee && tx.credit > 0 && activeModel === 'asso' && !isBatchFlow(tx.libelle)) {
       const cpt = currentPlan.find(p => p.compte === '756');
       return {
         compte: '756',
@@ -527,7 +544,12 @@ export const Categorizer = {
     };
 
     if (indexExistant !== -1) {
-      currentRules[indexExistant] = nouvelleRegle;
+      currentRules[indexExistant] = {
+        ...currentRules[indexExistant],
+        debit: debit || currentRules[indexExistant].debit || '',
+        credit: credit || currentRules[indexExistant].credit || '',
+        note: descriptionCompte
+      };
     } else {
       currentRules.unshift(nouvelleRegle);
     }
