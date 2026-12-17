@@ -164,13 +164,6 @@
     t => t.compteAttribué === '699' || t.statut === 'non_attribue' || t.statut === 'suggere'
   ).length);
 
-  // Redirect to dashboard if trying to access activity view on a structure without separate members module
-  $effect(() => {
-    if ($activeView === 'activity' && accountingModel !== 'asso') {
-      $activeView = 'dashboard';
-    }
-  });
-
   /** @param {string} view */
   function switchView(view) {
     $activeView = view;

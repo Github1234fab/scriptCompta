@@ -50,7 +50,7 @@
     <button
       type="button"
       class="hub-tile"
-      onclick={() => goTo(accountingModel === 'asso' && pendingTxCount === 0 ? 'activity' : 'categorize')}
+      onclick={() => goTo('activity')}
     >
       <div class="hub-tile-icon" style="color: #f59e0b;">
         <i class="fa-solid fa-wand-magic-sparkles"></i>
