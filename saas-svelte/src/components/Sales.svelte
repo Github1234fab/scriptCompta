@@ -977,18 +977,21 @@
                       <span>{row.label}</span>
                       {#if row.bankLine && getBankTxAccount(row.bankLine.id)}
                         {@const curCpt = getBankTxAccount(row.bankLine.id)}
-                        <select
-                          value={curCpt}
-                          onchange={(e) => row.bankLine && changeBankTxAccount(row.bankLine.id, /** @type {HTMLSelectElement} */ (e.target).value)}
-                          onclick={(e) => e.stopPropagation()}
-                          onmousedown={(e) => e.stopPropagation()}
-                          title="Modifier le compte comptable de cette opération"
-                          style="padding: 1px 6px; border-radius: 999px; border: 1px solid rgba(79, 70, 229, 0.3); background: rgba(79, 70, 229, 0.08); color: #4f46e5; font-size: 0.7rem; font-weight: 800; cursor: pointer; outline: none;"
-                        >
-                          {#each $planComptable as acc}
-                            <option value={acc.compte}>{acc.compte} — {acc.libelle}</option>
-                          {/each}
-                        </select>
+                        <span style="position: relative; display: inline-flex; align-items: center;">
+                          <select
+                            value={curCpt}
+                            onchange={(e) => row.bankLine && changeBankTxAccount(row.bankLine.id, /** @type {HTMLSelectElement} */ (e.target).value)}
+                            onclick={(e) => e.stopPropagation()}
+                            onmousedown={(e) => e.stopPropagation()}
+                            title="Cliquer pour modifier le compte comptable"
+                            style="-webkit-appearance: none; appearance: none; padding: 3px 24px 3px 10px; border-radius: 999px; border: 1px solid rgba(79, 70, 229, 0.35); background: rgba(79, 70, 229, 0.1); color: #4f46e5; font-size: 0.72rem; font-weight: 800; cursor: pointer; outline: none; max-width: 240px; text-overflow: ellipsis;"
+                          >
+                            {#each $planComptable as acc}
+                              <option value={acc.compte}>{acc.compte} — {acc.libelle}</option>
+                            {/each}
+                          </select>
+                          <i class="fa-solid fa-chevron-down" style="position: absolute; right: 9px; font-size: 0.6rem; color: #4f46e5; pointer-events: none;"></i>
+                        </span>
                       {/if}
                     </div>
                     {#if row.explanation}
