@@ -994,9 +994,6 @@
                             {/each}
                           </select>
                         {:else}
-                          <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(79, 70, 229, 0.12); color: #4f46e5;">
-                            {curCpt}
-                          </span>
                           <button
                             type="button"
                             onclick={(e) => {
@@ -1004,9 +1001,10 @@
                               editingAccountRowId = row.bankLine ? row.bankLine.id : '';
                             }}
                             onmousedown={(e) => e.stopPropagation()}
-                            style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-raised-sm); color: var(--text-muted); font-size: 0.68rem; font-weight: 700; cursor: pointer;"
+                            title="Compte actuel : {curCpt} — cliquer pour modifier"
+                            style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(79, 70, 229, 0.35); background: rgba(79, 70, 229, 0.1); color: #4f46e5; font-size: 0.7rem; font-weight: 700; cursor: pointer;"
                           >
-                            <i class="fa-solid fa-pen" style="font-size: 0.58rem;"></i>
+                            <i class="fa-solid fa-pen" style="font-size: 0.6rem;"></i>
                             <span>Modifier le compte</span>
                           </button>
                         {/if}
