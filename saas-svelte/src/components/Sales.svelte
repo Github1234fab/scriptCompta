@@ -1,6 +1,8 @@
 <script>
   import { activeEntityId, entities, transactions, planComptable, updateTransactions, showToast, formatDateFr } from '../lib/store.js';
 
+  let editingAccountRowId = $state('');
+
   /** @param {string} bankLineId @param {string} newCompte */
   function changeBankTxAccount(bankLineId, newCompte) {
     if (!bankLineId || !newCompte) return;
@@ -11,6 +13,7 @@
         : t
     );
     updateTransactions(updated);
+    editingAccountRowId = '';
     showToast(`Compte modifié → ${newCompte}`);
   }
 
@@ -977,21 +980,36 @@
                       <span>{row.label}</span>
                       {#if row.bankLine && getBankTxAccount(row.bankLine.id)}
                         {@const curCpt = getBankTxAccount(row.bankLine.id)}
-                        <span style="position: relative; display: inline-flex; align-items: center;">
+                        {#if editingAccountRowId === row.bankLine.id}
                           <select
                             value={curCpt}
                             onchange={(e) => row.bankLine && changeBankTxAccount(row.bankLine.id, /** @type {HTMLSelectElement} */ (e.target).value)}
+                            onblur={() => (editingAccountRowId = '')}
                             onclick={(e) => e.stopPropagation()}
                             onmousedown={(e) => e.stopPropagation()}
-                            title="Cliquer pour modifier le compte comptable"
-                            style="-webkit-appearance: none; appearance: none; padding: 3px 24px 3px 10px; border-radius: 999px; border: 1px solid rgba(79, 70, 229, 0.35); background: rgba(79, 70, 229, 0.1); color: #4f46e5; font-size: 0.72rem; font-weight: 800; cursor: pointer; outline: none; max-width: 240px; text-overflow: ellipsis;"
+                            style="padding: 3px 10px; border-radius: 999px; border: 1.5px solid #4f46e5; background: var(--bg-container); color: var(--text-main); font-size: 0.72rem; font-weight: 700; cursor: pointer; outline: none; max-width: 240px;"
                           >
                             {#each $planComptable as acc}
                               <option value={acc.compte}>{acc.compte} — {acc.libelle}</option>
                             {/each}
                           </select>
-                          <i class="fa-solid fa-chevron-down" style="position: absolute; right: 9px; font-size: 0.6rem; color: #4f46e5; pointer-events: none;"></i>
-                        </span>
+                        {:else}
+                          <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: rgba(79, 70, 229, 0.12); color: #4f46e5;">
+                            {curCpt}
+                          </span>
+                          <button
+                            type="button"
+                            onclick={(e) => {
+                              e.stopPropagation();
+                              editingAccountRowId = row.bankLine ? row.bankLine.id : '';
+                            }}
+                            onmousedown={(e) => e.stopPropagation()}
+                            style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-raised-sm); color: var(--text-muted); font-size: 0.68rem; font-weight: 700; cursor: pointer;"
+                          >
+                            <i class="fa-solid fa-pen" style="font-size: 0.58rem;"></i>
+                            <span>Modifier le compte</span>
+                          </button>
+                        {/if}
                       {/if}
                     </div>
                     {#if row.explanation}
