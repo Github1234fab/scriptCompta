@@ -3,6 +3,7 @@
   import KpiCard from './KpiCard.svelte';
   import Sales from './Sales.svelte';
   import { transactions, activeEntityId, entities, showToast, activeGestionSubTab } from '../lib/store.js';
+  import { detectPaymentChannel } from '../lib/profileMatrix.js';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { name: 'Ma Structure' });
 
@@ -51,9 +52,14 @@
   );
   let totalCA = $derived(recettesList.reduce((sum, r) => sum + r.credit, 0));
 
+  // Registre légal des achats : uniquement les comptes d'achats (60x : 601, 602, 606, 607), hors cotisations sociales (645) et frais bancaires (627)
   let achatsList = $derived(
     structureTx
-      .filter((/** @type {any} */ tx) => tx.debit > 0 && tx.statut === 'attribue')
+      .filter((/** @type {any} */ tx) => {
+        if (!(tx.debit > 0) || tx.statut !== 'attribue') return false;
+        const cpt = String(tx.compteAttribué || '');
+        return cpt.startsWith('60');
+      })
       .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
   );
   let totalAchats = $derived(achatsList.reduce((sum, a) => sum + a.debit, 0));
@@ -417,7 +423,7 @@
                 <td style="padding: 11px 14px; font-weight: 700; color: #0f172a; font-size: 0.88rem;">{new Date(a.date).toLocaleDateString('fr-FR')}</td>
                 <td style="padding: 11px 14px; color: #0f172a; font-weight: 700; font-size: 0.88rem;">{a.libelle}</td>
                 <td style="padding: 11px 14px;"><span class="badge badge-muted" style="padding: 2px 8px; border-radius: 4px; font-weight: 600; font-size: 0.75rem;">{a.compteAttribué}</span></td>
-                <td style="padding: 11px 14px; font-size: 0.82rem; color: #64748b;">{a.typeOperation || 'Carte / Virement'}</td>
+                <td style="padding: 11px 14px; font-size: 0.82rem; color: #64748b;">{detectPaymentChannel(a.libelle, a.typeOperation)}</td>
                 <td style="padding: 11px 14px; text-align: right; color: #b91c1c; font-weight: 800; font-size: 0.95rem; font-family: var(--font-title);">
                   -{a.debit.toFixed(2)} €
                 </td>

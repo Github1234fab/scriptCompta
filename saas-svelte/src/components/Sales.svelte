@@ -223,13 +223,49 @@
     });
   });
 
+  /** Retourne toutes les ventes/recettes bancaires attribuées de l'entité active (tous profils) */
+  function getBankSalesForEntity() {
+    return $transactions
+      .filter((/** @type {any} */ t) => {
+        if (t.entityId && t.entityId !== $activeEntityId) return false;
+        if (t.statut !== 'attribue') return false;
+        if (Number(t.credit || 0) <= 0) return false;
+        const cpt = String(t.compteAttribué || '');
+        return cpt.startsWith('70') || cpt.startsWith('756') || cpt.startsWith('754');
+      })
+      .map((/** @type {any} */ t) => ({
+        id: `bank-${t.id}`,
+        type: /** @type {'vente'} */ ('vente'),
+        label: t.libelle || 'Opération bancaire',
+        amount: Number(t.credit),
+        date: t.date || new Date().toISOString().split('T')[0]
+      }));
+  }
+
   $effect(() => {
     const loaded = loadSessions($activeEntityId);
-    sessions = loaded;
-    if (loaded.length > 0 && !loaded.some((s) => s.id === selectedId)) {
-      selectedId = loaded[0].id;
-    } else if (loaded.length === 0) {
+    if (loaded.length === 0) {
+      const bankSales = getBankSalesForEntity();
+      if (bankSales.length > 0) {
+        /** @type {SaleSession} */
+        const autoSession = {
+          id: 'sale-auto-' + Date.now(),
+          name: 'Toutes mes ventes',
+          date: new Date().toISOString().split('T')[0],
+          lines: bankSales
+        };
+        sessions = [autoSession];
+        selectedId = autoSession.id;
+        saveSessions($activeEntityId, [autoSession]);
+        return;
+      }
+      sessions = [];
       selectedId = '';
+      return;
+    }
+    sessions = loaded;
+    if (!loaded.some((s) => s.id === selectedId)) {
+      selectedId = loaded[0].id;
     }
   });
 
@@ -251,12 +287,13 @@
   function createSession(e) {
     e.preventDefault();
     if (!newName.trim()) return;
+    const bankSales = getBankSalesForEntity();
     /** @type {SaleSession} */
     const s = {
       id: 'sale-' + Date.now(),
       name: newName.trim(),
       date: newDate || new Date().toISOString().split('T')[0],
-      lines: []
+      lines: bankSales
     };
     const next = [s, ...sessions];
     sessions = next;
@@ -264,7 +301,11 @@
     selectedId = s.id;
     newName = '';
     showCreateForm = false;
-    showToast(`Vente « ${s.name} » créée !`);
+    showToast(
+      bankSales.length > 0
+        ? `Vente « ${s.name} » créée avec ${bankSales.length} vente(s) bancaire(s) pré-chargée(s) !`
+        : `Vente « ${s.name} » créée !`
+    );
   }
 
   /** @param {string} id */
@@ -624,10 +665,19 @@
       }
 
       const { lines: finalWitness, aggregated, originalCount } = aggregateWitnessIfLarge(imported, 30);
+      const autoBankLines =
+        activeSession.lines.length === 0 ? getBankSalesForEntity() : activeSession.lines;
 
       const next = sessions.map((s) =>
         s.id === activeSession.id
-          ? { ...s, witnessLines: finalWitness, witnessFileName: file.name, manualLinks: {}, unlinkedIds: [] }
+          ? {
+              ...s,
+              lines: autoBankLines,
+              witnessLines: finalWitness,
+              witnessFileName: file.name,
+              manualLinks: {},
+              unlinkedIds: []
+            }
           : s
       );
       sessions = next;
