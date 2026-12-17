@@ -2894,25 +2894,25 @@
   </div>
 {/if}
 
-<!-- Modale Dédiée d'Attribution de Compte (Accordéon épuré) -->
+<!-- Modale Dédiée d'Attribution de Compte (Accordéon épuré Soft Neumorphism) -->
 {#if showCategorizeModal && selectedTxForCategorization}
   <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <div class="modal-backdrop" onclick={() => showCategorizeModal = false} role="presentation" style="position: fixed; inset: 0; background: rgba(5, 10, 20, 0.78); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 100000; padding: 20px;">
+  <div class="modal-backdrop" onclick={() => showCategorizeModal = false} role="presentation" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42); display: flex; align-items: center; justify-content: center; z-index: 100000; padding: 20px;">
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
-    <div class="modal-content" onclick={(e) => e.stopPropagation()} role="dialog" tabindex="-1" style="max-width: 580px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; background: #0c1527 !important; border: 1.5px solid rgba(56, 189, 248, 0.25) !important; border-radius: 16px; padding: 22px 24px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75); color: #f8fafc !important;">
+    <div class="modal-content" onclick={(e) => e.stopPropagation()} role="dialog" tabindex="-1" style="max-width: 580px; width: 100%; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 22px 24px; box-shadow: var(--neu-raised); color: var(--text-main);">
       
       <!-- Modal Header -->
-      <div style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 12px;">
+      <div style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
         <div>
-          <h3 style="margin: 0; font-family: var(--font-title); font-size: 1.15rem; color: #ffffff !important; font-weight: 800;">
+          <h3 style="margin: 0; font-family: var(--font-title); font-size: 1.15rem; color: var(--text-main); font-weight: 800;">
             Attribuer un compte comptable
           </h3>
-          <div style="font-size: 0.8rem; color: #94a3b8 !important; margin-top: 2px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
             <span>Sélectionnez la catégorie comptable à associer à cette opération</span>
             <button
               type="button"
               onclick={() => (showAccountMapModal = true)}
-              style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; border-radius: 9999px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;"
+              style="background: rgba(79, 70, 229, 0.1); border: 1px solid rgba(79, 70, 229, 0.25); color: #4f46e5; border-radius: 9999px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;"
             >
               <i class="fa-solid fa-map" style="font-size: 0.68rem;"></i>
               <span>Voir la carte des comptes</span>
@@ -2924,25 +2924,23 @@
           aria-label="Fermer"
           title="Fermer"
           onclick={() => showCategorizeModal = false} 
-          style="background: none; border: none; color: #94a3b8; font-size: 1.25rem; cursor: pointer; padding: 4px; display: flex; align-items: center; justify-content: center; border-radius: 6px; transition: color 0.15s ease;"
-          onmouseenter={(e) => { e.currentTarget.style.color = '#ffffff'; }}
-          onmouseleave={(e) => { e.currentTarget.style.color = '#94a3b8'; }}
+          style="width: 30px; height: 30px; background: var(--bg-card); box-shadow: var(--neu-raised-sm); border: none; color: var(--text-muted); font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; border-radius: 50%;"
         >✕</button>
       </div>
 
       <!-- Transaction Card Summary -->
-      <div style="flex-shrink: 0; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px;">
+      <div style="flex-shrink: 0; background: var(--bg-card); box-shadow: var(--neu-inset); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
           <div style="min-width: 0; flex: 1;">
-            <div style="font-weight: 700; color: var(--text-main); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={selectedTxForCategorization.libelle}>
+            <div style="font-weight: 700; color: var(--text-main); font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={selectedTxForCategorization.libelle}>
               {cleanTransactionLibelle(selectedTxForCategorization.libelle, selectedTxForCategorization)}
             </div>
-            <div style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">
+            <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
               {selectedTxForCategorization.date ? new Date(selectedTxForCategorization.date).toLocaleDateString("fr-FR") : ''} &bull; {selectedTxForCategorization.debit > 0 ? "Dépense" : "Recette"}
               {selectedTxForCategorization.reference ? ` • Ref: ${selectedTxForCategorization.reference}` : ''}
             </div>
           </div>
-          <div class="tito-num" style="font-weight: 700; font-size: 0.9rem; color: {selectedTxForCategorization.debit > 0 ? '#f87171' : '#34d399'}; white-space: nowrap;">
+          <div class="tito-num" style="font-weight: 800; font-size: 0.94rem; color: {selectedTxForCategorization.debit > 0 ? '#ef4444' : '#10b981'}; white-space: nowrap;">
             {selectedTxForCategorization.debit > 0 ? "-" : "+"}
             {(Number(selectedTxForCategorization.debit || selectedTxForCategorization.credit || 0)).toFixed(2)} €
           </div>
@@ -2952,14 +2950,14 @@
         {#if getSuggestionForTx(selectedTxForCategorization)}
           {@const sug = getSuggestionForTx(selectedTxForCategorization)}
           {#if sug}
-            <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25); padding: 7px 11px; border-radius: 8px;">
+            <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.22); padding: 7px 11px; border-radius: 10px;">
               <div style="font-size: 0.8rem;">
-                <span style="color: #94a3b8; font-weight: 600;">Suggestion : </span>
-                <strong style="color: #ffffff;">{sug?.label}</strong>
+                <span style="color: var(--text-muted); font-weight: 600;">Suggestion : </span>
+                <strong style="color: var(--text-main);">{sug?.label}</strong>
               </div>
               <button 
                 type="button" 
-                style="padding: 4px 10px; font-size: 0.75rem; background: #38bdf8; color: #080e1a; border: none; border-radius: 6px; font-weight: 800; cursor: pointer; transition: opacity 0.15s ease;"
+                style="padding: 4px 12px; font-size: 0.75rem; background: #4f46e5; color: #ffffff; border: none; border-radius: 999px; font-weight: 700; cursor: pointer;"
                 onclick={() => {
                   if (sug && selectedTxForCategorization) {
                     selectAccount(selectedTxForCategorization.id, sug.compte);
@@ -2977,19 +2975,19 @@
 
       <!-- Barre de recherche instantanée (numéro, libellé ou exemple : EDF, OpenAI, comptable, essence...) -->
       <div style="flex-shrink: 0; position: relative; margin-bottom: 12px;">
-        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 0.82rem; pointer-events: none;"></i>
+        <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.82rem; pointer-events: none;"></i>
         <input
           type="text"
           bind:value={modalSearchQuery}
           placeholder="Rechercher un compte ou un exemple (ex : 627, essence, logiciel, comptable, URSSAF...)"
-          style="width: 100%; box-sizing: border-box; padding: 9px 34px 9px 34px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05); color: #ffffff; font-size: 0.84rem; outline: none;"
+          style="width: 100%; box-sizing: border-box; padding: 9px 34px 9px 36px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.84rem; outline: none;"
         />
         {#if modalSearchQuery.trim()}
           <button
             type="button"
             onclick={() => modalSearchQuery = ''}
             aria-label="Effacer la recherche"
-            style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 0.85rem; padding: 4px;"
+            style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.85rem; padding: 4px;"
           >✕</button>
         {/if}
       </div>
@@ -2999,7 +2997,7 @@
 
         {#if modalSearchQuery.trim()}
           {#if modalSearchResults.length === 0}
-            <div style="flex-shrink: 0; text-align: center; padding: 24px 16px; color: #94a3b8; font-size: 0.84rem; background: rgba(255, 255, 255, 0.03); border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 10px;">
+            <div style="flex-shrink: 0; text-align: center; padding: 24px 16px; color: var(--text-muted); font-size: 0.84rem; background: var(--bg-card); box-shadow: var(--neu-inset); border-radius: 12px;">
               Aucun compte ne correspond à « {modalSearchQuery} ». Essayez un mot plus simple (ex. <em>fournitures</em>, <em>loyer</em>, <em>repas</em>) ou parcourez les rubriques.
             </div>
           {:else}
@@ -3011,26 +3009,26 @@
                   onclick={() => {
                     selectedCategoryMap[selectedTxForCategorization.id] = acc.compte;
                   }}
-                  style="text-align: left; padding: 9px 12px; border-radius: 8px; cursor: pointer; border: 1px solid {isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.1)'}; background: {isSelected ? 'rgba(56, 189, 248, 0.15)' : 'rgba(255, 255, 255, 0.03)'}; color: #ffffff; display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;"
+                  style="text-align: left; padding: 9px 12px; border-radius: 10px; cursor: pointer; border: 1.5px solid {isSelected ? '#4f46e5' : 'var(--border-color)'}; background: {isSelected ? 'rgba(79, 70, 229, 0.1)' : 'var(--bg-card)'}; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;"
                 >
                   <div style="flex: 1; min-width: 0;">
                     <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                      <span style="font-weight: 700; font-size: 0.84rem; color: #ffffff !important;">{acc.libelle || formatAccountLabel(acc.compte)}</span>
-                      <span style="font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: {isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.1)'}; color: {isSelected ? '#080e1a' : '#e2e8f0'};">
+                      <span style="font-weight: 700; font-size: 0.84rem; color: var(--text-main);">{acc.libelle || formatAccountLabel(acc.compte)}</span>
+                      <span style="font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: {isSelected ? '#4f46e5' : 'rgba(79, 70, 229, 0.1)'}; color: {isSelected ? '#ffffff' : '#4f46e5'};">
                         {acc.compte}
                       </span>
                       {#if acc.isCustom}
-                        <span style="font-size: 0.65rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: rgba(168, 85, 247, 0.2); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35);">Perso</span>
+                        <span style="font-size: 0.65rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: rgba(168, 85, 247, 0.14); color: #7c3aed;">Perso</span>
                       {/if}
                     </div>
                     {#if acc.desc}
-                      <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 3px; line-height: 1.35;">
+                      <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 3px; line-height: 1.35;">
                         {acc.desc}
                       </div>
                     {/if}
                   </div>
                   {#if isSelected}
-                    <span style="font-size: 0.7rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.4); padding: 2px 7px; border-radius: 4px; flex-shrink: 0;">Sélectionné</span>
+                    <span style="font-size: 0.7rem; font-weight: 800; color: #4f46e5; background: rgba(79, 70, 229, 0.14); padding: 2px 8px; border-radius: 999px; flex-shrink: 0;">Sélectionné</span>
                   {/if}
                 </button>
               {/each}
@@ -3038,42 +3036,42 @@
           {/if}
         {:else}
         <!-- 1. ACCORDÉON RECETTES -->
-        <div style="flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.02);">
+        <div style="flex-shrink: 0; border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; background: var(--bg-card); box-shadow: var(--neu-raised-sm);">
           <button 
             type="button"
             onclick={() => {
               activeAccordionSection = activeAccordionSection === 'recettes' ? null : 'recettes';
               activeSubMenuKey = null;
             }}
-            style="width: 100%; padding: 11px 14px; background: {activeAccordionSection === 'recettes' ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 255, 255, 0.03)'}; border: none; border-bottom: {activeAccordionSection === 'recettes' ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'}; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; transition: background 0.15s ease;"
+            style="width: 100%; padding: 11px 14px; background: {activeAccordionSection === 'recettes' ? 'rgba(79, 70, 229, 0.08)' : 'transparent'}; border: none; border-bottom: {activeAccordionSection === 'recettes' ? '1px solid var(--border-color)' : 'none'}; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left;"
           >
-            <span style="font-weight: 800; font-size: 0.92rem; color: #ffffff !important;">Recettes</span>
-            <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 700;">{activeAccordionSection === 'recettes' ? '▲' : '▼'}</span>
+            <span style="font-weight: 800; font-size: 0.92rem; color: var(--text-main);">Recettes</span>
+            <span style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700;">{activeAccordionSection === 'recettes' ? '▲' : '▼'}</span>
           </button>
 
           {#if activeAccordionSection === 'recettes'}
-            <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: rgba(0, 0, 0, 0.25);">
+            <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--bg-container);">
               {#each modalAccordionGroups.recettes as sub}
                 {@const isSubOpen = activeSubMenuKey === sub.id}
                 {@const hasSelectedInSub = subHasSelectedAccount(sub, selectedCategoryMap[selectedTxForCategorization.id] || selectedTxForCategorization.compteAttribué)}
                 
-                <div style="flex-shrink: 0; border: 1px solid {hasSelectedInSub ? 'rgba(56, 189, 248, 0.45)' : 'rgba(255, 255, 255, 0.08)'}; border-radius: 8px; overflow: hidden; background: rgba(255, 255, 255, 0.03);">
+                <div style="flex-shrink: 0; border: 1px solid {hasSelectedInSub ? '#4f46e5' : 'var(--border-color)'}; border-radius: 10px; overflow: hidden; background: var(--bg-card);">
                   <button 
                     type="button"
                     onclick={() => activeSubMenuKey = isSubOpen ? null : sub.id}
-                    style="width: 100%; padding: 9px 12px; background: {isSubOpen ? 'rgba(56, 189, 248, 0.12)' : 'transparent'}; border: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px;"
+                    style="width: 100%; padding: 9px 12px; background: {isSubOpen ? 'rgba(79, 70, 229, 0.08)' : 'transparent'}; border: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px;"
                   >
                     <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
-                      <span style="font-weight: 700; font-size: 0.84rem; color: #ffffff !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={sub.label}>{sub.label}</span>
+                      <span style="font-weight: 700; font-size: 0.84rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={sub.label}>{sub.label}</span>
                       {#if hasSelectedInSub}
-                        <span style="font-size: 0.68rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.18); padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.35); flex-shrink: 0;">Sélectionné</span>
+                        <span style="font-size: 0.68rem; font-weight: 800; color: #4f46e5; background: rgba(79, 70, 229, 0.14); padding: 1px 6px; border-radius: 999px; flex-shrink: 0;">Sélectionné</span>
                       {/if}
                     </div>
-                    <span style="color: #94a3b8; font-size: 0.7rem; font-weight: 700;">{isSubOpen ? '▾' : '▸'}</span>
+                    <span style="color: var(--text-muted); font-size: 0.7rem; font-weight: 700;">{isSubOpen ? '▾' : '▸'}</span>
                   </button>
 
                   {#if isSubOpen}
-                    <div style="padding: 6px 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 4px; background: rgba(0, 0, 0, 0.2);">
+                    <div style="padding: 6px 8px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; background: var(--bg-container);">
                       {#each sub.accounts as acc}
                         {@const isSelected = (selectedCategoryMap[selectedTxForCategorization.id] || selectedTxForCategorization.compteAttribué) === acc.compte}
                         <button 
@@ -3081,23 +3079,23 @@
                           onclick={() => {
                             selectedCategoryMap[selectedTxForCategorization.id] = acc.compte;
                           }}
-                          style="text-align: left; padding: 8px 12px; border-radius: 6px; cursor: pointer; border: 1px solid {isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.08)'}; background: {isSelected ? 'rgba(56, 189, 248, 0.15)' : 'rgba(255, 255, 255, 0.02)'}; color: #ffffff; display: flex; justify-content: space-between; align-items: center; gap: 8px; transition: all 0.1s ease; width: 100%;"
+                          style="text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer; border: 1.5px solid {isSelected ? '#4f46e5' : 'var(--border-color)'}; background: {isSelected ? 'rgba(79, 70, 229, 0.1)' : 'var(--bg-card)'}; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;"
                         >
                           <div style="flex: 1; min-width: 0;">
                             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                              <span style="font-weight: 600; font-size: 0.83rem; color: #ffffff !important;">{acc.libelle || formatAccountLabel(acc.compte)}</span>
-                              <span style="font-size: 0.7rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: {isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.08)'}; color: {isSelected ? '#080e1a' : '#cbd5e1'}; border: 1px solid {isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.12)'};">
+                              <span style="font-weight: 600; font-size: 0.83rem; color: var(--text-main);">{acc.libelle || formatAccountLabel(acc.compte)}</span>
+                              <span style="font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: {isSelected ? '#4f46e5' : 'rgba(79, 70, 229, 0.1)'}; color: {isSelected ? '#ffffff' : '#4f46e5'};">
                                 {acc.compte}
                               </span>
                             </div>
                             {#if acc.desc}
-                              <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 2px;">
+                              <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
                                 {acc.desc}
                               </div>
                             {/if}
                           </div>
                           {#if isSelected}
-                            <span style="font-size: 0.7rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.4); padding: 2px 7px; border-radius: 4px; flex-shrink: 0;">Sélectionné</span>
+                            <span style="font-size: 0.7rem; font-weight: 800; color: #4f46e5; background: rgba(79, 70, 229, 0.14); padding: 2px 8px; border-radius: 999px; flex-shrink: 0;">Sélectionné</span>
                           {/if}
                         </button>
                       {/each}
@@ -3110,42 +3108,42 @@
         </div>
 
         <!-- 2. ACCORDÉON DÉPENSES -->
-        <div style="flex-shrink: 0; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; overflow: hidden; background: rgba(255, 255, 255, 0.02);">
+        <div style="flex-shrink: 0; border: 1px solid var(--border-color); border-radius: 14px; overflow: hidden; background: var(--bg-card); box-shadow: var(--neu-raised-sm);">
           <button 
             type="button"
             onclick={() => {
               activeAccordionSection = activeAccordionSection === 'depenses' ? null : 'depenses';
               activeSubMenuKey = null;
             }}
-            style="width: 100%; padding: 11px 14px; background: {activeAccordionSection === 'depenses' ? 'rgba(56, 189, 248, 0.08)' : 'rgba(255, 255, 255, 0.03)'}; border: none; border-bottom: {activeAccordionSection === 'depenses' ? '1px solid rgba(255, 255, 255, 0.1)' : 'none'}; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; transition: background 0.15s ease;"
+            style="width: 100%; padding: 11px 14px; background: {activeAccordionSection === 'depenses' ? 'rgba(79, 70, 229, 0.08)' : 'transparent'}; border: none; border-bottom: {activeAccordionSection === 'depenses' ? '1px solid var(--border-color)' : 'none'}; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left;"
           >
-            <span style="font-weight: 800; font-size: 0.92rem; color: #ffffff !important;">Dépenses</span>
-            <span style="color: #94a3b8; font-size: 0.75rem; font-weight: 700;">{activeAccordionSection === 'depenses' ? '▲' : '▼'}</span>
+            <span style="font-weight: 800; font-size: 0.92rem; color: var(--text-main);">Dépenses</span>
+            <span style="color: var(--text-muted); font-size: 0.75rem; font-weight: 700;">{activeAccordionSection === 'depenses' ? '▲' : '▼'}</span>
           </button>
 
           {#if activeAccordionSection === 'depenses'}
-            <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: rgba(0, 0, 0, 0.25);">
+            <div style="padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; background: var(--bg-container);">
               {#each modalAccordionGroups.depenses as sub}
                 {@const isSubOpen = activeSubMenuKey === sub.id}
                 {@const hasSelectedInSub = subHasSelectedAccount(sub, selectedCategoryMap[selectedTxForCategorization.id] || selectedTxForCategorization.compteAttribué)}
                 
-                <div style="flex-shrink: 0; border: 1px solid {hasSelectedInSub ? 'rgba(56, 189, 248, 0.45)' : 'rgba(255, 255, 255, 0.08)'}; border-radius: 8px; overflow: hidden; background: rgba(255, 255, 255, 0.03);">
+                <div style="flex-shrink: 0; border: 1px solid {hasSelectedInSub ? '#4f46e5' : 'var(--border-color)'}; border-radius: 10px; overflow: hidden; background: var(--bg-card);">
                   <button 
                     type="button"
                     onclick={() => activeSubMenuKey = isSubOpen ? null : sub.id}
-                    style="width: 100%; padding: 9px 12px; background: {isSubOpen ? 'rgba(56, 189, 248, 0.12)' : 'transparent'}; border: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px;"
+                    style="width: 100%; padding: 9px 12px; background: {isSubOpen ? 'rgba(79, 70, 229, 0.08)' : 'transparent'}; border: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-align: left; gap: 8px;"
                   >
                     <div style="display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;">
-                      <span style="font-weight: 700; font-size: 0.84rem; color: #ffffff !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={sub.label}>{sub.label}</span>
+                      <span style="font-weight: 700; font-size: 0.84rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={sub.label}>{sub.label}</span>
                       {#if hasSelectedInSub}
-                        <span style="font-size: 0.68rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.18); padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.35); flex-shrink: 0;">Sélectionné</span>
+                        <span style="font-size: 0.68rem; font-weight: 800; color: #4f46e5; background: rgba(79, 70, 229, 0.14); padding: 1px 6px; border-radius: 999px; flex-shrink: 0;">Sélectionné</span>
                       {/if}
                     </div>
-                    <span style="color: #94a3b8; font-size: 0.7rem; font-weight: 700;">{isSubOpen ? '▾' : '▸'}</span>
+                    <span style="color: var(--text-muted); font-size: 0.7rem; font-weight: 700;">{isSubOpen ? '▾' : '▸'}</span>
                   </button>
 
                   {#if isSubOpen}
-                    <div style="padding: 6px 8px; border-top: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 4px; background: rgba(0, 0, 0, 0.2);">
+                    <div style="padding: 6px 8px; border-top: 1px solid var(--border-color); display: flex; flex-direction: column; gap: 4px; background: var(--bg-container);">
                       {#each sub.accounts as acc}
                         {@const isSelected = (selectedCategoryMap[selectedTxForCategorization.id] || selectedTxForCategorization.compteAttribué) === acc.compte}
                         <button 
@@ -3153,23 +3151,23 @@
                           onclick={() => {
                             selectedCategoryMap[selectedTxForCategorization.id] = acc.compte;
                           }}
-                          style="text-align: left; padding: 8px 12px; border-radius: 6px; cursor: pointer; border: 1px solid {isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.08)'}; background: {isSelected ? 'rgba(56, 189, 248, 0.15)' : 'rgba(255, 255, 255, 0.02)'}; color: #ffffff; display: flex; justify-content: space-between; align-items: center; gap: 8px; transition: all 0.1s ease; width: 100%;"
+                          style="text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer; border: 1.5px solid {isSelected ? '#4f46e5' : 'var(--border-color)'}; background: {isSelected ? 'rgba(79, 70, 229, 0.1)' : 'var(--bg-card)'}; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%;"
                         >
                           <div style="flex: 1; min-width: 0;">
                             <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                              <span style="font-weight: 600; font-size: 0.83rem; color: #ffffff !important;">{acc.libelle || formatAccountLabel(acc.compte)}</span>
-                              <span style="font-size: 0.7rem; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: {isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.08)'}; color: {isSelected ? '#080e1a' : '#cbd5e1'}; border: 1px solid {isSelected ? '#38bdf8' : 'rgba(255, 255, 255, 0.12)'};">
+                              <span style="font-weight: 600; font-size: 0.83rem; color: var(--text-main);">{acc.libelle || formatAccountLabel(acc.compte)}</span>
+                              <span style="font-size: 0.7rem; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: {isSelected ? '#4f46e5' : 'rgba(79, 70, 229, 0.1)'}; color: {isSelected ? '#ffffff' : '#4f46e5'};">
                                 {acc.compte}
                               </span>
                             </div>
                             {#if acc.desc}
-                              <div style="font-size: 0.74rem; color: #94a3b8; margin-top: 2px;">
+                              <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 2px;">
                                 {acc.desc}
                               </div>
                             {/if}
                           </div>
                           {#if isSelected}
-                            <span style="font-size: 0.7rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.18); border: 1px solid rgba(56, 189, 248, 0.4); padding: 2px 7px; border-radius: 4px; flex-shrink: 0;">Sélectionné</span>
+                            <span style="font-size: 0.7rem; font-weight: 800; color: #4f46e5; background: rgba(79, 70, 229, 0.14); padding: 2px 8px; border-radius: 999px; flex-shrink: 0;">Sélectionné</span>
                           {/if}
                         </button>
                       {/each}
