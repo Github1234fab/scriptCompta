@@ -1,5 +1,26 @@
 <script>
-  import { activeEntityId, entities, transactions, showToast, formatDateFr } from '../lib/store.js';
+  import { activeEntityId, entities, transactions, planComptable, updateTransactions, showToast, formatDateFr } from '../lib/store.js';
+
+  /** @param {string} bankLineId @param {string} newCompte */
+  function changeBankTxAccount(bankLineId, newCompte) {
+    if (!bankLineId || !newCompte) return;
+    const rawTxId = bankLineId.startsWith('bank-') ? bankLineId.slice(5) : bankLineId;
+    const updated = $transactions.map((/** @type {any} */ t) =>
+      String(t.id) === String(rawTxId)
+        ? { ...t, compteAttribué: newCompte, statut: 'attribue' }
+        : t
+    );
+    updateTransactions(updated);
+    showToast(`Compte modifié → ${newCompte}`);
+  }
+
+  /** @param {string} bankLineId */
+  function getBankTxAccount(bankLineId) {
+    if (!bankLineId) return '';
+    const rawTxId = bankLineId.startsWith('bank-') ? bankLineId.slice(5) : bankLineId;
+    const found = $transactions.find((/** @type {any} */ t) => String(t.id) === String(rawTxId));
+    return found?.compteAttribué ? String(found.compteAttribué) : '';
+  }
   import { reconcile, aggregateWitnessIfLarge } from '../lib/reconcileEngine.js';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
@@ -952,7 +973,24 @@
                     </span>
                   </td>
                   <td style="padding: 10px 14px; font-weight: 600; color: var(--text-main);">
-                    <div>{row.label}</div>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                      <span>{row.label}</span>
+                      {#if row.bankLine && getBankTxAccount(row.bankLine.id)}
+                        {@const curCpt = getBankTxAccount(row.bankLine.id)}
+                        <select
+                          value={curCpt}
+                          onchange={(e) => row.bankLine && changeBankTxAccount(row.bankLine.id, /** @type {HTMLSelectElement} */ (e.target).value)}
+                          onclick={(e) => e.stopPropagation()}
+                          onmousedown={(e) => e.stopPropagation()}
+                          title="Modifier le compte comptable de cette opération"
+                          style="padding: 1px 6px; border-radius: 999px; border: 1px solid rgba(79, 70, 229, 0.3); background: rgba(79, 70, 229, 0.08); color: #4f46e5; font-size: 0.7rem; font-weight: 800; cursor: pointer; outline: none;"
+                        >
+                          {#each $planComptable as acc}
+                            <option value={acc.compte}>{acc.compte} — {acc.libelle}</option>
+                          {/each}
+                        </select>
+                      {/if}
+                    </div>
                     {#if row.explanation}
                       <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">
                         {row.explanation}

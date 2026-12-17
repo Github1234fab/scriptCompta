@@ -30,6 +30,9 @@
     saveCsvMetadata
   } from "../lib/store.js";
   
+  /** @type {{ initialTab?: 'pending' | 'categorized' }} */
+  let { initialTab = 'pending' } = $props();
+
   // Reactive transaction lists filtrées strictement par structure active
   let activeEntityModel = $derived($entities.find((e) => e.id === $activeEntityId)?.model || 'micro');
   let currentStructureTx = $derived($transactions.filter((t) => (!t.entityId || t.entityId === $activeEntityId)));
@@ -37,6 +40,10 @@
   // Active tab filter: 'pending' vs 'categorized' vs null
   /** @type {'pending' | 'categorized' | null} */
   let activeTab = $state('pending');
+
+  $effect(() => {
+    activeTab = initialTab;
+  });
 
   $effect(() => {
     if ($categorizeSearchJump) {
@@ -1868,7 +1875,7 @@
     <div class="releve-hero-left">
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
         <h1 style="margin: 0; font-family: var(--font-title); font-size: 1.55rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
-          Mon relevé
+          {activeTab === 'categorized' ? 'Opérations' : 'Import de relevés bancaires'}
         </h1>
         <button
           type="button"
@@ -2929,7 +2936,7 @@
       </div>
 
       <!-- Transaction Card Summary -->
-      <div style="flex-shrink: 0; background: var(--bg-card); box-shadow: var(--neu-inset); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;">
+      <div style="flex-shrink: 0; background: rgba(79, 70, 229, 0.06); border: 1px solid rgba(79, 70, 229, 0.18); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
           <div style="min-width: 0; flex: 1;">
             <div style="font-weight: 700; color: var(--text-main); font-size: 0.84rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={selectedTxForCategorization.libelle}>

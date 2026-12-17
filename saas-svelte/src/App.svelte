@@ -360,7 +360,9 @@
               <DashboardTPE />
             {/if}
           {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces'}
-            <Categorize />
+            <Categorize initialTab="pending" />
+          {:else if $activeView === 'operations'}
+            <Categorize initialTab="categorized" />
           {:else if $activeView === 'activity' || $activeView === 'workspace_asso' || $activeView === 'workspace_micro' || $activeView === 'workspace_tpe' || $activeView === 'members' || $activeView === 'sales' || $activeView === 'donations'}
             {#if accountingModel === 'asso'}
               <EspaceAsso />

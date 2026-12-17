@@ -20,6 +20,7 @@
 
   let isDashboard = $derived($activeView === 'dashboard');
   let isCategorize = $derived($activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces');
+  let isOperations = $derived($activeView === 'operations');
   let isActivity = $derived($activeView === 'activity' || $activeView === 'workspace_asso' || $activeView === 'members' || $activeView === 'sales' || $activeView === 'donations');
   let isBooks = $derived($activeView === 'books' || $activeView === 'recettes');
 </script>
@@ -54,13 +55,25 @@
     class="dock-item"
     class:active={isCategorize}
     onclick={() => switchView('categorize')}
-    title="Mon relevé"
+    title="Import de relevés bancaires"
   >
-    <span class="dock-icon"><i class="fa-solid fa-file-lines"></i></span>
-    <span class="dock-label-wrap"><span class="dock-label">Mon relevé</span></span>
+    <span class="dock-icon"><i class="fa-solid fa-file-import"></i></span>
+    <span class="dock-label-wrap"><span class="dock-label">Import</span></span>
     {#if pendingTxBadgeCount > 0}
       <span class="dock-badge tito-num">{pendingTxBadgeCount}</span>
     {/if}
+  </button>
+
+  <button
+    type="button"
+    id="tour-operations"
+    class="dock-item"
+    class:active={isOperations}
+    onclick={() => switchView('operations')}
+    title="Opérations classées"
+  >
+    <span class="dock-icon"><i class="fa-solid fa-list-check"></i></span>
+    <span class="dock-label-wrap"><span class="dock-label">Opérations</span></span>
   </button>
 
   {#if accountingModel === 'asso'}
