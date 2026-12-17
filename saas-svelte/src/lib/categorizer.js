@@ -263,6 +263,7 @@ export const Categorizer = {
       { mot: 'ALDI', debit: '606', credit: '', note: 'Alimentation / Fournitures' },
       { mot: 'CORA', debit: '606', credit: '', note: 'Alimentation / Fournitures' },
       { mot: 'PICARD', debit: '606', credit: '', note: 'Alimentation / Fournitures' },
+       { mot: 'VIVAL', debit: '606', credit: '', note: 'Alimentation / Fournitures' },
       
       // Achats & Matériel (606)
       { mot: 'THOMANN', debit: '606', credit: '', note: 'Achats & Équipements' },

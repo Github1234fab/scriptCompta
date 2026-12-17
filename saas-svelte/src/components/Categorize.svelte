@@ -2107,7 +2107,17 @@
         {/if}
 
       {#if activeTab === 'pending'}
-        {#if nonTriees.length > 0}
+        {#if isImporting || isAiAnalyzing || unknownPendingList.some((t) => !aiAnalyzedIds.has(t.id))}
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 44px 20px; border-radius: 20px; background: var(--bg-card); box-shadow: var(--neu-inset); text-align: center;">
+            <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 1.6rem; color: #4f46e5;"></i>
+            <div style="font-family: var(--font-title); font-size: 0.98rem; font-weight: 800; color: var(--text-main);">
+              Tito analyse vos opérations…
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">
+              Préparation des propositions adaptées à votre structure.
+            </div>
+          </div>
+        {:else if nonTriees.length > 0}
           <!-- Liste épurée Soft Neumorphism des opérations à classer -->
           <div class="desktop-tx-table tx-op-list">
             {#each nonTriees as tx}
@@ -2149,6 +2159,13 @@
                         <span class="tito-status-text">
                           <strong>Prêt</strong> · {formatAccountLabel(manualCat)}
                         </span>
+                      </div>
+                    {:else if isAiAnalyzing}
+                      <div class="tito-status-indicator" style="color: #4f46e5;">
+                        <span class="tito-status-circle" style="background: rgba(79, 70, 229, 0.14); color: #4f46e5;" aria-hidden="true">
+                          <i class="fa-solid fa-circle-notch fa-spin"></i>
+                        </span>
+                        <span class="tito-status-text"><strong>Tito analyse…</strong></span>
                       </div>
                     {:else}
                       <div class="tito-status-indicator needs-you" title="Classez cette opération une fois pour que Tito la retienne">
