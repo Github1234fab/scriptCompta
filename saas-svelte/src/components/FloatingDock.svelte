@@ -76,19 +76,17 @@
     <span class="dock-label-wrap"><span class="dock-label">Opérations</span></span>
   </button>
 
-  {#if accountingModel === 'asso'}
-    <button
-      type="button"
-      id="tour-activity"
-      class="dock-item"
-      class:active={isActivity}
-      onclick={() => switchView('activity')}
-      title="Gestion"
-    >
-      <span class="dock-icon"><i class="fa-solid fa-piggy-bank"></i></span>
-      <span class="dock-label-wrap"><span class="dock-label">Gestion</span></span>
-    </button>
-  {/if}
+  <button
+    type="button"
+    id="tour-activity"
+    class="dock-item"
+    class:active={isActivity}
+    onclick={() => switchView('activity')}
+    title="Gestion"
+  >
+    <span class="dock-icon"><i class="fa-solid fa-piggy-bank"></i></span>
+    <span class="dock-label-wrap"><span class="dock-label">Gestion</span></span>
+  </button>
 
   <button
     type="button"
