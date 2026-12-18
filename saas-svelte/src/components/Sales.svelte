@@ -1094,40 +1094,38 @@
                       {/if}
                     </td>
                     <td style="padding: 10px 14px; text-align: center; white-space: nowrap;">
-                      <div style="display: inline-flex; align-items: center; gap: 6px;">
-                        {#if row.status === 'matched' || row.status === 'manual'}
-                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #059669;">
-                            {row.status === 'manual' ? 'Lié' : 'Rapproché'}
-                          </span>
-                        {:else if row.status === 'batch'}
-                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #059669;">Lot ({row.witnessMatched.length})</span>
+                      <div style="display: inline-flex; align-items: center; gap: 8px;">
+                        {#if row.status === 'batch'}
+                          <span style="font-size: 0.72rem; font-weight: 700; color: #059669;">Lot ({row.witnessMatched.length})</span>
                         {:else if row.status === 'fee'}
-                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #d97706;">Frais TPE</span>
+                          <span style="font-size: 0.72rem; font-weight: 700; color: #d97706;">Frais TPE</span>
                         {:else if row.status === 'suggested'}
-                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(79,70,229,0.12); color: #4f46e5;">À valider</span>
+                          <span style="font-size: 0.72rem; font-weight: 700; color: #4f46e5;">À valider</span>
                         {:else if row.status === 'diff'}
-                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #d97706;">À vérifier</span>
+                          <span style="font-size: 0.72rem; font-weight: 700; color: #d97706;">À vérifier</span>
                         {:else if row.status === 'missing'}
-                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(239,68,68,0.14); color: #dc2626;">Non encaissé</span>
-                        {:else}
-                          <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: rgba(59,130,246,0.12); color: #2563eb;">Banque seule</span>
+                          <span style="font-size: 0.72rem; font-weight: 700; color: #dc2626;">Non encaissé</span>
+                        {:else if row.status !== 'matched' && row.status !== 'manual'}
+                          <span style="font-size: 0.72rem; font-weight: 700; color: #2563eb;">Banque seule</span>
                         {/if}
 
                         {#if row.bankLine && row.witnessMatched.length > 0}
                           <button
                             type="button"
-                            onclick={() => row.bankLine && unlinkBankRow(row.bankLine.id)}
+                            onclick={(e) => { e.stopPropagation(); row.bankLine && unlinkBankRow(row.bankLine.id); }}
+                            onmousedown={(e) => e.stopPropagation()}
                             title="Délier pour rapprocher manuellement"
-                            style="padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-muted); font-size: 0.68rem; font-weight: 700; cursor: pointer;"
+                            style="padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-muted); font-size: 0.7rem; font-weight: 700; cursor: pointer;"
                           >
                             Délier
                           </button>
                         {:else if row.bankLine && reconciliation.availableWitness.length > 0}
                           <button
                             type="button"
-                            onclick={() => row.bankLine && openLinkPicker(row.bankLine.id)}
+                            onclick={(e) => { e.stopPropagation(); row.bankLine && openLinkPicker(row.bankLine.id); }}
+                            onmousedown={(e) => e.stopPropagation()}
                             title="Relier manuellement à une ou plusieurs lignes du CSV témoin"
-                            style="padding: 2px 8px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.68rem; font-weight: 700; cursor: pointer;"
+                            style="padding: 3px 10px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.7rem; font-weight: 700; cursor: pointer;"
                           >
                             Lier
                           </button>
