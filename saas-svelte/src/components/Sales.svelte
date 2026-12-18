@@ -408,6 +408,19 @@
     saveSessions($activeEntityId, next);
   }
 
+  /** @param {string} witnessId */
+  function removeWitnessLine(witnessId) {
+    if (!activeSession) return;
+    const next = sessions.map((s) =>
+      s.id === activeSession.id
+        ? { ...s, witnessLines: (s.witnessLines || []).filter((w) => w.id !== witnessId) }
+        : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    linkingPickedWitnessIds = linkingPickedWitnessIds.filter((id) => id !== witnessId);
+  }
+
   function downloadTemplateCsv() {
     const csv = [
       'Type;Libellé;Montant',
@@ -710,13 +723,13 @@
 
         const num = parseFloat(String(amountRaw).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.-]/g, ''));
         const fee = parseFloat(String(feeRaw).replace(/\s/g, '').replace(',', '.').replace(/[^0-9.-]/g, '')) || 0;
-        if (!label || isNaN(num) || num === 0) continue;
+        if (!label || isNaN(num) || num <= 0) continue;
 
-        /** @type {'achat' | 'vente'} */
-        const type =
-          /achat|co[uû]t|d[eé]pense|-/i.test(typeRaw) || num < 0
-            ? 'achat'
-            : 'vente';
+        // En gestion des ventes, ignorer les débits/achats/prélèvements du CSV témoin
+        if (/achat|co[uû]t|d[eé]pense|prlv|prelevement|urssaf/i.test(typeRaw)) continue;
+
+        /** @type {'vente'} */
+        const type = 'vente';
 
         imported.push({
           id: `wit-${Date.now()}-${i}`,
@@ -1255,9 +1268,20 @@
                               {formatDateFr(w.date)} · {linkingBankId ? (wPicked ? 'Sélectionnée' : 'Cliquer pour associer') : 'Non encaissé (glisser vers la gauche pour lier)'}
                             </div>
                           </div>
-                          <span class="tito-num" style="font-weight: 800; font-size: 0.86rem; color: #dc2626; white-space: nowrap;">
-                            {Number(w.amount).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €
-                          </span>
+                          <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="tito-num" style="font-weight: 800; font-size: 0.86rem; color: #dc2626; white-space: nowrap;">
+                              {Number(w.amount).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €
+                            </span>
+                            <button
+                              type="button"
+                              onclick={(e) => { e.stopPropagation(); removeWitnessLine(w.id); }}
+                              aria-label="Retirer cette ligne du CSV témoin"
+                              title="Retirer cette ligne"
+                              style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.78rem;"
+                            >
+                              <i class="fa-solid fa-xmark"></i>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     {/each}
