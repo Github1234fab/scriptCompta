@@ -440,7 +440,7 @@
   let reconciliation = $derived.by(() =>
     reconcile({
       bankLines: activeSession?.lines || [],
-      witnessLines: activeSession?.witnessLines || [],
+      witnessLines: (activeSession?.witnessLines || []).filter((w) => w.type !== 'achat'),
       manualLinks: activeSession?.manualLinks || {},
       unlinkedIds: activeSession?.unlinkedIds || []
     })

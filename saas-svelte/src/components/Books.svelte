@@ -680,7 +680,7 @@
 
 
   let declarationFrequency = $derived(activeEntity?.declarationFrequency || 'trimestrielle');
-  let microRate = $derived(activeEntity?.microActivity === 'vente_bic' ? 0.123 : (activeEntity?.microActivity === 'services_bnc' ? 0.258 : 0.212));
+  let microRate = $derived((activeEntity?.microRegime || activeEntity?.microActivity) === 'vente_bic' ? 0.123 : ((activeEntity?.microRegime || activeEntity?.microActivity) === 'services_bnc' ? 0.258 : 0.212));
   let microRatePct = $derived((microRate * 100).toFixed(1));
 
   /** @param {'trimestrielle' | 'mensuelle'} newFreq */
