@@ -34,7 +34,7 @@
 
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, date: string }} SaleLine */
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, fee?: number, paymentMethod?: string, ref?: string, date: string, aggregatedCount?: number }} WitnessLine */
-  /** @typedef {{ id: string, name: string, date: string, lines: SaleLine[], witnessLines?: WitnessLine[], witnessFileName?: string, manualLinks?: Record<string, string[]>, unlinkedIds?: string[] }} SaleSession */
+  /** @typedef {{ id: string, name: string, date: string, lines: SaleLine[], witnessLines?: WitnessLine[], witnessFileName?: string, manualLinks?: Record<string, string[]>, unlinkedIds?: string[], validatedIds?: string[] }} SaleSession */
 
   /** @param {string} entityId @returns {SaleSession[]} */
   function loadSessions(entityId) {
@@ -433,10 +433,78 @@
     })
   );
 
-  // Mode Lier / Délier manuel (50/50 : Tito propose, l'utilisateur décide)
+  // Mode Lier / Modifier visuel (double tableau face à face + drag & drop)
   let linkingBankId = $state('');
   /** @type {string[]} */
   let linkingPickedWitnessIds = $state([]);
+  let draggingWitnessId = $state('');
+  let dragOverBankId = $state('');
+
+  let matchedPairs = $derived(
+    reconciliation.rows.filter((r) => r.bankLine && r.witnessMatched.length > 0)
+  );
+  let unmatchedBankRows = $derived(
+    reconciliation.rows.filter((r) => r.bankLine && r.witnessMatched.length === 0)
+  );
+
+  /** @param {string} bankId */
+  function isMatchValidated(bankId) {
+    return Boolean(activeSession?.validatedIds?.includes(bankId));
+  }
+
+  /** @param {string} bankId */
+  function validateMatch(bankId) {
+    if (!activeSession) return;
+    const nextVal = Array.from(new Set([...(activeSession.validatedIds || []), bankId]));
+    const next = sessions.map((s) =>
+      s.id === activeSession.id ? { ...s, validatedIds: nextVal } : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    showToast('Rapprochement validé !');
+  }
+
+  /** @param {string} bankId */
+  function startEditMatch(bankId) {
+    if (!activeSession) return;
+    const nextLinks = { ...(activeSession.manualLinks || {}) };
+    delete nextLinks[bankId];
+    const nextUnlinked = Array.from(new Set([...(activeSession.unlinkedIds || []), bankId]));
+    const nextVal = (activeSession.validatedIds || []).filter((id) => id !== bankId);
+    const next = sessions.map((s) =>
+      s.id === activeSession.id
+        ? { ...s, manualLinks: nextLinks, unlinkedIds: nextUnlinked, validatedIds: nextVal }
+        : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    linkingBankId = bankId;
+    linkingPickedWitnessIds = [];
+  }
+
+  /** @param {string} bankId @param {string} witnessId */
+  function dropWitnessOnBank(bankId, witnessId) {
+    if (!activeSession || !bankId || !witnessId) return;
+    const existing = activeSession.manualLinks?.[bankId] || [];
+    const nextLinks = {
+      ...(activeSession.manualLinks || {}),
+      [bankId]: Array.from(new Set([...existing, witnessId]))
+    };
+    const nextUnlinked = (activeSession.unlinkedIds || []).filter((id) => id !== bankId);
+    const nextVal = Array.from(new Set([...(activeSession.validatedIds || []), bankId]));
+    const next = sessions.map((s) =>
+      s.id === activeSession.id
+        ? { ...s, manualLinks: nextLinks, unlinkedIds: nextUnlinked, validatedIds: nextVal }
+        : s
+    );
+    sessions = next;
+    saveSessions($activeEntityId, next);
+    draggingWitnessId = '';
+    dragOverBankId = '';
+    linkingBankId = '';
+    linkingPickedWitnessIds = [];
+    showToast('Opérations rapprochées !');
+  }
 
   /** @param {string} bankId */
   function openLinkPicker(bankId) {
@@ -460,8 +528,11 @@
     if (!activeSession || !linkingBankId || linkingPickedWitnessIds.length === 0) return;
     const nextLinks = { ...(activeSession.manualLinks || {}), [linkingBankId]: [...linkingPickedWitnessIds] };
     const nextUnlinked = (activeSession.unlinkedIds || []).filter((id) => id !== linkingBankId);
+    const nextVal = Array.from(new Set([...(activeSession.validatedIds || []), linkingBankId]));
     const next = sessions.map((s) =>
-      s.id === activeSession.id ? { ...s, manualLinks: nextLinks, unlinkedIds: nextUnlinked } : s
+      s.id === activeSession.id
+        ? { ...s, manualLinks: nextLinks, unlinkedIds: nextUnlinked, validatedIds: nextVal }
+        : s
     );
     sessions = next;
     saveSessions($activeEntityId, next);
@@ -971,226 +1042,341 @@
         {/if}
       </div>
 
-      <!-- Tableau unique de rapprochement (avec sélection tactile clic / glisser) -->
+      <!-- Vue rapprochement : Double tableau visuel si CSV témoin, sinon tableau banque simple -->
       {#if reconciliation.rows.length > 0}
-        {#if selectedLineIds.length > 0}
-          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 14px; margin-bottom: 8px; border-radius: 12px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
-            <span style="font-size: 0.78rem; font-weight: 700; color: #4f46e5;">
-              {selectedLineIds.length} ligne{selectedLineIds.length > 1 ? 's' : ''} sélectionnée{selectedLineIds.length > 1 ? 's' : ''}
-            </span>
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <button
-                type="button"
-                onclick={() => (selectedLineIds = [])}
-                style="padding: 4px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; cursor: pointer;"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onclick={removeSelectedLines}
-                style="padding: 5px 12px; border-radius: 999px; border: none; background: #ef4444; color: #ffffff; font-size: 0.75rem; font-weight: 700; cursor: pointer;"
-              >
-                <i class="fa-solid fa-trash-can" style="margin-right: 4px;"></i>
-                Supprimer ({selectedLineIds.length})
-              </button>
-            </div>
-          </div>
-        {/if}
+        {#if reconciliation.hasWitness}
+          <!-- 1. PAIRES RAPPROCHÉES (FACE À FACE : BANQUE ↔ CSV TÉMOIN) -->
+          {#if matchedPairs.length > 0}
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
+              <div class="split-header-row">
+                <span>Relevé bancaire (Compta)</span>
+                <span style="text-align: center;">Rapprochement</span>
+                <span>CSV Témoin ({activeSession?.witnessFileName || 'Import'})</span>
+              </div>
 
-        <div style="overflow-x: auto; border-radius: 16px; border: 1px solid var(--border-color); background: var(--bg-card); user-select: none;">
-          <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
-            <thead>
-              <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
-                <th style="padding: 10px 14px; text-align: left; width: 92px;">Type</th>
-                <th style="padding: 10px 14px; text-align: left;">Libellé</th>
-                <th style="padding: 10px 14px; text-align: right; width: 125px;">Banque</th>
-                {#if reconciliation.hasWitness}
-                  <th style="padding: 10px 14px; text-align: right; width: 125px;">Attendu (CSV)</th>
-                  <th style="padding: 10px 14px; text-align: right; width: 110px;">Écart</th>
-                  <th style="padding: 10px 14px; text-align: center; width: 140px;">Statut</th>
-                {/if}
-                <th style="padding: 10px 14px; text-align: right; width: 44px;"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {#each reconciliation.rows as row}
-                {@const isRowSelected = row.bankLine ? selectedLineIds.includes(row.bankLine.id) : false}
-                <tr
-                  onmousedown={(e) => {
-                    if (!row.bankLine || /** @type {HTMLElement} */ (e.target).closest('button')) return;
-                    e.preventDefault();
-                    startTableDrag(row.bankLine.id);
-                  }}
-                  onmouseenter={() => row.bankLine && continueTableDrag(row.bankLine.id)}
-                  style="border-bottom: 1px solid var(--border-color); cursor: {row.bankLine ? 'pointer' : 'default'}; transition: background 0.12s ease; {isRowSelected ? 'background: rgba(79, 70, 229, 0.08); box-shadow: inset 3px 0 0 #4f46e5;' : row.status === 'missing' ? 'background: rgba(239, 68, 68, 0.04);' : ''}"
-                >
-                  <td style="padding: 10px 14px;">
-                    <span style="font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; {row.type === 'vente' ? 'background: rgba(16,185,129,0.14); color: #059669;' : 'background: rgba(239,68,68,0.12); color: #dc2626;'}">
-                      {row.type === 'vente' ? 'VENTE' : 'ACHAT'}
-                    </span>
-                  </td>
-                  <td style="padding: 10px 14px; font-weight: 600; color: var(--text-main);">
-                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                      <span>{row.label}</span>
-                      {#if row.bankLine && getBankTxAccount(row.bankLine.id)}
-                        {@const curCpt = getBankTxAccount(row.bankLine.id)}
-                        {#if editingAccountRowId === row.bankLine.id}
-                          <select
-                            value={curCpt}
-                            onchange={(e) => row.bankLine && changeBankTxAccount(row.bankLine.id, /** @type {HTMLSelectElement} */ (e.target).value)}
-                            onblur={() => (editingAccountRowId = '')}
-                            onclick={(e) => e.stopPropagation()}
-                            onmousedown={(e) => e.stopPropagation()}
-                            style="padding: 3px 10px; border-radius: 999px; border: 1.5px solid #4f46e5; background: var(--bg-container); color: var(--text-main); font-size: 0.72rem; font-weight: 700; cursor: pointer; outline: none; max-width: 240px;"
-                          >
-                            {#each $planComptable as acc}
-                              <option value={acc.compte}>{acc.compte} — {acc.libelle}</option>
-                            {/each}
-                          </select>
-                        {:else}
-                          <button
-                            type="button"
-                            onclick={(e) => {
-                              e.stopPropagation();
-                              editingAccountRowId = row.bankLine ? row.bankLine.id : '';
-                            }}
-                            onmousedown={(e) => e.stopPropagation()}
-                            title="Compte actuel : {curCpt} — cliquer pour modifier"
-                            style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(79, 70, 229, 0.35); background: rgba(79, 70, 229, 0.1); color: #4f46e5; font-size: 0.7rem; font-weight: 700; cursor: pointer;"
-                          >
-                            <i class="fa-solid fa-pen" style="font-size: 0.6rem;"></i>
-                            <span>Modifier le compte</span>
-                          </button>
-                        {/if}
-                      {/if}
-                    </div>
-                    {#if row.explanation}
-                      <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 500;">
-                        {row.explanation}
-                      </div>
-                    {/if}
-                  </td>
-                  <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; color: {row.bankAmt === 0 ? 'var(--text-muted)' : row.type === 'vente' ? '#10b981' : '#ef4444'}; white-space: nowrap;">
-                    {#if row.bankAmt !== null && row.bankAmt > 0}
-                      {row.type === 'vente' ? '+' : '−'} {row.bankAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                    {:else}
-                      0,00 €
-                    {/if}
-                  </td>
-                  {#if reconciliation.hasWitness}
-                    <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; color: var(--text-main); white-space: nowrap;">
-                      {#if row.expectedAmt !== null}
-                        {row.expectedAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                      {:else}
-                        <span style="color: var(--text-muted);">—</span>
-                      {/if}
-                    </td>
-                    <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; white-space: nowrap; color: {row.diff === null ? 'var(--text-muted)' : Math.abs(row.diff) < 0.05 ? '#10b981' : row.diff < 0 ? '#ef4444' : '#f59e0b'};">
-                      {#if row.diff !== null}
-                        {row.diff >= 0 ? '+' : '−'} {Math.abs(row.diff).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
-                      {:else}
-                        —
-                      {/if}
-                    </td>
-                    <td style="padding: 10px 14px; text-align: center; white-space: nowrap;">
-                      <div style="display: inline-flex; align-items: center; gap: 8px;">
-                        {#if row.status === 'batch'}
-                          <span style="font-size: 0.72rem; font-weight: 700; color: #059669;">Lot ({row.witnessMatched.length})</span>
-                        {:else if row.status === 'fee'}
-                          <span style="font-size: 0.72rem; font-weight: 700; color: #d97706;">Frais TPE</span>
-                        {:else if row.status === 'suggested'}
-                          <span style="font-size: 0.72rem; font-weight: 700; color: #4f46e5;">À valider</span>
-                        {:else if row.status === 'diff'}
-                          <span style="font-size: 0.72rem; font-weight: 700; color: #d97706;">À vérifier</span>
-                        {:else if row.status === 'missing'}
-                          <span style="font-size: 0.72rem; font-weight: 700; color: #dc2626;">Non encaissé</span>
-                        {:else if row.status !== 'matched' && row.status !== 'manual'}
-                          <span style="font-size: 0.72rem; font-weight: 700; color: #2563eb;">Banque seule</span>
-                        {/if}
-
-                        {#if row.bankLine && row.witnessMatched.length > 0}
-                          <button
-                            type="button"
-                            onclick={(e) => { e.stopPropagation(); row.bankLine && unlinkBankRow(row.bankLine.id); }}
-                            onmousedown={(e) => e.stopPropagation()}
-                            title="Délier pour rapprocher manuellement"
-                            style="padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-muted); font-size: 0.7rem; font-weight: 700; cursor: pointer;"
-                          >
-                            Délier
-                          </button>
-                        {:else if row.bankLine && reconciliation.availableWitness.length > 0}
-                          <button
-                            type="button"
-                            onclick={(e) => { e.stopPropagation(); row.bankLine && openLinkPicker(row.bankLine.id); }}
-                            onmousedown={(e) => e.stopPropagation()}
-                            title="Relier manuellement à une ou plusieurs lignes du CSV témoin"
-                            style="padding: 3px 10px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.7rem; font-weight: 700; cursor: pointer;"
-                          >
-                            Lier
-                          </button>
-                        {/if}
-                      </div>
-                    </td>
-                  {/if}
-                  <td style="padding: 10px 14px; text-align: right;">
-                    {#if row.bankLine}
-                      <button
-                        type="button"
-                        onclick={() => row.bankLine && removeLine(row.bankLine.id)}
-                        aria-label="Supprimer cette ligne"
-                        style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.8rem;"
-                      >
-                        <i class="fa-solid fa-xmark"></i>
-                      </button>
-                    {/if}
-                  </td>
-                </tr>
-                {#if row.bankLine && linkingBankId === row.bankLine.id}
-                  <tr style="background: rgba(79, 70, 229, 0.05); border-bottom: 1px solid var(--border-color);">
-                    <td colspan={reconciliation.hasWitness ? 7 : 4} style="padding: 10px 14px;">
-                      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
-                        <span style="font-size: 0.76rem; font-weight: 800; color: #4f46e5;">
-                          Sélectionnez 1 ou plusieurs lignes du CSV témoin à lier à cette remise bancaire :
-                        </span>
-                        <div style="display: flex; gap: 6px;">
-                          <button
-                            type="button"
-                            onclick={() => (linkingBankId = '')}
-                            style="padding: 4px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.74rem; cursor: pointer;"
-                          >
-                            Annuler
-                          </button>
-                          <button
-                            type="button"
-                            disabled={linkingPickedWitnessIds.length === 0}
-                            onclick={confirmManualLink}
-                            style="padding: 4px 12px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.74rem; font-weight: 700; cursor: {linkingPickedWitnessIds.length === 0 ? 'not-allowed' : 'pointer'}; opacity: {linkingPickedWitnessIds.length === 0 ? 0.5 : 1};"
-                          >
-                            Valider le lien ({linkingPickedWitnessIds.length})
-                          </button>
+              {#each matchedPairs as row}
+                {@const bankId = row.bankLine?.id || ''}
+                {@const validated = isMatchValidated(bankId)}
+                {@const curCpt = row.bankLine ? getBankTxAccount(row.bankLine.id) : ''}
+                <div class="split-pair-row {validated ? 'is-validated' : ''}">
+                  <!-- Colonne GAUCHE : Banque -->
+                  <div class="split-card split-card-bank">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                      <div style="min-width: 0;">
+                        <div style="font-weight: 700; font-size: 0.84rem; color: var(--text-main); word-break: break-word;">
+                          {row.bankLine?.label}
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px;">
+                          <span style="font-size: 0.72rem; color: var(--text-muted);">{formatDateFr(row.bankLine?.date || '')}</span>
+                          {#if row.bankLine && curCpt}
+                            {#if editingAccountRowId === row.bankLine.id}
+                              <select
+                                value={curCpt}
+                                onchange={(e) => row.bankLine && changeBankTxAccount(row.bankLine.id, /** @type {HTMLSelectElement} */ (e.target).value)}
+                                onblur={() => (editingAccountRowId = '')}
+                                style="padding: 2px 8px; border-radius: 999px; border: 1.5px solid #4f46e5; background: var(--bg-container); color: var(--text-main); font-size: 0.7rem; font-weight: 700; cursor: pointer; max-width: 210px;"
+                              >
+                                {#each $planComptable as acc}
+                                  <option value={acc.compte}>{acc.compte} — {acc.libelle}</option>
+                                {/each}
+                              </select>
+                            {:else}
+                              <button
+                                type="button"
+                                onclick={() => (editingAccountRowId = bankId)}
+                                title="Compte actuel : {curCpt}"
+                                style="display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; border: 1px solid rgba(79, 70, 229, 0.35); background: rgba(79, 70, 229, 0.09); color: #4f46e5; font-size: 0.68rem; font-weight: 700; cursor: pointer;"
+                              >
+                                <i class="fa-solid fa-pen" style="font-size: 0.58rem;"></i>
+                                <span>Modifier le compte</span>
+                              </button>
+                            {/if}
+                          {/if}
                         </div>
                       </div>
-                      <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                        {#each reconciliation.availableWitness as w}
-                          {@const picked = linkingPickedWitnessIds.includes(w.id)}
-                          <button
-                            type="button"
-                            onclick={() => toggleLinkWitness(w.id)}
-                            style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid {picked ? '#4f46e5' : 'var(--border-color)'}; background: {picked ? 'rgba(79,70,229,0.12)' : 'var(--bg-container)'}; color: var(--text-main); font-size: 0.75rem; font-weight: 600; cursor: pointer;"
-                          >
-                            <span>{w.label}</span>
-                            <strong class="tito-num" style="color: #4f46e5;">{Number(w.amount).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €</strong>
-                          </button>
-                        {/each}
+                      <span class="tito-num" style="font-weight: 800; font-size: 0.9rem; white-space: nowrap; color: {row.type === 'vente' ? '#10b981' : '#ef4444'};">
+                        {row.type === 'vente' ? '+' : '−'} {row.bankAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                      </span>
+                    </div>
+                  </div>
+
+                  <!-- Colonne CENTRE : Écart + Valider / Modifier -->
+                  <div class="split-connector">
+                    <div class="tito-num" style="font-size: 0.78rem; font-weight: 800; color: {row.diff === null ? 'var(--text-muted)' : Math.abs(row.diff) < 0.05 ? '#10b981' : '#f59e0b'};">
+                      {#if row.diff !== null}
+                        {Math.abs(row.diff) < 0.05 ? 'Écart 0,00 €' : `Écart ${row.diff >= 0 ? '+' : '−'}${Math.abs(row.diff).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €`}
+                      {/if}
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center;">
+                      {#if !validated}
+                        <button
+                          type="button"
+                          onclick={() => validateMatch(bankId)}
+                          style="padding: 4px 11px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.7rem; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(16,185,129,0.28);"
+                        >
+                          <i class="fa-solid fa-check" style="margin-right: 4px;"></i>Valider
+                        </button>
+                      {:else}
+                        <span style="font-size: 0.72rem; font-weight: 800; color: #059669;">
+                          <i class="fa-solid fa-circle-check" style="margin-right: 3px;"></i>Validé
+                        </span>
+                      {/if}
+                      <button
+                        type="button"
+                        onclick={() => startEditMatch(bankId)}
+                        title="Modifier le rapprochement en choisissant une autre ligne du CSV"
+                        style="padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.7rem; font-weight: 700; cursor: pointer;"
+                      >
+                        Modifier
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Colonne DROITE : CSV Témoin (1 ou N lignes empilées) -->
+                  <div class="split-card split-card-witness">
+                    <div style="display: flex; flex-direction: column; gap: 6px;">
+                      {#each row.witnessMatched as w}
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                          <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.84rem; color: var(--text-main); word-break: break-word;">
+                              {w.label}
+                            </div>
+                            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">
+                              {formatDateFr(w.date)}{w.ref ? ` · Réf. ${w.ref}` : ''}{w.fee ? ` · Frais ${w.fee.toFixed(2)} €` : ''}
+                            </div>
+                          </div>
+                          <span class="tito-num" style="font-weight: 800; font-size: 0.88rem; white-space: nowrap; color: var(--text-main);">
+                            {Number(w.amount).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                          </span>
+                        </div>
+                      {/each}
+                    </div>
+                  </div>
+                </div>
+              {/each}
+            </div>
+          {/if}
+
+          <!-- 2. DOUBLE TABLEAU INDÉPENDANT : À RAPPROCHER / NON ENCAISSÉ -->
+          {#if unmatchedBankRows.length > 0 || reconciliation.availableWitness.length > 0}
+            <div class="split-unmatched-grid">
+              <!-- Colonne GAUCHE : Opérations bancaires non rapprochées -->
+              <div class="split-column-box">
+                <div class="split-column-head">
+                  <span>Banque à rapprocher ({unmatchedBankRows.length})</span>
+                  {#if linkingBankId}
+                    <span style="font-size: 0.7rem; color: #4f46e5; font-weight: 700;">Choisissez à droite →</span>
+                  {/if}
+                </div>
+                <div class="split-column-scroll">
+                  {#if unmatchedBankRows.length === 0}
+                    <div style="padding: 18px; text-align: center; font-size: 0.78rem; color: var(--text-muted);">
+                      Toutes vos ventes bancaires sont rapprochées.
+                    </div>
+                  {:else}
+                    {#each unmatchedBankRows as row}
+                      {@const bId = row.bankLine?.id || ''}
+                      {@const isPicked = linkingBankId === bId}
+                      {@const isDropHover = dragOverBankId === bId}
+                      <div
+                        role="button"
+                        tabindex="0"
+                        onclick={() => openLinkPicker(bId)}
+                        onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && openLinkPicker(bId)}
+                        ondragover={(e) => { e.preventDefault(); dragOverBankId = bId; }}
+                        ondragleave={() => { if (dragOverBankId === bId) dragOverBankId = ''; }}
+                        ondrop={(e) => { e.preventDefault(); dropWitnessOnBank(bId, draggingWitnessId); }}
+                        class="split-item-card {isPicked || isDropHover ? 'is-active' : ''}"
+                      >
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                          <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.83rem; color: var(--text-main);">{row.bankLine?.label}</div>
+                            <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">
+                              {formatDateFr(row.bankLine?.date || '')} · {isPicked ? 'Sélectionnée — cliquez une ligne à droite' : 'Cliquer ou déposer une ligne CSV ici'}
+                            </div>
+                          </div>
+                          <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="tito-num" style="font-weight: 800; font-size: 0.86rem; color: #10b981; white-space: nowrap;">
+                              + {row.bankAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €
+                            </span>
+                            <button
+                              type="button"
+                              onclick={(e) => { e.stopPropagation(); removeLine(bId); }}
+                              aria-label="Retirer de cette vue"
+                              style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.78rem;"
+                            >
+                              <i class="fa-solid fa-xmark"></i>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    {/each}
+                  {/if}
+                </div>
+              </div>
+
+              <!-- Colonne DROITE : CSV Témoin non encaissé / disponible (scrollable indépendamment) -->
+              <div class="split-column-box {linkingBankId ? 'is-picking' : ''}">
+                <div class="split-column-head">
+                  <span>CSV Témoin — Non encaissé ({reconciliation.availableWitness.length})</span>
+                  {#if linkingBankId && linkingPickedWitnessIds.length > 0}
+                    <button
+                      type="button"
+                      onclick={confirmManualLink}
+                      style="padding: 4px 12px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.72rem; font-weight: 700; cursor: pointer;"
+                    >
+                      Valider le rapprochement ({linkingPickedWitnessIds.length})
+                    </button>
+                  {/if}
+                </div>
+                <div class="split-column-scroll">
+                  {#if reconciliation.availableWitness.length === 0}
+                    <div style="padding: 18px; text-align: center; font-size: 0.78rem; color: #059669; font-weight: 600;">
+                      Toutes les lignes du CSV témoin sont rapprochées !
+                    </div>
+                  {:else}
+                    {#each reconciliation.availableWitness as w}
+                      {@const wPicked = linkingPickedWitnessIds.includes(w.id)}
+                      <div
+                        role="button"
+                        tabindex="0"
+                        draggable="true"
+                        ondragstart={() => (draggingWitnessId = w.id)}
+                        ondragend={() => { draggingWitnessId = ''; dragOverBankId = ''; }}
+                        onclick={() => linkingBankId && toggleLinkWitness(w.id)}
+                        onkeydown={(e) => linkingBankId && (e.key === 'Enter' || e.key === ' ') && toggleLinkWitness(w.id)}
+                        class="split-item-card split-item-missing {wPicked ? 'is-active' : ''}"
+                        style="cursor: {linkingBankId ? 'pointer' : 'grab'};"
+                      >
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
+                          <div style="min-width: 0;">
+                            <div style="font-weight: 700; font-size: 0.83rem; color: var(--text-main);">{w.label}</div>
+                            <div style="font-size: 0.72rem; color: #dc2626; font-weight: 600; margin-top: 2px;">
+                              {formatDateFr(w.date)} · {linkingBankId ? (wPicked ? 'Sélectionnée' : 'Cliquer pour associer') : 'Non encaissé (glisser vers la gauche pour lier)'}
+                            </div>
+                          </div>
+                          <span class="tito-num" style="font-weight: 800; font-size: 0.86rem; color: #dc2626; white-space: nowrap;">
+                            {Number(w.amount).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €
+                          </span>
+                        </div>
+                      </div>
+                    {/each}
+                  {/if}
+                </div>
+              </div>
+            </div>
+          {/if}
+        {:else}
+          <!-- Tableau banque simple (avant import d'un CSV témoin) -->
+          {#if selectedLineIds.length > 0}
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 14px; margin-bottom: 8px; border-radius: 12px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
+              <span style="font-size: 0.78rem; font-weight: 700; color: #4f46e5;">
+                {selectedLineIds.length} ligne{selectedLineIds.length > 1 ? 's' : ''} sélectionnée{selectedLineIds.length > 1 ? 's' : ''}
+              </span>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button
+                  type="button"
+                  onclick={() => (selectedLineIds = [])}
+                  style="padding: 4px 10px; border-radius: 999px; border: none; background: transparent; color: var(--text-muted); font-size: 0.75rem; font-weight: 600; cursor: pointer;"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="button"
+                  onclick={removeSelectedLines}
+                  style="padding: 5px 12px; border-radius: 999px; border: none; background: #ef4444; color: #ffffff; font-size: 0.75rem; font-weight: 700; cursor: pointer;"
+                >
+                  <i class="fa-solid fa-trash-can" style="margin-right: 4px;"></i>
+                  Supprimer ({selectedLineIds.length})
+                </button>
+              </div>
+            </div>
+          {/if}
+
+          <div style="overflow-x: auto; border-radius: 16px; border: 1px solid var(--border-color); background: var(--bg-card); user-select: none;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
+              <thead>
+                <tr style="border-bottom: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase;">
+                  <th style="padding: 10px 14px; text-align: left; width: 92px;">Type</th>
+                  <th style="padding: 10px 14px; text-align: left;">Libellé</th>
+                  <th style="padding: 10px 14px; text-align: right; width: 125px;">Banque</th>
+                  <th style="padding: 10px 14px; text-align: right; width: 44px;"></th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each reconciliation.rows as row}
+                  {@const isRowSelected = row.bankLine ? selectedLineIds.includes(row.bankLine.id) : false}
+                  <tr
+                    onmousedown={(e) => {
+                      if (!row.bankLine || /** @type {HTMLElement} */ (e.target).closest('button')) return;
+                      e.preventDefault();
+                      startTableDrag(row.bankLine.id);
+                    }}
+                    onmouseenter={() => row.bankLine && continueTableDrag(row.bankLine.id)}
+                    style="border-bottom: 1px solid var(--border-color); cursor: {row.bankLine ? 'pointer' : 'default'}; transition: background 0.12s ease; {isRowSelected ? 'background: rgba(79, 70, 229, 0.08); box-shadow: inset 3px 0 0 #4f46e5;' : ''}"
+                  >
+                    <td style="padding: 10px 14px;">
+                      <span style="font-size: 0.7rem; font-weight: 800; color: {row.type === 'vente' ? '#059669' : '#dc2626'};">
+                        {row.type === 'vente' ? 'VENTE' : 'ACHAT'}
+                      </span>
+                    </td>
+                    <td style="padding: 10px 14px; font-weight: 600; color: var(--text-main);">
+                      <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <span>{row.label}</span>
+                        {#if row.bankLine && getBankTxAccount(row.bankLine.id)}
+                          {@const curCpt = getBankTxAccount(row.bankLine.id)}
+                          {#if editingAccountRowId === row.bankLine.id}
+                            <select
+                              value={curCpt}
+                              onchange={(e) => row.bankLine && changeBankTxAccount(row.bankLine.id, /** @type {HTMLSelectElement} */ (e.target).value)}
+                              onblur={() => (editingAccountRowId = '')}
+                              onclick={(e) => e.stopPropagation()}
+                              onmousedown={(e) => e.stopPropagation()}
+                              style="padding: 3px 10px; border-radius: 999px; border: 1.5px solid #4f46e5; background: var(--bg-container); color: var(--text-main); font-size: 0.72rem; font-weight: 700; cursor: pointer; outline: none; max-width: 240px;"
+                            >
+                              {#each $planComptable as acc}
+                                <option value={acc.compte}>{acc.compte} — {acc.libelle}</option>
+                              {/each}
+                            </select>
+                          {:else}
+                            <button
+                              type="button"
+                              onclick={(e) => {
+                                e.stopPropagation();
+                                editingAccountRowId = row.bankLine ? row.bankLine.id : '';
+                              }}
+                              onmousedown={(e) => e.stopPropagation()}
+                              title="Compte actuel : {curCpt} — cliquer pour modifier"
+                              style="display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(79, 70, 229, 0.35); background: rgba(79, 70, 229, 0.1); color: #4f46e5; font-size: 0.7rem; font-weight: 700; cursor: pointer;"
+                            >
+                              <i class="fa-solid fa-pen" style="font-size: 0.6rem;"></i>
+                              <span>Modifier le compte</span>
+                            </button>
+                          {/if}
+                        {/if}
                       </div>
                     </td>
+                    <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; color: {row.type === 'vente' ? '#10b981' : '#ef4444'}; white-space: nowrap;">
+                      {row.type === 'vente' ? '+' : '−'} {row.bankAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                    </td>
+                    <td style="padding: 10px 14px; text-align: right;">
+                      {#if row.bankLine}
+                        <button
+                          type="button"
+                          onclick={() => row.bankLine && removeLine(row.bankLine.id)}
+                          aria-label="Supprimer cette ligne"
+                          style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.8rem;"
+                        >
+                          <i class="fa-solid fa-xmark"></i>
+                        </button>
+                      {/if}
+                    </td>
                   </tr>
-                {/if}
-              {/each}
-            </tbody>
-          </table>
-        </div>
+                {/each}
+              </tbody>
+            </table>
+          </div>
+        {/if}
 
         <!-- Pied de tableau : Export pro -->
         <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
@@ -1215,3 +1401,143 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .split-header-row {
+    display: grid;
+    grid-template-columns: 1fr 160px 1fr;
+    gap: 12px;
+    padding: 0 12px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+  }
+
+  .split-pair-row {
+    display: grid;
+    grid-template-columns: 1fr 160px 1fr;
+    gap: 12px;
+    align-items: stretch;
+    padding: 10px;
+    border-radius: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--neu-raised-sm);
+    transition: border-color 0.15s ease;
+  }
+
+  .split-pair-row.is-validated {
+    border-color: rgba(16, 185, 129, 0.35);
+  }
+
+  .split-card {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .split-connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-align: center;
+    padding: 4px 0;
+  }
+
+  .split-unmatched-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+
+  .split-column-box {
+    border-radius: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--neu-raised-sm);
+    overflow: hidden;
+    transition: border-color 0.15s ease;
+  }
+
+  .split-column-box.is-picking {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
+  }
+
+  .split-column-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.74rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-container);
+  }
+
+  .split-column-scroll {
+    max-height: 340px;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .split-item-card {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--bg-container);
+    border: 1.5px solid transparent;
+    box-shadow: var(--neu-raised-sm);
+    transition: all 0.12s ease;
+    cursor: pointer;
+  }
+
+  .split-item-card:hover {
+    border-color: rgba(79, 70, 229, 0.35);
+  }
+
+  .split-item-card.is-active {
+    border-color: #4f46e5;
+    background: rgba(79, 70, 229, 0.08);
+    box-shadow: var(--neu-inset);
+  }
+
+  .split-item-missing {
+    background: rgba(239, 68, 68, 0.05);
+  }
+
+  @media (max-width: 860px) {
+    .split-header-row {
+      display: none;
+    }
+
+    .split-pair-row {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .split-connector {
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 2px 4px;
+    }
+
+    .split-unmatched-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
