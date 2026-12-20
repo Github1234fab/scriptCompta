@@ -1971,55 +1971,55 @@
     </div>
 
     {#if initialTab !== 'categorized'}
-    <!-- DROITE : ÉCRIN CREUSÉ (JAUGE ARRONDIE + RADIO À CLASSER / CLASSÉES) -->
-    <div class="releve-progress-well">
-      <!-- Jauge demi-circulaire arrondie -->
-      <div class="releve-arc-wrap">
-        <svg viewBox="0 0 120 68" class="releve-arc-svg" aria-hidden="true">
-          <path d="M 14 58 A 46 46 0 0 1 106 58" fill="none" stroke="var(--neu-well)" stroke-width="10" stroke-linecap="round" />
-          <path
-            d="M 14 58 A 46 46 0 0 1 106 58"
-            fill="none"
-            stroke={progressPct === 100 ? '#10b981' : '#6366f1'}
-            stroke-width="10"
-            stroke-linecap="round"
-            stroke-dasharray="144.51"
-            stroke-dashoffset={144.51 * (1 - Math.min(100, Math.max(progressPct > 0 ? 5 : 0, progressPct)) / 100)}
-            style="transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);"
-          />
-        </svg>
-        <div class="releve-arc-center">
-          <span class="releve-arc-val tito-num" style="color: {progressPct === 100 ? '#10b981' : 'var(--color-accent)'};">{progressPct}%</span>
-          <span class="releve-arc-cap tito-num">{triees.length} / {totalOpsCount}</span>
-        </div>
+    <!-- DROITE : 3 BOUTONS DÔMES TACTILES (CLASSEMENT + À CLASSER / CLASSÉES) -->
+    <div class="releve-pads" role="tablist" aria-label="Suivi et filtre des opérations">
+      <div
+        class="releve-pad-item"
+        class:is-ok={progressPct === 100}
+        class:is-warn={progressPct < 100}
+        title="{triees.length} / {totalOpsCount} opérations classées"
+      >
+        <span class="releve-pad-bezel">
+          <span class="releve-pad-cap">
+            <span class="releve-pad-val tito-num">{progressPct}%</span>
+          </span>
+        </span>
+        <span class="releve-pad-label">Classement</span>
       </div>
 
-      <!-- Sélecteur radio tactile : À classer / Classées -->
-      <div class="releve-tab-radio" role="tablist" aria-label="Filtrer les opérations">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'pending'}
-          class="releve-tab-btn {activeTab === 'pending' ? 'active pending' : ''}"
-          onclick={() => { activeTab = 'pending'; }}
-        >
-          <span class="releve-tab-dot" style="background: {nonTriees.length > 0 ? '#f59e0b' : 'var(--text-light)'};"></span>
-          <span>À classer</span>
-          <span class="releve-tab-num tito-num">{nonTriees.length}</span>
-        </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'pending'}
+        class="releve-pad-item is-clickable"
+        class:is-warn={activeTab === 'pending'}
+        onclick={() => { activeTab = 'pending'; }}
+        title="Afficher les opérations à classer"
+      >
+        <span class="releve-pad-bezel">
+          <span class="releve-pad-cap">
+            <span class="releve-pad-val tito-num">{nonTriees.length}</span>
+          </span>
+        </span>
+        <span class="releve-pad-label">À classer</span>
+      </button>
 
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'categorized'}
-          class="releve-tab-btn {activeTab === 'categorized' ? 'active done' : ''}"
-          onclick={() => { activeTab = 'categorized'; }}
-        >
-          <span class="releve-tab-dot" style="background: {triees.length > 0 ? '#10b981' : 'var(--text-light)'};"></span>
-          <span>Classées</span>
-          <span class="releve-tab-num tito-num">{triees.length}</span>
-        </button>
-      </div>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={activeTab === 'categorized'}
+        class="releve-pad-item is-clickable"
+        class:is-ok={activeTab === 'categorized'}
+        onclick={() => { activeTab = 'categorized'; }}
+        title="Afficher les opérations classées"
+      >
+        <span class="releve-pad-bezel">
+          <span class="releve-pad-cap">
+            <span class="releve-pad-val tito-num">{triees.length}</span>
+          </span>
+        </span>
+        <span class="releve-pad-label">Classées</span>
+      </button>
     </div>
     {/if}
   </div>
@@ -5119,107 +5119,6 @@
     transform: translateY(-1px);
   }
 
-  .releve-progress-well {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    padding: 14px 20px;
-    border-radius: 18px;
-    background: var(--bg-container);
-    box-shadow: var(--neu-inset);
-    flex-wrap: wrap;
-  }
-
-  .releve-arc-wrap {
-    position: relative;
-    width: 112px;
-    height: 64px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .releve-arc-svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  .releve-arc-center {
-    position: absolute;
-    bottom: 1px;
-    left: 0;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1.1;
-    pointer-events: none;
-  }
-
-  .releve-arc-val {
-    font-size: 0.96rem;
-    font-weight: 700;
-  }
-
-  .releve-arc-cap {
-    font-size: 0.66rem;
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-
-  .releve-tab-radio {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 999px;
-    background: var(--neu-well);
-    box-shadow: var(--neu-inset);
-  }
-
-  .releve-tab-btn {
-    appearance: none;
-    border: none;
-    background: transparent;
-    color: var(--text-muted);
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 700;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    cursor: pointer;
-    transition: all 0.16s ease;
-    white-space: nowrap;
-  }
-
-  .releve-tab-btn.active {
-    background: var(--bg-card);
-    box-shadow: var(--neu-raised-sm);
-  }
-
-  .releve-tab-btn.active.pending {
-    color: var(--color-warning);
-  }
-
-  .releve-tab-btn.active.done {
-    color: var(--color-success);
-  }
-
-  .releve-tab-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-  }
-
-  .releve-tab-num {
-    font-size: 0.84rem;
-    font-weight: 700;
-  }
-
   /* CARTES D'OPÉRATIONS À CLASSER (SOFT NEUMORPHISM + STATUT ROND TITO) */
   .tx-op-list {
     display: flex;
@@ -5513,5 +5412,128 @@
 
   .tx-ai-clarify-btn:hover:not(:disabled) {
     transform: translateY(-1px);
+  }
+  /* Boutons dômes tactiles (Import : Classement / À classer / Classées) */
+  .releve-pads {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
+  }
+
+  .releve-pad-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .releve-pad-item.is-clickable {
+    cursor: pointer;
+  }
+
+  .releve-pad-bezel {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    padding: 4px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+
+  .releve-pad-cap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s cubic-bezier(0.34, 1.35, 0.64, 1);
+    overflow: hidden;
+  }
+
+  .releve-pad-val {
+    position: relative;
+    z-index: 1;
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    letter-spacing: -0.02em;
+    transition: color 0.18s ease;
+  }
+
+  .releve-pad-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    transition: color 0.18s ease;
+  }
+
+  .releve-pad-item.is-clickable:hover .releve-pad-cap {
+    transform: translateY(-1px);
+  }
+
+  .releve-pad-item.is-clickable:active .releve-pad-cap {
+    transform: scale(0.94);
+  }
+
+  /* État vert émeraude */
+  .releve-pad-item.is-ok .releve-pad-bezel {
+    border-color: rgba(16, 185, 129, 0.45);
+    box-shadow: var(--neu-inset), 0 0 14px rgba(16, 185, 129, 0.35);
+  }
+
+  .releve-pad-item.is-ok .releve-pad-cap {
+    background: radial-gradient(circle at 35% 28%, #6ee7b7 0%, #10b981 48%, #047857 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.55),
+      inset 0 -3px 6px rgba(6, 78, 59, 0.45),
+      0 3px 10px rgba(16, 185, 129, 0.45);
+  }
+
+  .releve-pad-item.is-ok .releve-pad-val {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(6, 78, 59, 0.45);
+  }
+
+  .releve-pad-item.is-ok .releve-pad-label {
+    color: #059669;
+  }
+
+  /* État ambre/orange */
+  .releve-pad-item.is-warn .releve-pad-bezel {
+    border-color: rgba(245, 158, 11, 0.45);
+    box-shadow: var(--neu-inset), 0 0 14px rgba(245, 158, 11, 0.35);
+  }
+
+  .releve-pad-item.is-warn .releve-pad-cap {
+    background: radial-gradient(circle at 35% 28%, #fcd34d 0%, #f59e0b 48%, #b45309 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.55),
+      inset 0 -3px 6px rgba(120, 53, 15, 0.45),
+      0 3px 10px rgba(217, 119, 6, 0.45);
+  }
+
+  .releve-pad-item.is-warn .releve-pad-val {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(120, 53, 15, 0.45);
+  }
+
+  .releve-pad-item.is-warn .releve-pad-label {
+    color: #d97706;
   }
 </style>
