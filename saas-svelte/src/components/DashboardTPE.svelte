@@ -287,60 +287,42 @@
             {dashboardTitle}
           </span>
         </div>
-        <div style="margin-top: 12px;">
+        <div class="hero-strip-row">
           <HealthStrip />
-        </div>
-      </div>
 
-      <!-- DROITE : 2 JAUGES ARRONDIES -->
-      <div class="seuils-widget-wrap">
-        <div class="seuils-arcs-box">
-          <!-- Jauge 1 : Opérations attribuées -->
-          <div class="seuil-arc-item">
-            <div class="seuil-arc-svg-wrap">
-              <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
-                <path d="M 15 62 A 50 50 0 0 1 115 62" fill="none" stroke="var(--neu-well)" stroke-width="11" stroke-linecap="round" />
-                <path
-                  d="M 15 62 A 50 50 0 0 1 115 62"
-                  fill="none"
-                  stroke={scoreSerenite === 100 ? '#10b981' : '#3b82f6'}
-                  stroke-width="11"
-                  stroke-linecap="round"
-                  stroke-dasharray="157.08"
-                  stroke-dashoffset={157.08 * (1 - Math.min(100, Math.max(scoreSerenite > 0 ? 5 : 0, scoreSerenite)) / 100)}
-                  style="transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);"
-                />
-              </svg>
-              <div class="seuil-arc-center">
-                <span class="seuil-arc-val tito-num" style="color: {scoreSerenite === 100 ? '#10b981' : '#3b82f6'};">{scoreSerenite}%</span>
-                <span class="seuil-arc-cap tito-num">{activeTx.length - pendingTxCount} / {activeTx.length}</span>
-              </div>
-            </div>
-            <div class="seuil-arc-label">opérations <strong>classées</strong></div>
-          </div>
+          <!-- 2 BOUTONS DÔMES TACTILES DE STATUT -->
+          <div class="status-pads" role="group" aria-label="Indicateurs de suivi">
+            <button
+              type="button"
+              class="status-pad-item"
+              class:is-ok={scoreSerenite === 100}
+              class:is-warn={scoreSerenite < 100}
+              onclick={() => activeView.set('categorize')}
+              title={activeTx.length === 0 ? 'Aucune opération importée' : `${activeTx.length - pendingTxCount} / ${activeTx.length} opérations classées`}
+            >
+              <span class="status-pad-bezel">
+                <span class="status-pad-cap">
+                  <span class="status-pad-val tito-num">{scoreSerenite}%</span>
+                </span>
+              </span>
+              <span class="status-pad-label">Classement</span>
+            </button>
 
-          <!-- Jauge 2 : Dépenses justifiées -->
-          <div class="seuil-arc-item">
-            <div class="seuil-arc-svg-wrap">
-              <svg viewBox="0 0 130 74" class="seuil-arc-svg" aria-hidden="true">
-                <path d="M 15 62 A 50 50 0 0 1 115 62" fill="none" stroke="var(--neu-well)" stroke-width="11" stroke-linecap="round" />
-                <path
-                  d="M 15 62 A 50 50 0 0 1 115 62"
-                  fill="none"
-                  stroke={piecesManquantesCount === 0 ? '#10b981' : '#f59e0b'}
-                  stroke-width="11"
-                  stroke-linecap="round"
-                  stroke-dasharray="157.08"
-                  stroke-dashoffset={157.08 * (1 - Math.min(100, Math.max(scoreJustificatifs > 0 ? 5 : 0, scoreJustificatifs)) / 100)}
-                  style="transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);"
-                />
-              </svg>
-              <div class="seuil-arc-center">
-                <span class="seuil-arc-val tito-num" style="color: {piecesManquantesCount === 0 ? '#10b981' : '#f59e0b'};">{scoreJustificatifs}%</span>
-                <span class="seuil-arc-cap tito-num">{piecesManquantesCount > 0 ? `${piecesManquantesCount} manqu.` : 'Complet'}</span>
-              </div>
-            </div>
-            <div class="seuil-arc-label">dépenses <strong>justifiées</strong></div>
+            <button
+              type="button"
+              class="status-pad-item"
+              class:is-ok={piecesManquantesCount === 0}
+              class:is-warn={piecesManquantesCount > 0}
+              onclick={() => activeView.set('activity')}
+              title={activeTx.length === 0 ? 'Aucune dépense enregistrée' : piecesManquantesCount > 0 ? `${piecesManquantesCount} justificatif(s) manquant(s)` : 'Dépenses justifiées'}
+            >
+              <span class="status-pad-bezel">
+                <span class="status-pad-cap">
+                  <span class="status-pad-val tito-num">{scoreJustificatifs}%</span>
+                </span>
+              </span>
+              <span class="status-pad-label">Justification</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1323,6 +1305,134 @@
       font-size: 0.64rem !important;
       padding: 1px 6px !important;
     }
+  }
+  .hero-strip-row {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  /* Boutons dômes tactiles de statut (identiques aux boutons régime Micro) */
+  .status-pads {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-shrink: 0;
+  }
+
+  .status-pad-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    cursor: pointer;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .status-pad-bezel {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    padding: 4px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+
+  .status-pad-cap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s cubic-bezier(0.34, 1.35, 0.64, 1);
+    overflow: hidden;
+  }
+
+  .status-pad-val {
+    position: relative;
+    z-index: 1;
+    font-size: 0.66rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    letter-spacing: -0.02em;
+    transition: color 0.18s ease;
+  }
+
+  .status-pad-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    transition: color 0.18s ease;
+  }
+
+  .status-pad-item:hover .status-pad-cap {
+    transform: translateY(-1px);
+  }
+
+  .status-pad-item:active .status-pad-cap {
+    transform: scale(0.94);
+  }
+
+  /* État OK : dôme lumineux glossy vert émeraude */
+  .status-pad-item.is-ok .status-pad-bezel {
+    border-color: rgba(16, 185, 129, 0.45);
+    box-shadow: var(--neu-inset), 0 0 14px rgba(16, 185, 129, 0.35);
+  }
+
+  .status-pad-item.is-ok .status-pad-cap {
+    background: radial-gradient(circle at 35% 28%, #6ee7b7 0%, #10b981 48%, #047857 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.55),
+      inset 0 -3px 6px rgba(6, 78, 59, 0.45),
+      0 3px 10px rgba(16, 185, 129, 0.45);
+  }
+
+  .status-pad-item.is-ok .status-pad-val {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(6, 78, 59, 0.45);
+  }
+
+  .status-pad-item.is-ok .status-pad-label {
+    color: #059669;
+  }
+
+  /* État en attente : dôme lumineux glossy ambre/orange */
+  .status-pad-item.is-warn .status-pad-bezel {
+    border-color: rgba(245, 158, 11, 0.45);
+    box-shadow: var(--neu-inset), 0 0 14px rgba(245, 158, 11, 0.35);
+  }
+
+  .status-pad-item.is-warn .status-pad-cap {
+    background: radial-gradient(circle at 35% 28%, #fcd34d 0%, #f59e0b 48%, #b45309 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.55),
+      inset 0 -3px 6px rgba(120, 53, 15, 0.45),
+      0 3px 10px rgba(217, 119, 6, 0.45);
+  }
+
+  .status-pad-item.is-warn .status-pad-val {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(120, 53, 15, 0.45);
+  }
+
+  .status-pad-item.is-warn .status-pad-label {
+    color: #d97706;
   }
 </style>
 

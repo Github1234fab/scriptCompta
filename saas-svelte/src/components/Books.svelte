@@ -1186,31 +1186,38 @@
           </div>
         </div>
 
-        <!-- Vumètre 1 : Franchise TVA -->
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 14px; height: 64px; border-radius: 999px; background: var(--bg-container); box-shadow: var(--neu-inset); overflow: hidden; display: flex; align-items: flex-end; flex-shrink: 0;">
-            <div
-              style="width: 100%; height: {Math.max(10, microPctTVA)}%; border-radius: 999px; background: {microPctTVA >= 90 ? 'linear-gradient(180deg, #f87171, #ef4444)' : 'linear-gradient(180deg, #818cf8, #4f46e5)'}; transition: height 0.45s ease;"
-            ></div>
+        <!-- 2 indicateurs dômes tactiles de seuils -->
+        <div class="seuil-pads">
+          <div
+            class="seuil-pad-item"
+            class:is-ok={microPctTVA < 80}
+            class:is-warn={microPctTVA >= 80 && microPctTVA < 100}
+            class:is-danger={microPctTVA >= 100}
+            title="Franchise TVA : {microPctTVA}% utilisé sur un seuil de {microSeuilTVA.toLocaleString('fr-FR')} €"
+          >
+            <span class="seuil-pad-bezel">
+              <span class="seuil-pad-cap">
+                <span class="seuil-pad-val tito-num">{microPctTVA}%</span>
+              </span>
+            </span>
+            <span class="seuil-pad-label">Franchise TVA</span>
+            <span class="seuil-pad-sub tito-num">seuil {microSeuilTVA.toLocaleString('fr-FR')} €</span>
           </div>
-          <div style="display: flex; flex-direction: column; gap: 1px;">
-            <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Franchise TVA</span>
-            <span class="tito-num" style="font-size: 1.15rem; font-weight: 800; color: var(--text-main);">{microPctTVA}%</span>
-            <span style="font-size: 0.7rem; color: var(--text-muted);">seuil {microSeuilTVA.toLocaleString('fr-FR')} €</span>
-          </div>
-        </div>
 
-        <!-- Vumètre 2 : Plafond statut -->
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 14px; height: 64px; border-radius: 999px; background: var(--bg-container); box-shadow: var(--neu-inset); overflow: hidden; display: flex; align-items: flex-end; flex-shrink: 0;">
-            <div
-              style="width: 100%; height: {Math.max(10, microPctStatut)}%; border-radius: 999px; background: {microPctStatut >= 90 ? 'linear-gradient(180deg, #f87171, #ef4444)' : 'linear-gradient(180deg, #818cf8, #4f46e5)'}; transition: height 0.45s ease;"
-            ></div>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 1px;">
-            <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Plafond statut</span>
-            <span class="tito-num" style="font-size: 1.15rem; font-weight: 800; color: var(--text-main);">{microPctStatut}%</span>
-            <span style="font-size: 0.7rem; color: var(--text-muted);">seuil {microSeuilStatut.toLocaleString('fr-FR')} €</span>
+          <div
+            class="seuil-pad-item"
+            class:is-ok={microPctStatut < 80}
+            class:is-warn={microPctStatut >= 80 && microPctStatut < 100}
+            class:is-danger={microPctStatut >= 100}
+            title="Plafond statut : {microPctStatut}% utilisé sur un seuil de {microSeuilStatut.toLocaleString('fr-FR')} €"
+          >
+            <span class="seuil-pad-bezel">
+              <span class="seuil-pad-cap">
+                <span class="seuil-pad-val tito-num">{microPctStatut}%</span>
+              </span>
+            </span>
+            <span class="seuil-pad-label">Plafond statut</span>
+            <span class="seuil-pad-sub tito-num">seuil {microSeuilStatut.toLocaleString('fr-FR')} €</span>
           </div>
         </div>
       </div>
@@ -3309,5 +3316,125 @@
       padding: 9px 10px !important;
       font-size: 0.82rem !important;
     }
+  }
+  /* Indicateurs dômes tactiles de seuils Micro */
+  .seuil-pads {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+
+  .seuil-pad-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .seuil-pad-bezel {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    padding: 4px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    border: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+  }
+
+  .seuil-pad-cap {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .seuil-pad-val {
+    position: relative;
+    z-index: 1;
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    letter-spacing: -0.02em;
+  }
+
+  .seuil-pad-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-top: 2px;
+  }
+
+  .seuil-pad-sub {
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  /* < 80% : vert émeraude */
+  .seuil-pad-item.is-ok .seuil-pad-bezel {
+    border-color: rgba(16, 185, 129, 0.45);
+    box-shadow: var(--neu-inset), 0 0 14px rgba(16, 185, 129, 0.35);
+  }
+
+  .seuil-pad-item.is-ok .seuil-pad-cap {
+    background: radial-gradient(circle at 35% 28%, #6ee7b7 0%, #10b981 48%, #047857 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.55),
+      inset 0 -3px 6px rgba(6, 78, 59, 0.45),
+      0 3px 10px rgba(16, 185, 129, 0.45);
+  }
+
+  .seuil-pad-item.is-ok .seuil-pad-val {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(6, 78, 59, 0.45);
+  }
+
+  /* 80% - 99% : ambre/orange */
+  .seuil-pad-item.is-warn .seuil-pad-bezel {
+    border-color: rgba(245, 158, 11, 0.45);
+    box-shadow: var(--neu-inset), 0 0 14px rgba(245, 158, 11, 0.35);
+  }
+
+  .seuil-pad-item.is-warn .seuil-pad-cap {
+    background: radial-gradient(circle at 35% 28%, #fcd34d 0%, #f59e0b 48%, #b45309 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.55),
+      inset 0 -3px 6px rgba(120, 53, 15, 0.45),
+      0 3px 10px rgba(217, 119, 6, 0.45);
+  }
+
+  .seuil-pad-item.is-warn .seuil-pad-val {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(120, 53, 15, 0.45);
+  }
+
+  /* >= 100% : rouge */
+  .seuil-pad-item.is-danger .seuil-pad-bezel {
+    border-color: rgba(239, 68, 68, 0.45);
+    box-shadow: var(--neu-inset), 0 0 14px rgba(239, 68, 68, 0.35);
+  }
+
+  .seuil-pad-item.is-danger .seuil-pad-cap {
+    background: radial-gradient(circle at 35% 28%, #fca5a5 0%, #ef4444 48%, #b91c1c 100%);
+    box-shadow:
+      inset 0 2px 4px rgba(255, 255, 255, 0.55),
+      inset 0 -3px 6px rgba(127, 29, 29, 0.45),
+      0 3px 10px rgba(220, 38, 38, 0.45);
+  }
+
+  .seuil-pad-item.is-danger .seuil-pad-val {
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(127, 29, 29, 0.45);
   }
 </style>
