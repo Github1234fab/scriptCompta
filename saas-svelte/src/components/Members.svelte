@@ -354,11 +354,11 @@
     const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
-    link.download = "modele_fichier_temoin_cotisations.csv";
+    link.download = "modele_adherents_tarifs.csv";
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showToast("Modèle CSV témoin téléchargé !");
+    showToast("Modèle adhérents / tarifs téléchargé !");
   }
 
   let isImporting = $state(false);
@@ -406,7 +406,7 @@
           }
         } catch (err) {
           console.error("Erreur lors de l'import CSV :", err);
-          showToast("Erreur lors de la lecture du fichier témoin.");
+          showToast("Erreur lors de la lecture du fichier adhérents / tarifs.");
         } finally {
           isImporting = false;
         }
@@ -594,8 +594,8 @@
   function supprimerFichierAdherents() {
     const totalAdherents = $members.length;
     const msg = totalAdherents > 0
-      ? `Voulez-vous vraiment supprimer les ${totalAdherents} adhérents du fichier témoin et réinitialiser le pointage ?`
-      : "Voulez-vous réinitialiser le fichier témoin ?";
+      ? `Voulez-vous vraiment supprimer les ${totalAdherents} adhérents importés et réinitialiser le pointage ?`
+      : "Voulez-vous réinitialiser la liste adhérents / tarifs ?";
     if (confirm(msg)) {
       updateMembers([]);
       importedRows = [];
@@ -603,7 +603,7 @@
       rawPasteText = "";
       showImportSection = false;
       displayMode = "releve";
-      showToast("Fichier témoin supprimé avec succès.");
+      showToast("Liste adhérents / tarifs supprimée avec succès.");
     }
   }
 </script>
@@ -1093,7 +1093,7 @@
         value: `${kpiTotalAttendu.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`,
         pct: kpiTotalAttendu > 0 ? 100 : 0,
         subtext: `${$members.length} inscrits au registre`,
-        guideTip: 'Montant total attendu selon votre fichier témoin.',
+        guideTip: 'Montant total attendu selon votre liste adhérents / tarifs.',
         accent: 'indigo',
         icon: 'fa-list-check'
       },
@@ -1120,7 +1120,7 @@
         {$members.length} adhérents
       </span>
       <span style="font-weight: 800; font-size: 0.92rem; color: var(--text-main);">
-        Fichier témoin actif
+        Liste adhérents / tarifs active
       </span>
       <span style="color: var(--text-muted); font-size: 0.82rem;">
         Attendu : <strong style="color: var(--text-main); font-variant-numeric: tabular-nums;">{kpiTotalAttendu.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €</strong>
@@ -1136,7 +1136,7 @@
         onclick={() => !isImporting && memberFileInputDirect && memberFileInputDirect.click()}
         disabled={isImporting}
         style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; font-size: 0.78rem; font-weight: 700; color: #ffffff; background: #4f46e5; border: none; border-radius: 6px; cursor: {isImporting ? 'wait' : 'pointer'}; opacity: {isImporting ? 0.75 : 1}; transition: all 0.15s ease; box-shadow: 0 2px 6px rgba(79, 70, 229, 0.25);"
-        title="Sélectionner un nouveau fichier CSV pour remplacer le fichier témoin"
+        title="Sélectionner un nouveau fichier CSV pour remplacer la liste adhérents / tarifs"
       >
         {#if isImporting}
           <i class="fa-solid fa-circle-notch fa-spin"></i>
@@ -1151,7 +1151,7 @@
         type="button"
         onclick={supprimerFichierAdherents}
         style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.78rem; font-weight: 600; color: #f87171; background: var(--bg-card); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 6px; cursor: pointer; transition: all 0.15s ease;"
-        title="Supprimer le fichier témoin actuel de la mémoire"
+        title="Supprimer la liste adhérents / tarifs actuelle de la mémoire"
       >
         <i class="fa-solid fa-trash-can"></i>
         <span>Supprimer</span>
@@ -1169,14 +1169,29 @@
 {:else}
   <!-- BARRE COMPACTE RAPPROCHEMENT FICHIER TÉMOIN (SOFT NEUMORPHISM) -->
   <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 20px; padding: 14px 20px; margin-bottom: 20px; box-shadow: var(--neu-raised); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
-    <div style="display: flex; align-items: center; gap: 8px;">
-      <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.92rem; color: var(--text-main);">
-        Rapprochement & Pointage des cotisations
+    <div style="display: flex; flex-direction: column; gap: 3px;">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.92rem; color: var(--text-main);">
+          Rapprochement & Pointage des cotisations
+        </span>
+        <InfoTip text="Export HelloAsso, AssoConnect ou tableau Excel/CSV à 2 colonnes (Nom ; Tarif annuel). Tito compare avec votre relevé bancaire pour détecter automatiquement qui a payé et les impayés." width="300px" />
+      </div>
+      <span style="font-size: 0.76rem; color: var(--text-muted); font-weight: 500;">
+        Importez votre liste (HelloAsso, AssoConnect ou CSV : <strong>Nom ; Tarif</strong>) pour pointer automatiquement qui est à jour.
       </span>
-      <InfoTip text="Optionnel : importez votre liste d'élèves/adhérents avec leur tarif annuel attendu (CSV à 2 colonnes : Nom ; Tarif annuel). Tito compare automatiquement avec vos écritures bancaires pour détecter les impayés." width="300px" />
     </div>
 
-    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <button
+        type="button"
+        onclick={telechargerModeleCSV}
+        title="Télécharger un exemple CSV prêt à remplir (Nom ; Tarif)"
+        style="padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.74rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;"
+      >
+        <i class="fa-solid fa-file-csv" style="color: #4f46e5;"></i>
+        <span>Modèle CSV</span>
+      </button>
+
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
       <div 
         class={isDropHover ? 'dragover' : ''}
@@ -1191,14 +1206,14 @@
           if (!isImporting) handleFileSelectDirect(e);
         }}
         style="padding: 8px 16px; margin: 0; border: none; border-radius: 999px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; cursor: {isImporting ? 'wait' : 'pointer'}; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-title); font-weight: 700; font-size: 0.78rem; line-height: 1.2; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
-        title={isImporting ? "Importation en cours..." : "Glissez votre fichier CSV ici ou cliquez pour le parcourir"}
+        title={isImporting ? "Importation en cours..." : "Export HelloAsso, AssoConnect ou CSV à 2 colonnes : Nom ; Tarif (ex : Dupont Jean ; 120)"}
       >
         {#if isImporting}
           <i class="fa-solid fa-circle-notch fa-spin"></i>
           <span>Importation...</span>
         {:else}
           <i class="fa-solid fa-cloud-arrow-up"></i>
-          <span>{isDropHover ? 'Déposez votre CSV' : 'Importer fichier témoin CSV'}</span>
+          <span>{isDropHover ? 'Déposez votre CSV' : 'Importer adhérents / tarifs'}</span>
         {/if}
       </div>
 
@@ -1224,7 +1239,7 @@
     </div>
     <div style="display: flex; flex-direction: column; gap: 2px;">
       <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.9rem; color: var(--text-main);">
-        Importation du fichier témoin en cours…
+        Importation du fichier adhérents / tarifs en cours…
       </span>
       <span style="font-size: 0.78rem; color: var(--text-muted);">
         Lecture de <strong>{importFileName || 'votre CSV'}</strong> et rapprochement avec vos encaissements.
@@ -1245,7 +1260,7 @@
       <span class="tito-num" style="font-size: 0.74rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--bg-card); box-shadow: var(--neu-inset); color: var(--text-muted);">
         {allAssoTransactions.length}
       </span>
-      <InfoTip text="Tableau unifié de vos encaissements avec rapprochement automatique sur votre fichier témoin CSV, suivi du reste à régler et modification de compte en masse." width="290px" />
+      <InfoTip text="Tableau unifié de vos encaissements avec rapprochement automatique sur votre fichier adhérents / tarifs (CSV), suivi du reste à régler et modification de compte en masse." width="290px" />
     </div>
 
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
@@ -1700,17 +1715,17 @@
               <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 50px 20px;">
                 <div style="max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 10px;">
                   <div style="font-size: 1.05rem; font-weight: 800; color: var(--text-main);">
-                    Aucun fichier témoin chargé
+                    Aucune liste adhérents / tarifs chargée
                   </div>
                   <p style="margin: 0; font-size: 0.86rem; color: var(--text-muted); line-height: 1.5;">
-                    Pour afficher le pointage individuel et détecter les écarts ou impayés, déposez votre fichier témoin (CSV) dans le bloc « Outils de rapprochements » ci-dessus.
+                    Pour afficher le pointage individuel et détecter les écarts ou impayés, importez votre fichier adhérents / tarifs (CSV) ci-dessus.
                   </p>
                   <button 
                     type="button"
                     onclick={() => memberFileInputDirect && memberFileInputDirect.click()}
                     style="margin-top: 6px; padding: 8px 18px; border-radius: 8px; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 0.84rem; border: none; cursor: pointer;"
                   >
-                    Importer le fichier témoin
+                    Importer adhérents / tarifs
                   </button>
                 </div>
               </td>
@@ -1766,7 +1781,7 @@
       {#if $members.length === 0}
         <div style="text-align: center; color: var(--text-muted); padding: 36px 14px; background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-color);">
           <div style="font-size: 0.95rem; font-weight: 800; color: var(--text-main); margin-bottom: 6px;">
-            Aucun fichier témoin chargé
+            Aucune liste adhérents / tarifs chargée
           </div>
           <p style="margin: 0 0 12px 0; font-size: 0.8rem; color: var(--text-muted);">
             Importez votre fichier CSV pour afficher le pointage individuel des cotisations.
@@ -1776,7 +1791,7 @@
             onclick={() => memberFileInputDirect && memberFileInputDirect.click()}
             style="padding: 7px 16px; border-radius: 8px; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 0.82rem; border: none; cursor: pointer;"
           >
-            Importer le fichier témoin
+            Importer adhérents / tarifs
           </button>
         </div>
       {:else if displayedMembers.length === 0}

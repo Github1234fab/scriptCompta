@@ -220,7 +220,7 @@
       if (sub === 'members') {
         return {
           title: 'Adhésions & Activités',
-          text: "1. Retrouvez vos encaissements d'adhésions (756) et d'activités (706).\n2. Importez votre fichier témoin CSV (2 colonnes : Nom ; Tarif) pour pointer qui est à jour.\n3. Besoin de corriger plusieurs comptes ? Cliquez sur « Modifier plusieurs comptes ».",
+          text: "1. Retrouvez vos encaissements d'adhésions (756) et d'activités (706).\n2. Cliquez sur « Importer adhérents / tarifs » (2 colonnes : Nom ; Tarif) pour pointer qui est à jour.\n3. Besoin de corriger plusieurs comptes ? Cliquez sur « Modifier plusieurs comptes ».",
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
@@ -238,7 +238,7 @@
       if (sub === 'sales') {
         return {
           title: 'Ventes & Manifestations',
-          text: "1. Créez une Nouvelle recette avec le bouton +.\n2. Tapez un mot-clé, un compte (707, 606…) ou une période (2026, 04/2026) dans la barre.\n3. Cliquez ou glissez sur les lignes pour sélectionner, ou importez un CSV (Type Achat/Vente ; Libellé ; Montant).",
+          text: "1. Isolez les ventes d'une opération (manifestation, festival, promo…) avec le bouton +.\n2. Filtrez par mot-clé, compte (707, 606…) ou période (2026, 04/2026) dans la barre.\n3. Cliquez ou glissez pour sélectionner des lignes, ou importez un CSV (Type Achat/Vente ; Libellé ; Montant).",
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
@@ -477,15 +477,13 @@
 
   .tito-bubble {
     pointer-events: auto;
-    width: 315px;
+    width: 420px;
     max-width: calc(100vw - 32px);
     background: var(--bg-modal);
     border: 1.5px solid rgba(99, 102, 241, 0.32);
     border-radius: 20px 20px 6px 20px;
-    padding: 14px 16px;
-    box-shadow:
-      var(--neu-raised),
-      0 16px 36px rgba(15, 23, 42, 0.22);
+    padding: 18px 22px;
+    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.22);
     animation: titoBubbleIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 

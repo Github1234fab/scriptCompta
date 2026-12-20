@@ -1625,7 +1625,10 @@ optgroup option {
 .modal-backdrop > .modal-content,
 .modal-overlay > .modal-content,
 .modal-backdrop > .dict-modal,
-.modal-overlay > .dict-modal {
+.modal-overlay > .dict-modal,
+.modal-backdrop > div,
+.modal-overlay > div,
+[role="dialog"] {
   background: var(--bg-modal) !important;
   color: var(--text-main) !important;
   border: 1px solid var(--border-color) !important;

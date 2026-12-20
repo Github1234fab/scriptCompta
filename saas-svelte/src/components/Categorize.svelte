@@ -1895,9 +1895,12 @@
       </div>
 
       <p style="margin: 5px 0 0 0; font-size: 0.82rem; color: var(--text-muted);">
-        Importez votre relevé bancaire et classez vos opérations — Tito retient vos choix.
+        {initialTab === 'categorized'
+          ? 'Consultez, recherchez et modifiez toutes vos opérations comptables classées.'
+          : 'Importez votre relevé bancaire et classez vos opérations — Tito retient vos choix.'}
       </p>
 
+      {#if initialTab !== 'categorized'}
       <!-- PILULES D'ACTIONS TACTILES -->
       <div class="releve-actions-row">
         <!-- Zone/pilule Import CSV avec glisser-déposer intégré -->
@@ -1935,7 +1938,7 @@
           title="Gérer les règles automatiques mémorisées par Tito"
         >
           <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--color-accent);"></i>
-          <span>Mémoire Tito</span>
+          <span>Règles apprises</span>
         </button>
 
         <!-- Pilule Historique des imports (supprimer un relevé précis par ID) -->
@@ -1964,8 +1967,10 @@
           </button>
         {/if}
       </div>
+      {/if}
     </div>
 
+    {#if initialTab !== 'categorized'}
     <!-- DROITE : ÉCRIN CREUSÉ (JAUGE ARRONDIE + RADIO À CLASSER / CLASSÉES) -->
     <div class="releve-progress-well">
       <!-- Jauge demi-circulaire arrondie -->
@@ -2016,6 +2021,7 @@
         </button>
       </div>
     </div>
+    {/if}
   </div>
 </div>
 
@@ -4041,7 +4047,7 @@
   >
     <div
       onclick={(e) => e.stopPropagation()}
-      style="width: 100%; max-width: 540px; max-height: 82vh; overflow-y: auto; background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 22px 24px; box-shadow: var(--neu-raised);"
+      style="width: 100%; max-width: 540px; max-height: 82vh; overflow-y: auto; background: var(--bg-modal); border: 1px solid var(--border-color); border-radius: 24px; padding: 22px 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);"
     >
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px;">
         <div>

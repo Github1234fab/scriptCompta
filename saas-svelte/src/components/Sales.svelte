@@ -28,6 +28,12 @@
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
   let accountingModel = $derived(activeEntity?.model || 'asso');
+  let supportsMultiViews = $derived(
+    accountingModel === 'asso' ||
+      accountingModel === 'tpe' ||
+      accountingModel === 'societe' ||
+      accountingModel === 'micro'
+  );
   let microUrssafRate = $derived(
     activeEntity?.microRegime === 'vente_bic' ? 0.123 : activeEntity?.microRegime === 'services_bnc' ? 0.258 : 0.212
   );
@@ -155,6 +161,15 @@
     }
   }
 
+  let lastAddedFeedback = $state('');
+  /** @param {string} msg */
+  function flashAddedFeedback(msg) {
+    lastAddedFeedback = msg;
+    setTimeout(() => {
+      if (lastAddedFeedback === msg) lastAddedFeedback = '';
+    }, 3200);
+  }
+
   function addSelectedQuickMatches() {
     if (!activeSession || selectedQuickIds.length === 0) return;
     const idSet = new Set(selectedQuickIds);
@@ -175,7 +190,10 @@
     sessions = next;
     saveSessions($activeEntityId, next);
     selectedQuickIds = [];
-    showToast(`${imported.length} opération(s) ajoutée(s) depuis votre compta !`);
+    newLineLabel = '';
+    newLineAmount = '';
+    flashAddedFeedback(`${imported.length} opération(s) enregistrée(s) dans « ${activeSession.name} »`);
+    showToast(`${imported.length} opération(s) enregistrée(s) dans « ${activeSession.name} » !`);
   }
 
   function addAllQuickMatches() {
@@ -196,7 +214,8 @@
     selectedQuickIds = [];
     newLineLabel = '';
     newLineAmount = '';
-    showToast(`${imported.length} opération(s) ajoutée(s) depuis votre compta !`);
+    flashAddedFeedback(`${imported.length} opération(s) enregistrée(s) dans « ${activeSession.name} »`);
+    showToast(`${imported.length} opération(s) enregistrée(s) dans « ${activeSession.name} » !`);
   }
 
   /** @type {HTMLInputElement | null} */
@@ -270,11 +289,66 @@
   });
 
   let activeSession = $derived(sessions.find((s) => s.id === selectedId) || null);
+  let isAllSalesView = $derived(
+    Boolean(activeSession && (activeSession.id.startsWith('sale-auto-') || activeSession.name === 'Toutes mes ventes'))
+  );
+
+  // Filtre Exercice / Année + Recherche du classeur d'événements
+  let selectedYear = $state('all');
+  let sessionSearch = $state('');
+
+  let availableYears = $derived.by(() => {
+    const yrs = new Set();
+    for (const s of sessions) {
+      const sy = String(s.date || '').slice(0, 4);
+      if (/^\d{4}$/.test(sy)) yrs.add(sy);
+      for (const l of s.lines || []) {
+        const ly = String(l.date || '').slice(0, 4);
+        if (/^\d{4}$/.test(ly)) yrs.add(ly);
+      }
+    }
+    return Array.from(yrs).sort((a, b) => b.localeCompare(a));
+  });
+
+  let filteredSessions = $derived.by(() => {
+    const q = sessionSearch.trim().toLowerCase();
+    return sessions
+      .filter((s) => {
+        if (q && !String(s.name || '').toLowerCase().includes(q)) return false;
+        if (selectedYear !== 'all') {
+          const isAutoAll = s.id.startsWith('sale-auto-');
+          const matchesSessionYear = String(s.date || '').startsWith(selectedYear);
+          const hasLinesInYear = (s.lines || []).some((l) => String(l.date || '').startsWith(selectedYear));
+          if (!isAutoAll && !matchesSessionYear && !hasLinesInYear) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => {
+        const aIsAll = a.id.startsWith('sale-auto-') || a.name === 'Toutes mes ventes';
+        const bIsAll = b.id.startsWith('sale-auto-') || b.name === 'Toutes mes ventes';
+        if (aIsAll && !bIsAll) return -1;
+        if (!aIsAll && bIsAll) return 1;
+        return String(b.date || '').localeCompare(String(a.date || ''));
+      });
+  });
+
+  $effect(() => {
+    if (availableYears.length > 0 && (selectedYear === 'all' || !availableYears.includes(selectedYear))) {
+      selectedYear = availableYears[0];
+    }
+  });
+
+  let visibleSessionLines = $derived(
+    (activeSession?.lines || []).filter((l) =>
+      selectedYear === 'all' ? true : String(l.date || '').startsWith(selectedYear)
+    )
+  );
+
   let totalVentes = $derived(
-    (activeSession?.lines || []).filter((l) => l.type === 'vente').reduce((s, l) => s + Number(l.amount || 0), 0)
+    visibleSessionLines.filter((l) => l.type === 'vente').reduce((s, l) => s + Number(l.amount || 0), 0)
   );
   let totalAchats = $derived(
-    (activeSession?.lines || []).filter((l) => l.type === 'achat').reduce((s, l) => s + Number(l.amount || 0), 0)
+    visibleSessionLines.filter((l) => l.type === 'achat').reduce((s, l) => s + Number(l.amount || 0), 0)
   );
   let beneficeNet = $derived(
     accountingModel === 'micro'
@@ -356,6 +430,7 @@
     saveSessions($activeEntityId, next);
     newLineLabel = '';
     newLineAmount = '';
+    flashAddedFeedback(`Opération enregistrée dans « ${activeSession.name} »`);
   }
 
   // Sélection tactile (clic ou glisser) dans le tableau des lignes déjà ajoutées
@@ -421,25 +496,10 @@
     linkingPickedWitnessIds = linkingPickedWitnessIds.filter((id) => id !== witnessId);
   }
 
-  function downloadTemplateCsv() {
-    const csv = [
-      'Type;Libellé;Montant',
-      'Achat;Pain et saucisses;85.50',
-      'Achat;Boissons et bières;120.00',
-      'Vente;Recette buvette;410.00'
-    ].join('\n');
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'modele_ventes_tito.csv';
-    a.click();
-    showToast('Modèle CSV téléchargé !');
-  }
-
   // Moteur universel de rapprochement (centimes + scoring + anti-faux positif + Lier/Délier)
   let reconciliation = $derived.by(() =>
     reconcile({
-      bankLines: activeSession?.lines || [],
+      bankLines: visibleSessionLines,
       witnessLines: (activeSession?.witnessLines || []).filter((w) => w.type !== 'achat'),
       manualLinks: activeSession?.manualLinks || {},
       unlinkedIds: activeSession?.unlinkedIds || []
@@ -554,20 +614,6 @@
     showToast('Rapprochement manuel validé !');
   }
 
-  /** @param {string} bankId */
-  function unlinkBankRow(bankId) {
-    if (!activeSession) return;
-    const nextLinks = { ...(activeSession.manualLinks || {}) };
-    delete nextLinks[bankId];
-    const nextUnlinked = Array.from(new Set([...(activeSession.unlinkedIds || []), bankId]));
-    const next = sessions.map((s) =>
-      s.id === activeSession.id ? { ...s, manualLinks: nextLinks, unlinkedIds: nextUnlinked } : s
-    );
-    sessions = next;
-    saveSessions($activeEntityId, next);
-    showToast('Lien retiré — vous pouvez le relier manuellement.');
-  }
-
   function clearWitnessCsv() {
     if (!activeSession) return;
     const next = sessions.map((s) =>
@@ -579,7 +625,7 @@
     saveSessions($activeEntityId, next);
     linkingBankId = '';
     linkingPickedWitnessIds = [];
-    showToast('Fichier témoin retiré.');
+    showToast('Fichier caisse / factures retiré.');
   }
 
   function exportReconciliationCsv() {
@@ -769,7 +815,7 @@
       showToast(
         aggregated
           ? `« ${file.name} » (${originalCount} lignes) synthétisé en ${finalWitness.length} totaux — rapprochement calculé !`
-          : `Fichier témoin « ${file.name} » chargé (${finalWitness.length} ligne${finalWitness.length > 1 ? 's' : ''}) — rapprochement calculé !`
+          : `Fichier « ${file.name} » chargé (${finalWitness.length} ligne${finalWitness.length > 1 ? 's' : ''}) — rapprochement calculé !`
       );
     };
     reader.readAsText(file, 'UTF-8');
@@ -788,111 +834,16 @@
   }}
 />
 
-<div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
-  <!-- En-tête unique -->
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
-    <h2 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title, sans-serif);">
-      Mes ventes
-    </h2>
-
-    <button
-      type="button"
-      onclick={() => (showCreateForm = !showCreateForm)}
-      style="display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; font-family: var(--font-title); font-weight: 700; font-size: 0.8rem; cursor: pointer; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
-    >
-      <i class="fa-solid fa-plus"></i>
-      <span>Nouvelle recette</span>
-    </button>
-  </div>
-
-  <!-- Création rapide -->
-  {#if showCreateForm}
-    <form
-      onsubmit={createSession}
-      style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 16px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-inset);"
-    >
-      <input
-        type="text"
-        bind:value={newName}
-        required
-        placeholder="Ex : Buvette concert, Vente gâteaux..."
-        style="flex: 1; min-width: 220px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.84rem; outline: none;"
-      />
-      <input
-        type="date"
-        bind:value={newDate}
-        style="padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.82rem; outline: none;"
-      />
-      <button
-        type="submit"
-        style="padding: 8px 16px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
-      >
-        Créer
-      </button>
-    </form>
-  {/if}
-
-  {#if sessions.length > 0}
-    <!-- Onglets des sessions de vente -->
-    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
-      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-        {#each sessions as s}
-          <button
-            type="button"
-            onclick={() => (selectedId = s.id)}
-            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: none; cursor: pointer; font-family: var(--font-title); font-size: 0.8rem; font-weight: 700; {selectedId === s.id ? 'background: #4f46e5; color: #ffffff; box-shadow: 0 3px 10px rgba(79,70,229,0.28);' : 'background: var(--bg-card); color: var(--text-main); box-shadow: var(--neu-raised-sm);'}"
-          >
-            <span>{s.name}</span>
-          </button>
-        {/each}
+<div style="display: flex; flex-direction: column; gap: 18px;">
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- BLOC 1 : INDICATEURS RÉACTIFS DU DOSSIER ACTIF (SOUS GESTION)       -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  {#if activeSession}
+    <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 18px 20px; box-shadow: var(--neu-raised);">
+      <div style="font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 12px;">
+        Bilan — <span style="color: #4f46e5;">{activeSession.name}</span>
       </div>
-
-      {#if activeSession}
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-          {#if activeSession.witnessFileName}
-            <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 0.74rem; font-weight: 700;">
-              <i class="fa-solid fa-file-csv"></i>
-              <span>{activeSession.witnessFileName}</span>
-              <button
-                type="button"
-                onclick={clearWitnessCsv}
-                title="Retirer le fichier témoin"
-                style="background: transparent; border: none; color: #059669; cursor: pointer; padding: 0 2px; font-size: 0.75rem;"
-              >
-                <i class="fa-solid fa-xmark"></i>
-              </button>
-            </span>
-          {/if}
-          <button
-            type="button"
-            onclick={() => csvFileInput && csvFileInput.click()}
-            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-size: 0.76rem; font-weight: 700; cursor: pointer;"
-          >
-            <i class="fa-solid fa-scale-balanced"></i>
-            <span>{activeSession.witnessFileName ? 'Changer CSV témoin' : 'Comparer CSV témoin'}</span>
-          </button>
-          <button
-            type="button"
-            onclick={() => deleteSession(activeSession.id)}
-            title="Supprimer cette vente"
-            style="padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(239,68,68,0.3); background: var(--bg-card); color: #ef4444; font-size: 0.76rem; cursor: pointer;"
-          >
-            <i class="fa-solid fa-trash-can"></i>
-          </button>
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            bind:this={csvFileInput}
-            onchange={handleCsvImport}
-            style="display: none;"
-          />
-        </div>
-      {/if}
-    </div>
-
-    {#if activeSession}
-      <!-- 4 Compteurs : CA, Achats, Bénéfice / Perte, Écart / Manque à gagner -->
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px;">
         <div style="background: var(--bg-card); box-shadow: var(--neu-raised-sm); border-radius: 16px; padding: 14px 16px;">
           <div style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">Chiffre d'affaires</div>
           <div class="tito-num" style="font-size: 1.25rem; font-weight: 800; color: #10b981;">
@@ -921,7 +872,7 @@
         </div>
         <div style="background: var(--bg-card); box-shadow: var(--neu-raised-sm); border-radius: 16px; padding: 14px 16px;">
           <div style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px;">
-            {reconciliation.hasWitness ? 'Écart Banque vs Témoin' : 'Rapprochement témoin'}
+            {reconciliation.hasWitness ? 'Écart Banque vs Factures' : 'Rapprochement ventes'}
           </div>
           {#if reconciliation.ecartGlobal !== null}
             <div class="tito-num" style="font-size: 1.25rem; font-weight: 800; color: {Math.abs(reconciliation.ecartGlobal) < 0.05 ? '#10b981' : reconciliation.ecartGlobal < 0 ? '#ef4444' : '#f59e0b'};">
@@ -929,14 +880,197 @@
             </div>
           {:else}
             <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); padding-top: 4px;">
-              Importez un CSV témoin
+              Importez caisse / factures
             </div>
           {/if}
         </div>
       </div>
+    </div>
+  {/if}
 
-      <!-- Barre universelle : recherche instantanée dans ma compta OU saisie libre -->
-      <div style="position: relative; margin-bottom: 14px;">
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <!-- BLOC 2 : CLASSEUR DE VENTES (DOSSIERS RECTANGULAIRES, PAS PILULES)  -->
+  <!-- ═══════════════════════════════════════════════════════════════════ -->
+  <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 18px 20px; box-shadow: var(--neu-raised);">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: {sessions.length > 0 || showCreateForm ? '14px' : '0'};">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        <h2 style="margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title, sans-serif);">
+          <i class="fa-solid fa-folder-open" style="color: #4f46e5; margin-right: 6px;"></i>
+          Classeur de ventes
+        </h2>
+
+        {#if availableYears.length > 0}
+          <select
+            bind:value={selectedYear}
+            aria-label="Filtrer par année"
+            style="padding: 5px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.78rem; font-weight: 700; cursor: pointer; outline: none;"
+          >
+            {#each availableYears as yr}
+              <option value={yr}>{yr}</option>
+            {/each}
+            {#if availableYears.length > 1}
+              <option value="all">Toutes les années</option>
+            {/if}
+          </select>
+        {/if}
+
+        {#if supportsMultiViews && (sessions.length >= 2 || sessionSearch)}
+          <input
+            type="text"
+            bind:value={sessionSearch}
+            placeholder="Filtrer le classeur…"
+            aria-label="Filtrer les événements du classeur"
+            style="width: 170px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-inset); color: var(--text-main); font-size: 0.76rem; outline: none;"
+          />
+        {/if}
+      </div>
+
+      {#if supportsMultiViews}
+        <div style="display: flex; align-items: center; gap: 8px;">
+          {#if activeSession && !isAllSalesView}
+            <button
+              type="button"
+              onclick={() => deleteSession(activeSession.id)}
+              title="Supprimer le dossier actif « {activeSession.name} »"
+              aria-label="Supprimer le dossier actif"
+              style="width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.3); background: var(--bg-card); color: #ef4444; display: inline-flex; align-items: center; justify-content: center; font-size: 0.82rem; cursor: pointer; box-shadow: var(--neu-raised-sm);"
+            >
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          {/if}
+          <button
+            type="button"
+            onclick={() => (showCreateForm = !showCreateForm)}
+            title="Créer un nouveau dossier dans le classeur (manifestation, festival, promo…)"
+            aria-label="Créer un dossier dans le classeur"
+            style="width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(79, 70, 229, 0.35); background: var(--bg-card); color: #4f46e5; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; cursor: pointer; box-shadow: var(--neu-raised-sm);"
+          >
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+      {/if}
+    </div>
+
+    <!-- Création rapide d'un dossier dans le classeur -->
+    {#if showCreateForm}
+      <form
+        onsubmit={createSession}
+        style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; background: var(--bg-card); box-shadow: var(--neu-inset);"
+      >
+        <input
+          type="text"
+          bind:value={newName}
+          required
+          placeholder="Nom du dossier (ex : Buvette concert, Salon bio, Promo Noël…)"
+          style="flex: 1; min-width: 220px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.84rem; outline: none;"
+        />
+        <input
+          type="date"
+          bind:value={newDate}
+          style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-container); color: var(--text-main); font-size: 0.82rem; outline: none;"
+        />
+        <button
+          type="submit"
+          style="padding: 8px 16px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
+        >
+          Créer le dossier
+        </button>
+      </form>
+    {/if}
+
+    {#if supportsMultiViews && sessions.length > 0}
+      <!-- Onglets dossiers rectangulaires (dissociés des CTA pilules) -->
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+        {#each filteredSessions as s}
+          {@const isSelected = selectedId === s.id}
+          <button
+            type="button"
+            onclick={() => (selectedId = s.id)}
+            title="{s.name}{s.date ? ` · ${formatDateFr(s.date)}` : ''}"
+            style="display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 12px; cursor: pointer; font-family: var(--font-title); font-size: 0.82rem; font-weight: 700; transition: all 0.15s ease; {isSelected ? 'background: var(--bg-card); color: #4f46e5; border: 1.5px solid #4f46e5; box-shadow: var(--neu-inset);' : 'background: var(--bg-card); color: var(--text-muted); border: 1px solid var(--border-color); box-shadow: var(--neu-raised-sm);'}"
+          >
+            <i class="fa-solid {isSelected ? 'fa-folder-open' : 'fa-folder'}" style="font-size: 0.78rem; color: {isSelected ? '#4f46e5' : 'var(--text-muted)'};"></i>
+            <span>{s.name}</span>
+          </button>
+        {/each}
+      </div>
+    {:else if !showCreateForm && sessions.length === 0}
+      <div style="text-align: center; padding: 18px; font-size: 0.84rem; color: var(--text-muted); background: var(--bg-card); border-radius: 14px; box-shadow: var(--neu-inset);">
+        Cliquez sur <strong>+</strong> pour créer votre premier dossier de vente (manifestation, salon, promo…).
+      </div>
+    {/if}
+  </div>
+
+  {#if activeSession}
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- BLOC 3 : IMPORT CAISSE / FACTURES (DISSOCIÉ DES OPÉRATIONS)         -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 20px; padding: 14px 20px; box-shadow: var(--neu-raised); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+      <div style="display: flex; flex-direction: column; gap: 2px;">
+        <span style="font-family: var(--font-title); font-weight: 800; font-size: 0.92rem; color: var(--text-main);">
+          Rapprochement caisse / factures — « {activeSession.name} »
+        </span>
+        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 500;">
+          Importez votre fichier de caisse ou factures (HelloAsso, SumUp, Stripe, Excel) pour vérifier vos encaissements.
+        </span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        {#if activeSession.witnessFileName}
+          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 10px; background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 0.74rem; font-weight: 700;">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>{activeSession.witnessFileName}</span>
+            <button
+              type="button"
+              onclick={clearWitnessCsv}
+              title="Retirer le fichier caisse / factures"
+              style="background: transparent; border: none; color: #059669; cursor: pointer; padding: 0 2px; font-size: 0.75rem;"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </span>
+        {/if}
+        <button
+          type="button"
+          onclick={() => csvFileInput && csvFileInput.click()}
+          style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 999px; border: none; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; font-size: 0.78rem; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28);"
+        >
+          <i class="fa-solid fa-scale-balanced"></i>
+          <span>{activeSession.witnessFileName ? 'Changer le fichier' : 'Importer caisse / factures'}</span>
+        </button>
+        <input
+          type="file"
+          accept=".csv,text/csv"
+          bind:this={csvFileInput}
+          onchange={handleCsvImport}
+          style="display: none;"
+        />
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <!-- BLOC 4 : OPÉRATIONS & AJOUT DANS LE DOSSIER ACTIF                   -->
+    <!-- ═══════════════════════════════════════════════════════════════════ -->
+    <div style="background: var(--bg-container); border: 1px solid var(--border-container); border-radius: 24px; padding: 20px; box-shadow: var(--neu-raised);">
+      <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <h3 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--text-main); font-family: var(--font-title);">
+            Opérations dans « {activeSession.name} »
+          </h3>
+          {#if lastAddedFeedback}
+            <span style="font-size: 0.74rem; font-weight: 700; color: #059669;">
+              <i class="fa-solid fa-circle-check" style="margin-right: 4px;"></i>{lastAddedFeedback}
+            </span>
+          {/if}
+        </div>
+      </div>
+
+      <!-- Zone dédiée : Ajouter une vente / achat dans ce dossier (masquée sur Toutes mes ventes) -->
+      {#if !isAllSalesView}
+      <div style="position: relative; padding: 12px 14px; margin-bottom: 16px; border-radius: 16px; background: var(--bg-card); box-shadow: var(--neu-inset);">
+        <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; color: var(--text-muted); margin-bottom: 8px;">
+          Ajouter une vente ou un achat dans « {activeSession.name} »
+        </div>
         <form
           onsubmit={addLine}
           style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"
@@ -944,7 +1078,7 @@
           <select
             bind:value={newLineType}
             aria-label="Type"
-            style="padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.8rem; font-weight: 700; cursor: pointer;"
+            style="padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border-color); background: var(--bg-container); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.8rem; font-weight: 700; cursor: pointer;"
           >
             <option value="achat">Achat (−)</option>
             <option value="vente">Vente (+)</option>
@@ -979,7 +1113,7 @@
           />
           <button
             type="submit"
-            style="padding: 8px 16px; border-radius: 999px; border: none; background: #4f46e5; color: #ffffff; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
+            style="padding: 8px 16px; border-radius: 999px; border: 1.5px solid rgba(79, 70, 229, 0.45); background: var(--bg-container); box-shadow: var(--neu-raised-sm); color: #4f46e5; font-weight: 700; font-size: 0.8rem; cursor: pointer;"
           >
             Ajouter
           </button>
@@ -1054,6 +1188,7 @@
           </div>
         {/if}
       </div>
+      {/if}
 
       <!-- Vue rapprochement : Double tableau visuel si CSV témoin, sinon tableau banque simple -->
       {#if reconciliation.rows.length > 0}
@@ -1064,7 +1199,7 @@
               <div class="split-header-row">
                 <span>Relevé bancaire (Compta)</span>
                 <span style="text-align: center;">Rapprochement</span>
-                <span>CSV Témoin ({activeSession?.witnessFileName || 'Import'})</span>
+                <span>Caisse / Factures ({activeSession?.witnessFileName || 'Import'})</span>
               </div>
 
               {#each matchedPairs as row}
@@ -1108,7 +1243,7 @@
                         </div>
                       </div>
                       <span class="tito-num" style="font-weight: 800; font-size: 0.9rem; white-space: nowrap; color: {row.type === 'vente' ? '#10b981' : '#ef4444'};">
-                        {row.type === 'vente' ? '+' : '−'} {row.bankAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                        {row.type === 'vente' ? '+' : '−'} {(row.bankAmt ?? 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
                       </span>
                     </div>
                   </div>
@@ -1210,7 +1345,7 @@
                           </div>
                           <div style="display: flex; align-items: center; gap: 8px;">
                             <span class="tito-num" style="font-weight: 800; font-size: 0.86rem; color: #10b981; white-space: nowrap;">
-                              + {row.bankAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €
+                              + {(row.bankAmt ?? 0).toLocaleString('fr-FR', { minimumFractionDigits: 2 })} €
                             </span>
                             <button
                               type="button"
@@ -1231,7 +1366,7 @@
               <!-- Colonne DROITE : CSV Témoin non encaissé / disponible (scrollable indépendamment) -->
               <div class="split-column-box {linkingBankId ? 'is-picking' : ''}">
                 <div class="split-column-head">
-                  <span>CSV Témoin — Non encaissé ({reconciliation.availableWitness.length})</span>
+                  <span>Caisse / Factures — Non encaissé ({reconciliation.availableWitness.length})</span>
                   {#if linkingBankId && linkingPickedWitnessIds.length > 0}
                     <button
                       type="button"
@@ -1245,7 +1380,7 @@
                 <div class="split-column-scroll">
                   {#if reconciliation.availableWitness.length === 0}
                     <div style="padding: 18px; text-align: center; font-size: 0.78rem; color: #059669; font-weight: 600;">
-                      Toutes les lignes du CSV témoin sont rapprochées !
+                      Toutes les ventes importées sont rapprochées !
                     </div>
                   {:else}
                     {#each reconciliation.availableWitness as w}
@@ -1275,7 +1410,7 @@
                             <button
                               type="button"
                               onclick={(e) => { e.stopPropagation(); removeWitnessLine(w.id); }}
-                              aria-label="Retirer cette ligne du CSV témoin"
+                              aria-label="Retirer cette ligne du fichier importé"
                               title="Retirer cette ligne"
                               style="background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.78rem;"
                             >
@@ -1292,7 +1427,7 @@
           {/if}
         {:else}
           <!-- Tableau banque simple (avant import d'un CSV témoin) -->
-          {#if selectedLineIds.length > 0}
+          {#if !isAllSalesView && selectedLineIds.length > 0}
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 8px 14px; margin-bottom: 8px; border-radius: 12px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.25);">
               <span style="font-size: 0.78rem; font-weight: 700; color: #4f46e5;">
                 {selectedLineIds.length} ligne{selectedLineIds.length > 1 ? 's' : ''} sélectionnée{selectedLineIds.length > 1 ? 's' : ''}
@@ -1332,12 +1467,12 @@
                   {@const isRowSelected = row.bankLine ? selectedLineIds.includes(row.bankLine.id) : false}
                   <tr
                     onmousedown={(e) => {
-                      if (!row.bankLine || /** @type {HTMLElement} */ (e.target).closest('button')) return;
+                      if (isAllSalesView || !row.bankLine || /** @type {HTMLElement} */ (e.target).closest('button')) return;
                       e.preventDefault();
                       startTableDrag(row.bankLine.id);
                     }}
-                    onmouseenter={() => row.bankLine && continueTableDrag(row.bankLine.id)}
-                    style="border-bottom: 1px solid var(--border-color); cursor: {row.bankLine ? 'pointer' : 'default'}; transition: background 0.12s ease; {isRowSelected ? 'background: rgba(79, 70, 229, 0.08); box-shadow: inset 3px 0 0 #4f46e5;' : ''}"
+                    onmouseenter={() => !isAllSalesView && row.bankLine && continueTableDrag(row.bankLine.id)}
+                    style="border-bottom: 1px solid var(--border-color); cursor: {!isAllSalesView && row.bankLine ? 'pointer' : 'default'}; transition: background 0.12s ease; {!isAllSalesView && isRowSelected ? 'background: rgba(79, 70, 229, 0.08); box-shadow: inset 3px 0 0 #4f46e5;' : ''}"
                   >
                     <td style="padding: 10px 14px;">
                       <span style="font-size: 0.7rem; font-weight: 800; color: {row.type === 'vente' ? '#059669' : '#dc2626'};">
@@ -1381,10 +1516,10 @@
                       </div>
                     </td>
                     <td class="tito-num" style="padding: 10px 14px; text-align: right; font-weight: 700; color: {row.type === 'vente' ? '#10b981' : '#ef4444'}; white-space: nowrap;">
-                      {row.type === 'vente' ? '+' : '−'} {row.bankAmt.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+                      {row.type === 'vente' ? '+' : '−'} {(row.bankAmt ?? 0).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
                     </td>
                     <td style="padding: 10px 14px; text-align: right;">
-                      {#if row.bankLine}
+                      {#if !isAllSalesView && row.bankLine}
                         <button
                           type="button"
                           onclick={() => row.bankLine && removeLine(row.bankLine.id)}
@@ -1402,12 +1537,24 @@
           </div>
         {/if}
 
-        <!-- Pied de tableau : Export pro -->
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px;">
+        <!-- Pied de tableau : Valider le dossier + Export pro -->
+        <div style="display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px;">
+          <button
+            type="button"
+            onclick={() => {
+              saveSessions($activeEntityId, sessions);
+              flashAddedFeedback(`Dossier « ${activeSession.name} » validé (${visibleSessionLines.length} opération${visibleSessionLines.length > 1 ? 's' : ''})`);
+              showToast(`Dossier « ${activeSession.name} » validé et enregistré !`);
+            }}
+            style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 999px; border: none; background: #10b981; color: #ffffff; font-size: 0.78rem; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px rgba(16, 185, 129, 0.28);"
+          >
+            <i class="fa-solid fa-check"></i>
+            <span>Valider</span>
+          </button>
           <button
             type="button"
             onclick={exportReconciliationCsv}
-            style="display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer;"
+            style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border-color); background: var(--bg-card); box-shadow: var(--neu-raised-sm); color: var(--text-main); font-size: 0.76rem; font-weight: 700; cursor: pointer;"
           >
             <i class="fa-solid fa-file-export" style="color: #4f46e5;"></i>
             <span>Exporter le bilan CSV</span>
@@ -1415,13 +1562,9 @@
         </div>
       {:else}
         <div style="text-align: center; padding: 22px; font-size: 0.84rem; color: var(--text-muted); background: var(--bg-card); border-radius: 16px; box-shadow: var(--neu-inset);">
-          Recherchez vos opérations compta ci-dessus ou importez un CSV témoin (HelloAsso, SumUp, Stripe, Excel).
+          Recherchez vos opérations compta ci-dessus ou importez votre fichier caisse / factures (HelloAsso, SumUp, Stripe, Excel).
         </div>
       {/if}
-    {/if}
-  {:else if !showCreateForm}
-    <div style="text-align: center; padding: 26px; font-size: 0.85rem; color: var(--text-muted); background: var(--bg-card); border-radius: 16px; box-shadow: var(--neu-inset);">
-      Cliquez sur <strong>+ Nouvelle recette</strong> pour démarrer.
     </div>
   {/if}
 </div>

@@ -30,20 +30,20 @@
   <h1 class="hub-title">Que voulez-vous faire ?</h1>
 
   <div class="hub-tiles-grid">
-    <!-- 1. IMPORT CSV -->
+    <!-- 1. TABLEAU DE BORD -->
+    <button type="button" class="hub-tile" onclick={() => goTo('dashboard')}>
+      <div class="hub-tile-icon" style="color: #10b981;">
+        <i class="fa-solid fa-sliders"></i>
+      </div>
+      <div class="hub-tile-label">Tableau de bord</div>
+    </button>
+
+    <!-- 2. IMPORT CSV -->
     <button type="button" class="hub-tile" onclick={() => goTo('categorize')}>
       <div class="hub-tile-icon" style="color: #6366f1;">
         <i class="fa-solid fa-cloud-arrow-up"></i>
       </div>
       <div class="hub-tile-label">Importer un relevé CSV</div>
-    </button>
-
-    <!-- 2. DOCUMENTS OBLIGATOIRES -->
-    <button type="button" class="hub-tile" onclick={() => goTo('books')}>
-      <div class="hub-tile-icon" style="color: #0ea5e9;">
-        <i class="fa-solid fa-file-shield"></i>
-      </div>
-      <div class="hub-tile-label">Exporter des documents</div>
     </button>
 
     <!-- 3. GESTION -->
@@ -58,12 +58,12 @@
       <div class="hub-tile-label">Gérer les opérations</div>
     </button>
 
-    <!-- 4. TABLEAU DE BORD -->
-    <button type="button" class="hub-tile" onclick={() => goTo('dashboard')}>
-      <div class="hub-tile-icon" style="color: #10b981;">
-        <i class="fa-solid fa-sliders"></i>
+    <!-- 4. DOCUMENTS OBLIGATOIRES -->
+    <button type="button" class="hub-tile" onclick={() => goTo('books')}>
+      <div class="hub-tile-icon" style="color: #0ea5e9;">
+        <i class="fa-solid fa-file-shield"></i>
       </div>
-      <div class="hub-tile-label">Tableau de bord</div>
+      <div class="hub-tile-label">Exporter des documents</div>
     </button>
   </div>
 </div>

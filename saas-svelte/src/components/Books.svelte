@@ -130,8 +130,10 @@
   })());
 
   let activeSubTab = $state('journal');
+  /** @type {string | null} */
   let activeViewDoc = $state(null); // ID du document ouvert en consultation détaillée (ou null)
 
+  /** @param {string} docId */
   function toggleViewDoc(docId) {
     if (activeViewDoc === docId) {
       activeViewDoc = null;
@@ -147,6 +149,7 @@
     }
   }
 
+  /** @param {string | null} docId */
   function getDocTitle(docId) {
     if (docId === 'recettes') return 'Livre chronologique des Recettes (Art. 286 CGI)';
     if (docId === 'achats') return 'Registre des Achats & Dépenses (Art. 286 ter CGI)';
@@ -424,6 +427,7 @@
     };
   })());
 
+  /** @param {string} startDateStr */
   function computeOneYearEnd(startDateStr) {
     if (!startDateStr) return '';
     const parts = startDateStr.split('-').map(Number);
@@ -438,6 +442,7 @@
     return `${y}-${m}-${dayStr}`;
   }
 
+  /** @param {string} start @param {string} end */
   function formatPeriodLabel(start, end) {
     if (!start && !end) return "Tout l'historique";
     if (start && end && start.slice(5) === '01-01' && end.slice(5) === '12-31' && start.slice(0, 4) === end.slice(0, 4)) {
@@ -491,12 +496,14 @@
     }
   }
 
+  /** @param {number | string} yr */
   function selectYear(yr) {
     localStartDate = `${yr}-01-01`;
     localEndDate = `${yr}-12-31`;
     handleSaveFiscalPeriod();
   }
 
+  /** @param {any} e */
   function handleDropdownChange(e) {
     const val = e.currentTarget.value;
     if (val.startsWith('year-')) {
@@ -520,9 +527,11 @@
   let showFecSiretModal = $state(false);
   let fecModalSiretInput = $state('');
   let isVerifyingFecSiret = $state(false);
+  /** @type {any} */
   let fecModalVerifiedResult = $state(null);
   let fecModalError = $state('');
 
+  /** @param {any} e */
   async function handleFecModalSiretInput(e) {
     const raw = e.target.value;
     fecModalSiretInput = formatSiretDisplay(raw);
@@ -541,6 +550,7 @@
     }
   }
 
+  /** @param {any} e */
   async function handleConfirmFecSiret(e) {
     if (e) e.preventDefault();
     const clean = cleanSiret(fecModalSiretInput);
@@ -680,8 +690,18 @@
 
 
   let declarationFrequency = $derived(activeEntity?.declarationFrequency || 'trimestrielle');
-  let microRate = $derived((activeEntity?.microRegime || activeEntity?.microActivity) === 'vente_bic' ? 0.123 : ((activeEntity?.microRegime || activeEntity?.microActivity) === 'services_bnc' ? 0.258 : 0.212));
+  let microActivityKey = $derived(activeEntity?.microRegime || activeEntity?.microActivity || 'services_bic');
+  let microRate = $derived(microActivityKey === 'vente_bic' ? 0.123 : (microActivityKey === 'services_bnc' ? 0.258 : 0.212));
   let microRatePct = $derived((microRate * 100).toFixed(1));
+  let microSeuilTVA = $derived(microActivityKey === 'vente_bic' ? 85000 : 37500);
+  let microSeuilStatut = $derived(microActivityKey === 'vente_bic' ? 188700 : 77700);
+  let microResteTVA = $derived(Math.max(0, microSeuilTVA - totalRecettesMicro));
+  let microResteStatut = $derived(Math.max(0, microSeuilStatut - totalRecettesMicro));
+  let microPctTVA = $derived(Math.min(100, Math.round((totalRecettesMicro / microSeuilTVA) * 100)));
+  let microPctStatut = $derived(Math.min(100, Math.round((totalRecettesMicro / microSeuilStatut) * 100)));
+  let microRegimeLabel = $derived(
+    microActivityKey === 'vente_bic' ? 'Vente (12,3%)' : microActivityKey === 'services_bnc' ? 'Libéral BNC (25,8%)' : 'Services BIC (21,2%)'
+  );
 
   /** @param {'trimestrielle' | 'mensuelle'} newFreq */
   function changeDeclarationFrequency(newFreq) {
@@ -873,7 +893,7 @@
     let csv = "Compte;Intitulé Compte;Date;Libellé Opération;Débit (€);Crédit (€);Solde Progressif (€)\n";
     grandLivreAccounts.forEach(acc => {
       const nom = `"${(acc.nom || '').replace(/"/g, '""')}"`;
-      acc.operations.forEach(op => {
+      acc.operations.forEach((/** @type {any} */ op) => {
         const lib = `"${(op.libelle || '').replace(/"/g, '""')}"`;
         const deb = op.debit ? op.debit.toFixed(2) : '0.00';
         const cre = op.credit ? op.credit.toFixed(2) : '0.00';
@@ -1150,6 +1170,51 @@
   <div style="display: flex; flex-direction: column; gap: 14px;">
     
     {#if accountingModel === 'micro'}
+      <!-- Bloc compact Statut Micro : CA encaissé + 2 Vumètres (fit-content, pas pleine largeur) -->
+      <div style="align-self: flex-start; width: fit-content; max-width: 100%; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 16px 22px; box-shadow: var(--neu-raised-sm); display: inline-flex; align-items: center; flex-wrap: wrap; gap: 28px;">
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted);">
+              CA encaissé
+            </span>
+            <span style="font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bg-container); color: var(--text-muted); border: 1px solid var(--border-color);">
+              {microRegimeLabel}
+            </span>
+          </div>
+          <div class="tito-num" style="font-size: 1.55rem; font-weight: 800; color: var(--text-main); line-height: 1.15;">
+            {totalRecettesMicro.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €
+          </div>
+        </div>
+
+        <!-- Vumètre 1 : Franchise TVA -->
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 14px; height: 64px; border-radius: 999px; background: var(--bg-container); box-shadow: var(--neu-inset); overflow: hidden; display: flex; align-items: flex-end; flex-shrink: 0;">
+            <div
+              style="width: 100%; height: {Math.max(10, microPctTVA)}%; border-radius: 999px; background: {microPctTVA >= 90 ? 'linear-gradient(180deg, #f87171, #ef4444)' : 'linear-gradient(180deg, #818cf8, #4f46e5)'}; transition: height 0.45s ease;"
+            ></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 1px;">
+            <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Franchise TVA</span>
+            <span class="tito-num" style="font-size: 1.15rem; font-weight: 800; color: var(--text-main);">{microPctTVA}%</span>
+            <span style="font-size: 0.7rem; color: var(--text-muted);">seuil {microSeuilTVA.toLocaleString('fr-FR')} €</span>
+          </div>
+        </div>
+
+        <!-- Vumètre 2 : Plafond statut -->
+        <div style="display: flex; align-items: center; gap: 12px;">
+          <div style="width: 14px; height: 64px; border-radius: 999px; background: var(--bg-container); box-shadow: var(--neu-inset); overflow: hidden; display: flex; align-items: flex-end; flex-shrink: 0;">
+            <div
+              style="width: 100%; height: {Math.max(10, microPctStatut)}%; border-radius: 999px; background: {microPctStatut >= 90 ? 'linear-gradient(180deg, #f87171, #ef4444)' : 'linear-gradient(180deg, #818cf8, #4f46e5)'}; transition: height 0.45s ease;"
+            ></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 1px;">
+            <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Plafond statut</span>
+            <span class="tito-num" style="font-size: 1.15rem; font-weight: 800; color: var(--text-main);">{microPctStatut}%</span>
+            <span style="font-size: 0.7rem; color: var(--text-muted);">seuil {microSeuilStatut.toLocaleString('fr-FR')} €</span>
+          </div>
+        </div>
+      </div>
+
       <!-- 1. Livre officiel des recettes -->
       <div class="legal-doc-card">
         <div class="legal-doc-info">
@@ -2903,139 +2968,6 @@
     box-shadow: 0 5px 14px rgba(79, 70, 229, 0.36) !important;
   }
 
-  .fiscal-card-inner {
-    padding: 16px 20px;
-    background: var(--bg-card);
-    border-radius: 12px;
-    box-shadow: var(--shadow-sm);
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    box-sizing: border-box;
-    width: 100%;
-  }
-
-  .fiscal-badge-wrap {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
-  }
-
-  .fiscal-summary-badge {
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #166534;
-    background: #dcfce7;
-    border: 1px solid #86efac;
-    padding: 5px 12px;
-    border-radius: 9999px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-  :global([data-theme="dark"]) .fiscal-summary-badge {
-    background: rgba(16, 185, 129, 0.15) !important;
-    color: #34d399 !important;
-    border-color: rgba(16, 185, 129, 0.35) !important;
-  }
-
-  .custom-fiscal-container {
-    background: var(--bg-subtle);
-    border: 1.5px solid rgba(59, 130, 246, 0.35);
-    border-radius: 12px;
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    box-sizing: border-box;
-    width: 100%;
-  }
-
-  .custom-fiscal-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .custom-fiscal-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    min-width: 0;
-    width: 100%;
-  }
-
-  .custom-fiscal-label {
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--text-main);
-    display: block;
-    cursor: pointer;
-  }
-
-  .custom-fiscal-input {
-    width: 100%;
-    height: 42px;
-    min-height: 42px;
-    padding: 0 12px;
-    border: 1.5px solid var(--border-color);
-    border-radius: 8px;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--text-main);
-    background: var(--bg-card);
-    cursor: pointer;
-    box-sizing: border-box;
-    font-family: inherit;
-    line-height: 42px;
-  }
-
-  .custom-fiscal-locked {
-    width: 100%;
-    height: 42px;
-    min-height: 42px;
-    padding: 0 12px;
-    border: 1.5px solid var(--border-color);
-    border-radius: 8px;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--text-main);
-    background: var(--bg-card);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    box-sizing: border-box;
-  }
-
-  .custom-fiscal-hint {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    font-weight: 600;
-    padding-top: 4px;
-    border-top: 1px dashed var(--border-color);
-  }
-
-  .fiscal-12m-badge {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    background: var(--bg-subtle);
-    border: 1px solid var(--border-color);
-    padding: 2px 6px;
-    border-radius: 4px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
-
   .desktop-consultation-table {
     display: block;
   }
@@ -3267,11 +3199,6 @@
   }
 
   @media (max-width: 768px) {
-    .page-title-section {
-      display: none !important;
-    }
-
-    .books-section-box,
     .books-docs-box {
       background: transparent !important;
       border: none !important;
@@ -3282,75 +3209,8 @@
       box-sizing: border-box !important;
     }
 
-    .books-section-subtitle,
     .books-docs-subtitle {
       display: none !important;
-    }
-
-    .fiscal-card-inner {
-      padding: 12px !important;
-      border-radius: 12px !important;
-    }
-
-    .fiscal-summary-badge {
-      font-size: 0.72rem !important;
-      padding: 4px 8px !important;
-      border-radius: 6px !important;
-      line-height: 1.35 !important;
-      white-space: normal !important;
-      text-align: left !important;
-    }
-
-    .fiscal-period-badge {
-      width: 100% !important;
-    }
-
-    .fiscal-period-badge span {
-      width: 100% !important;
-      box-sizing: border-box !important;
-      text-align: center !important;
-      font-size: 0.78rem !important;
-      padding: 6px 10px !important;
-    }
-
-    .custom-fiscal-container {
-      padding: 12px 10px !important;
-      width: 100% !important;
-      box-sizing: border-box !important;
-      gap: 12px !important;
-    }
-
-    .custom-fiscal-grid {
-      grid-template-columns: 1fr !important;
-      gap: 12px !important;
-    }
-
-    .custom-fiscal-field {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 6px !important;
-      width: 100% !important;
-    }
-
-    .custom-fiscal-input {
-      width: 100% !important;
-      height: 42px !important;
-      min-height: 42px !important;
-      max-width: 100% !important;
-      box-sizing: border-box !important;
-      font-size: 0.84rem !important;
-      padding: 0 10px !important;
-    }
-
-    .custom-fiscal-locked {
-      width: 100% !important;
-      height: 42px !important;
-      min-height: 42px !important;
-      max-width: 100% !important;
-      box-sizing: border-box !important;
-      justify-content: space-between !important;
-      font-size: 0.84rem !important;
-      padding: 0 10px !important;
     }
 
     .desktop-consultation-table {
@@ -3448,42 +3308,6 @@
       text-align: center !important;
       padding: 9px 10px !important;
       font-size: 0.82rem !important;
-    }
-
-    .fiscal-period-row {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      gap: 12px !important;
-    }
-
-    .fiscal-period-controls {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      width: 100% !important;
-      gap: 8px !important;
-    }
-
-    .fiscal-period-select-group {
-      flex-direction: column !important;
-      align-items: stretch !important;
-      width: 100% !important;
-      gap: 8px !important;
-    }
-
-    .fiscal-period-select {
-      width: 100% !important;
-      min-width: 0 !important;
-    }
-
-    .fiscal-year-nav {
-      width: 100% !important;
-      display: flex !important;
-      gap: 6px !important;
-    }
-
-    .fiscal-year-nav button {
-      flex: 1 !important;
-      justify-content: center !important;
     }
   }
 </style>
