@@ -1018,14 +1018,14 @@
 
       <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
         {#if activeSession.witnessFileName}
-          <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 10px; background: rgba(16, 185, 129, 0.12); color: #059669; font-size: 0.74rem; font-weight: 700;">
-            <i class="fa-solid fa-file-csv"></i>
+          <span class="witness-file-chip" title="Fichier importé pour le rapprochement">
+            <i class="fa-solid fa-file-csv" aria-hidden="true"></i>
             <span>{activeSession.witnessFileName}</span>
             <button
               type="button"
+              class="witness-file-chip-remove"
               onclick={clearWitnessCsv}
               title="Retirer le fichier caisse / factures"
-              style="background: transparent; border: none; color: #059669; cursor: pointer; padding: 0 2px; font-size: 0.75rem;"
             >
               <i class="fa-solid fa-xmark"></i>
             </button>
@@ -1197,10 +1197,20 @@
           <!-- 1. PAIRES RAPPROCHÉES (FACE À FACE : BANQUE ↔ CSV TÉMOIN) -->
           {#if matchedPairs.length > 0}
             <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px;">
+              <p class="split-intro">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <span>
+                  À gauche, ce que <strong>Tito</strong> a enregistré dans votre comptabilité · à droite, ce que contient <strong>votre fichier</strong> de caisse / factures. Validez quand les deux lignes parlent de la même vente.
+                </span>
+              </p>
+
               <div class="split-header-row">
-                <span>Relevé bancaire (Compta)</span>
+                <span class="split-head-tito"><i class="fa-solid fa-book-journal-whills" aria-hidden="true"></i> Dans Tito — votre compta</span>
                 <span style="text-align: center;">Rapprochement</span>
-                <span>Caisse / Factures ({activeSession?.witnessFileName || 'Import'})</span>
+                <span class="split-head-file" title={activeSession?.witnessFileName || 'Fichier importé'}>
+                  <i class="fa-solid fa-file-csv" aria-hidden="true"></i>
+                  <span class="split-head-text">Votre fichier — {activeSession?.witnessFileName || 'import'}</span>
+                </span>
               </div>
 
               {#each matchedPairs as row}
@@ -1210,6 +1220,9 @@
                 <div class="split-pair-row {validated ? 'is-validated' : ''}">
                   <!-- Colonne GAUCHE : Banque -->
                   <div class="split-card split-card-bank">
+                    <span class="split-source-tag split-source-tito" title="Écriture enregistrée dans la comptabilité Tito">
+                      <i class="fa-solid fa-book-journal-whills" aria-hidden="true"></i> Dans Tito
+                    </span>
                     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
                       <div style="min-width: 0;">
                         <div style="font-weight: 700; font-size: 0.84rem; color: var(--text-main); word-break: break-word;">
@@ -1283,6 +1296,9 @@
 
                   <!-- Colonne DROITE : CSV Témoin (1 ou N lignes empilées) -->
                   <div class="split-card split-card-witness">
+                    <span class="split-source-tag split-source-file" title={activeSession?.witnessFileName ? `Ligne de votre fichier ${activeSession.witnessFileName}` : 'Ligne de votre fichier importé'}>
+                      <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Votre fichier
+                    </span>
                     <div style="display: flex; flex-direction: column; gap: 6px;">
                       {#each row.witnessMatched as w}
                         <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;">
@@ -1310,9 +1326,9 @@
           {#if unmatchedBankRows.length > 0 || reconciliation.availableWitness.length > 0}
             <div class="split-unmatched-grid">
               <!-- Colonne GAUCHE : Opérations bancaires non rapprochées -->
-              <div class="split-column-box">
+              <div class="split-column-box is-tito">
                 <div class="split-column-head">
-                  <span>Banque à rapprocher ({unmatchedBankRows.length})</span>
+                  <span class="split-head-tito"><i class="fa-solid fa-book-journal-whills" aria-hidden="true"></i> Dans Tito — à rapprocher ({unmatchedBankRows.length})</span>
                   {#if linkingBankId}
                     <span style="font-size: 0.7rem; color: #4f46e5; font-weight: 700;">Choisissez à droite →</span>
                   {/if}
@@ -1341,7 +1357,7 @@
                           <div style="min-width: 0;">
                             <div style="font-weight: 700; font-size: 0.83rem; color: var(--text-main);">{row.bankLine?.label}</div>
                             <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 2px;">
-                              {formatDateFr(row.bankLine?.date || '')} · {isPicked ? 'Sélectionnée — cliquez une ligne à droite' : 'Cliquer ou déposer une ligne CSV ici'}
+                              {formatDateFr(row.bankLine?.date || '')} · {isPicked ? 'Sélectionnée — cliquez une ligne dans « Votre fichier »' : 'Cliquer ou déposer une ligne de votre fichier ici'}
                             </div>
                           </div>
                           <div style="display: flex; align-items: center; gap: 8px;">
@@ -1365,9 +1381,9 @@
               </div>
 
               <!-- Colonne DROITE : CSV Témoin non encaissé / disponible (scrollable indépendamment) -->
-              <div class="split-column-box {linkingBankId ? 'is-picking' : ''}">
+              <div class="split-column-box is-file {linkingBankId ? 'is-picking' : ''}">
                 <div class="split-column-head">
-                  <span>Caisse / Factures — Non encaissé ({reconciliation.availableWitness.length})</span>
+                  <span class="split-head-file"><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Dans votre fichier — non encaissé ({reconciliation.availableWitness.length})</span>
                   {#if linkingBankId && linkingPickedWitnessIds.length > 0}
                     <button
                       type="button"
@@ -1401,7 +1417,7 @@
                           <div style="min-width: 0;">
                             <div style="font-weight: 700; font-size: 0.83rem; color: var(--text-main);">{w.label}</div>
                             <div style="font-size: 0.72rem; color: #dc2626; font-weight: 600; margin-top: 2px;">
-                              {formatDateFr(w.date)} · {linkingBankId ? (wPicked ? 'Sélectionnée' : 'Cliquer pour associer') : 'Non encaissé (glisser vers la gauche pour lier)'}
+                              {formatDateFr(w.date)} · {linkingBankId ? (wPicked ? 'Sélectionnée' : 'Cliquer pour associer') : 'Pas encore dans Tito — glissez vers la gauche pour lier'}
                             </div>
                           </div>
                           <div style="display: flex; align-items: center; gap: 8px;">
@@ -1689,6 +1705,132 @@
 
   .split-item-missing {
     background: rgba(239, 68, 68, 0.05);
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
+     RAPPROCHEMENT — IDENTITÉ DES DEUX SOURCES
+     Gauche = comptabilité Tito (indigo) · Droite = fichier importé (cyan).
+     Le vert reste réservé à l'état « Validé ». Les en-têtes de colonnes
+     étant masqués sur mobile, chaque carte porte sa propre pastille de source.
+     ═══════════════════════════════════════════════════════════════════ */
+
+  .split-intro {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--bg-container);
+    box-shadow: var(--neu-inset);
+    font-size: 0.76rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  .split-intro i {
+    color: var(--color-accent);
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .split-head-tito,
+  .split-head-file {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .split-head-tito i {
+    color: var(--color-accent);
+  }
+
+  .split-head-file i {
+    color: #0284c7;
+  }
+
+  :root[data-theme="dark"] .split-head-file i {
+    color: #7dd3fc;
+  }
+
+  .split-head-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .split-source-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    margin-bottom: 6px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .split-source-tito {
+    color: var(--color-accent);
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px solid rgba(99, 102, 241, 0.28);
+  }
+
+  .split-source-file {
+    color: #0284c7;
+    background: rgba(14, 165, 233, 0.12);
+    border: 1px solid rgba(14, 165, 233, 0.32);
+  }
+
+  :root[data-theme="dark"] .split-source-file {
+    color: #7dd3fc;
+  }
+
+  .split-card-bank {
+    border-left: 3px solid rgba(99, 102, 241, 0.45);
+  }
+
+  .split-card-witness {
+    border-left: 3px solid rgba(14, 165, 233, 0.5);
+  }
+
+  .split-column-box.is-tito {
+    border-top: 3px solid rgba(99, 102, 241, 0.45);
+  }
+
+  .split-column-box.is-file {
+    border-top: 3px solid rgba(14, 165, 233, 0.5);
+  }
+
+  .witness-file-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 10px;
+    background: rgba(14, 165, 233, 0.12);
+    border: 1px solid rgba(14, 165, 233, 0.28);
+    color: #0284c7;
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  .witness-file-chip-remove {
+    background: transparent;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 0.75rem;
+  }
+
+  :root[data-theme="dark"] .witness-file-chip {
+    color: #7dd3fc;
   }
 
   @media (max-width: 860px) {
