@@ -1930,17 +1930,6 @@
           />
         </div>
 
-        <!-- Pilule Mémoire Tito (Dictionnaire) -->
-        <button
-          type="button"
-          class="releve-action-pill"
-          onclick={() => { dictModalTab = 'rules'; showDictionaryModal = true; }}
-          title="Gérer les règles automatiques mémorisées par Tito"
-        >
-          <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--color-accent);"></i>
-          <span>Règles apprises</span>
-        </button>
-
         <!-- Pilule Historique des imports (supprimer un relevé précis par ID) -->
         {#if importBatches.length > 0}
           <button
@@ -1966,6 +1955,19 @@
             <i class="fa-solid fa-trash-can"></i>
           </button>
         {/if}
+      </div>
+      {:else}
+      <!-- ONGLET OPÉRATIONS : accès à la mémoire d'attribution de Tito -->
+      <div class="releve-actions-row">
+        <button
+          type="button"
+          class="releve-action-pill"
+          onclick={() => { dictModalTab = 'rules'; showDictionaryModal = true; }}
+          title="Gérer les règles automatiques mémorisées par Tito"
+        >
+          <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--color-accent);"></i>
+          <span>Règles apprises</span>
+        </button>
       </div>
       {/if}
     </div>
