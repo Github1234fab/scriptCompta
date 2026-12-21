@@ -2476,6 +2476,10 @@
                       </span>
                     </div>
 
+                    {#if tx.compteAttribué}
+                      <span class="tx-op-account-code" title="Compte comptable {tx.compteAttribué}">{tx.compteAttribué}</span>
+                    {/if}
+
                     <span class="tx-op-sep" aria-hidden="true"></span>
 
                     <span class="tx-op-date">{formatDateFr(tx.date)}</span>
@@ -5194,6 +5198,25 @@
   .tx-op-tag.accent {
     background: rgba(99, 102, 241, 0.1);
     color: var(--color-accent);
+  }
+
+  /* Code de compte comptable : étiquette dédiée (carré arrondi, teinte indigo) pour
+     être lue comme un identifiant et jamais confondue avec le libellé de catégorie
+     ni avec les pilules d'action. */
+  .tx-op-account-code {
+    font-family: var(--font-numeric, 'Fredoka', 'Outfit', sans-serif);
+    font-size: 0.74rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--color-accent);
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px solid rgba(99, 102, 241, 0.28);
+    padding: 2px 8px;
+    border-radius: 8px;
+    line-height: 1.35;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .tx-op-right {
