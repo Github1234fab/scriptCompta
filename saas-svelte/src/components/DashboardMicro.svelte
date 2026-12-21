@@ -54,7 +54,8 @@
   /** @param {string} newKey */
   function changeRegime(newKey) {
     const currentList = get(entities);
-    const updated = currentList.map(e => e.id === activeEntity.id ? { ...e, microActivity: newKey } : e);
+    // microActivity = source principale ; microRegime est conservé en miroir (anciens écrans)
+    const updated = currentList.map(e => e.id === activeEntity.id ? { ...e, microActivity: newKey, microRegime: newKey } : e);
     updateEntities(updated);
     showToast(`Régime mis à jour : ${REGIMES_URSSAF[newKey]?.label}`);
   }

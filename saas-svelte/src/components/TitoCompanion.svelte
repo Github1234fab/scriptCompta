@@ -98,7 +98,7 @@
     // Proximité seuil TVA micro
     let tvaPct = 0;
     if (accountingModel === 'micro') {
-      const k = activeEntity?.microRegime || 'services_bic';
+      const k = activeEntity?.microActivity || activeEntity?.microRegime || 'services_bic';
       const seuil = k === 'vente_bic' ? 85000 : 37500;
       tvaPct = seuil > 0 ? Math.round((Math.max(0, recettes) / seuil) * 100) : 0;
     }

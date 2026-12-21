@@ -34,9 +34,10 @@
       accountingModel === 'societe' ||
       accountingModel === 'micro'
   );
-  let microUrssafRate = $derived(
-    activeEntity?.microRegime === 'vente_bic' ? 0.123 : activeEntity?.microRegime === 'services_bnc' ? 0.258 : 0.212
-  );
+  let microUrssafRate = $derived.by(() => {
+    const k = activeEntity?.microActivity || activeEntity?.microRegime || 'services_bic';
+    return k === 'vente_bic' ? 0.123 : k === 'services_bnc' ? 0.258 : 0.212;
+  });
 
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, date: string }} SaleLine */
   /** @typedef {{ id: string, type: 'vente' | 'achat', label: string, amount: number, fee?: number, paymentMethod?: string, ref?: string, date: string, aggregatedCount?: number }} WitnessLine */

@@ -17,16 +17,20 @@
   let selectedRegimeKey = $state('services_bic');
 
   $effect(() => {
-    if (activeEntity?.microRegime && REGIME_SLIDER_OPTIONS.some((o) => o.key === activeEntity.microRegime)) {
-      selectedRegimeKey = activeEntity.microRegime;
+    const k = activeEntity?.microActivity || activeEntity?.microRegime;
+    if (k && REGIME_SLIDER_OPTIONS.some((o) => o.key === k)) {
+      selectedRegimeKey = k;
     }
   });
 
   /** @param {string} key */
   function selectMicroRegime(key) {
     selectedRegimeKey = key;
+    // Les deux champs sont écrits : microActivity (source du tableau de bord) et microRegime (ancien nom).
     entities.update((list) =>
-      list.map((/** @type {any} */ e) => (e.id === $activeEntityId ? { ...e, microRegime: key } : e))
+      list.map((/** @type {any} */ e) =>
+        e.id === $activeEntityId ? { ...e, microActivity: key, microRegime: key } : e
+      )
     );
   }
 </script>

@@ -38,9 +38,10 @@
       activeTx.reduce((acc, /** @type {any} */ t) => acc + (Number(t.credit) || 0) - (Number(t.debit) || 0), 0)
   );
 
-  // URSSAF estimée pour micro-entreprise (21.2% services BIC par défaut, ou taux sauvegardé)
+  // URSSAF estimée pour micro-entreprise : régime piloté par le tableau de bord
+  // (microActivity), avec repli sur l'ancien champ microRegime puis Services BIC (21,2 %).
   let urssafRate = $derived.by(() => {
-    const k = activeEntity?.microRegime || 'services_bic';
+    const k = activeEntity?.microActivity || activeEntity?.microRegime || 'services_bic';
     if (k === 'services_bnc') return 0.258;
     if (k === 'vente_bic') return 0.123;
     return 0.212;
