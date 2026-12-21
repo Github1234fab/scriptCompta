@@ -565,26 +565,6 @@
     }
   }
 
-  .mobile-menu-toggle-btn {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    color: var(--text-main);
-    font-size: 1rem;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: all 0.15s ease;
-  }
-  .mobile-menu-toggle-btn:hover {
-    background: var(--bg-subtle);
-    border-color: var(--border-hover);
-  }
-
   .theme-toggle-btn {
     border: 1px solid transparent;
     border-radius: 9999px;
@@ -628,12 +608,6 @@
   }
 
   @media (max-width: 1024px) {
-    .header-left {
-      display: flex !important;
-    }
-    .mobile-menu-toggle-btn {
-      display: inline-flex !important;
-    }
     .content-header {
       width: 100%;
       margin-left: 0;
@@ -644,21 +618,10 @@
   }
 
   @media (max-width: 768px) {
-    .header-mobile-brand {
-      display: inline-flex !important;
-      align-items: center;
-      margin-left: 2px;
-    }
-    .header-page-title {
-      display: none !important;
-    }
     .btn-upgrade-header {
       display: none !important;
     }
     .btn-logout {
-      display: none !important;
-    }
-    .header-user-infotip {
       display: none !important;
     }
   }
@@ -672,10 +635,6 @@
       padding: 3px !important;
       gap: 0 !important;
       border-radius: 50% !important;
-    }
-    .user-badge-info,
-    .user-badge-chevron {
-      display: none !important;
     }
   }
 </style>

@@ -4,6 +4,8 @@ import {
   saveTransactions, 
   saveStructureKey, 
   saveEntityData,
+  listenStructureData,
+  deleteStructureData,
   ADMIN_EMAILS,
   isUserAdmin
 } from './firestoreService.js';
@@ -475,59 +477,57 @@ export function loadEntityData(entityId) {
   // 2. Hydratation Firestore si connecté
   const uid = auth.currentUser?.uid;
   if (uid) {
-    import('./firestoreService.js').then(({ listenStructureData }) => {
-      // Vérifier à nouveau qu'on n'a pas basculé sur une autre entité entre-temps
-      if (get(activeEntityId) !== entityId) return;
+    // Vérifier à nouveau qu'on n'a pas basculé sur une autre entité entre-temps
+    if (get(activeEntityId) !== entityId) return;
 
-      currentStructureUnsub = listenStructureData(uid, entityId, (remoteData) => {
-        if (!remoteData) return;
-        // VÉRIFICATION DE SÉCURITÉ CRITIQUE : s'assurer que l'entité reçue est bien celle actuellement affichée
-        if (get(activeEntityId) !== entityId) {
-          console.warn(`[scriptCompta] Snapshot différé ignoré pour l'ancienne structure ${entityId}.`);
-          return;
-        }
+    currentStructureUnsub = listenStructureData(uid, entityId, (remoteData) => {
+      if (!remoteData) return;
+      // VÉRIFICATION DE SÉCURITÉ CRITIQUE : s'assurer que l'entité reçue est bien celle actuellement affichée
+      if (get(activeEntityId) !== entityId) {
+        console.warn(`[scriptCompta] Snapshot différé ignoré pour l'ancienne structure ${entityId}.`);
+        return;
+      }
 
-        if (Array.isArray(remoteData.transactions)) {
-          const sanitizedRemoteTx = sanitizeTransactions(remoteData.transactions);
-          const cleanRemoteTx = sanitizedRemoteTx.map(t => ({ ...t, entityId }));
-          transactions.set(cleanRemoteTx);
-          localStorage.setItem(`saas_compta_transactions_${entityId}`, JSON.stringify(cleanRemoteTx));
-          if (JSON.stringify(sanitizedRemoteTx) !== JSON.stringify(remoteData.transactions)) {
-            saveTransactions(uid, entityId, cleanRemoteTx);
-          }
+      if (Array.isArray(remoteData.transactions)) {
+        const sanitizedRemoteTx = sanitizeTransactions(remoteData.transactions);
+        const cleanRemoteTx = sanitizedRemoteTx.map(t => ({ ...t, entityId }));
+        transactions.set(cleanRemoteTx);
+        localStorage.setItem(`saas_compta_transactions_${entityId}`, JSON.stringify(cleanRemoteTx));
+        if (JSON.stringify(sanitizedRemoteTx) !== JSON.stringify(remoteData.transactions)) {
+          saveTransactions(uid, entityId, cleanRemoteTx);
         }
-        if (Array.isArray(remoteData.rules)) {
-          rules.set(remoteData.rules);
-          localStorage.setItem(`saas_compta_rules_${entityId}`, JSON.stringify(remoteData.rules));
-        }
-        if (Array.isArray(remoteData.members)) {
-          members.set(remoteData.members);
-          localStorage.setItem(`saas_compta_members_${entityId}`, JSON.stringify(remoteData.members));
-        }
-        if (remoteData.initialBankBalance !== undefined) {
-          const num = Number(remoteData.initialBankBalance) || 0;
-          initialBankBalance.set(num);
-          localStorage.setItem(`saas_compta_initial_balance_${entityId}`, String(num));
-        }
-        if (remoteData.closingMonth) {
-          closingMonth.set(remoteData.closingMonth);
-          localStorage.setItem(`saas_compta_closing_month_${entityId}`, String(remoteData.closingMonth));
-        }
-        if (remoteData.fiscalStartDate !== undefined) {
-          fiscalStartDate.set(remoteData.fiscalStartDate || '');
-          localStorage.setItem(`saas_compta_fiscal_start_${entityId}`, remoteData.fiscalStartDate || '');
-        }
-        if (remoteData.fiscalEndDate !== undefined) {
-          fiscalEndDate.set(remoteData.fiscalEndDate || '');
-          localStorage.setItem(`saas_compta_fiscal_end_${entityId}`, remoteData.fiscalEndDate || '');
-        }
-        if (Array.isArray(remoteData.csvHeaders) && remoteData.csvHeaders.length > 0) {
-          localStorage.setItem(`saas_compta_csv_headers_${entityId}`, JSON.stringify(remoteData.csvHeaders));
-        }
-        if (remoteData.lastCsvName) {
-          localStorage.setItem(`saas_compta_last_csv_name_${entityId}`, remoteData.lastCsvName);
-        }
-      });
+      }
+      if (Array.isArray(remoteData.rules)) {
+        rules.set(remoteData.rules);
+        localStorage.setItem(`saas_compta_rules_${entityId}`, JSON.stringify(remoteData.rules));
+      }
+      if (Array.isArray(remoteData.members)) {
+        members.set(remoteData.members);
+        localStorage.setItem(`saas_compta_members_${entityId}`, JSON.stringify(remoteData.members));
+      }
+      if (remoteData.initialBankBalance !== undefined) {
+        const num = Number(remoteData.initialBankBalance) || 0;
+        initialBankBalance.set(num);
+        localStorage.setItem(`saas_compta_initial_balance_${entityId}`, String(num));
+      }
+      if (remoteData.closingMonth) {
+        closingMonth.set(remoteData.closingMonth);
+        localStorage.setItem(`saas_compta_closing_month_${entityId}`, String(remoteData.closingMonth));
+      }
+      if (remoteData.fiscalStartDate !== undefined) {
+        fiscalStartDate.set(remoteData.fiscalStartDate || '');
+        localStorage.setItem(`saas_compta_fiscal_start_${entityId}`, remoteData.fiscalStartDate || '');
+      }
+      if (remoteData.fiscalEndDate !== undefined) {
+        fiscalEndDate.set(remoteData.fiscalEndDate || '');
+        localStorage.setItem(`saas_compta_fiscal_end_${entityId}`, remoteData.fiscalEndDate || '');
+      }
+      if (Array.isArray(remoteData.csvHeaders) && remoteData.csvHeaders.length > 0) {
+        localStorage.setItem(`saas_compta_csv_headers_${entityId}`, JSON.stringify(remoteData.csvHeaders));
+      }
+      if (remoteData.lastCsvName) {
+        localStorage.setItem(`saas_compta_last_csv_name_${entityId}`, remoteData.lastCsvName);
+      }
     });
   }
 }
@@ -549,14 +549,12 @@ export function saveCsvMetadata(entId, headers, fileName = '', rawText = '') {
   }
   const uid = auth.currentUser?.uid;
   if (uid) {
-    import('./firestoreService.js').then(({ saveStructureKey }) => {
-      if (Array.isArray(headers) && headers.length > 0) {
-        saveStructureKey(uid, entId, 'csvHeaders', headers);
-      }
-      if (fileName) {
-        saveStructureKey(uid, entId, 'lastCsvName', fileName);
-      }
-    });
+    if (Array.isArray(headers) && headers.length > 0) {
+      saveStructureKey(uid, entId, 'csvHeaders', headers);
+    }
+    if (fileName) {
+      saveStructureKey(uid, entId, 'lastCsvName', fileName);
+    }
   }
 }
 
@@ -605,7 +603,6 @@ export async function deleteEntity(entityId) {
   const uid = auth.currentUser?.uid;
   if (uid) {
     try {
-      const { deleteStructureData } = await import('./firestoreService.js');
       await deleteStructureData(uid, entityId);
     } catch (err) {
       console.error("Erreur suppression distante de la structure:", err);
@@ -712,9 +709,7 @@ export function updateInitialBankBalance(val) {
     }
     const uid = auth.currentUser?.uid;
     if (uid) {
-      import('./firestoreService.js').then(({ saveStructureKey }) => {
-        saveStructureKey(uid, entId, 'initialBankBalance', num);
-      });
+      saveStructureKey(uid, entId, 'initialBankBalance', num);
     }
   }
 }

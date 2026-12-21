@@ -1644,6 +1644,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     padding: 10px 14px;
     border-bottom: 1px solid var(--border-color);
@@ -1671,6 +1672,8 @@
     box-shadow: var(--neu-raised-sm);
     transition: all 0.12s ease;
     cursor: pointer;
+    /* Libellés bancaires longs et insécables : jamais de débordement horizontal */
+    overflow-wrap: anywhere;
   }
 
   .split-item-card:hover {

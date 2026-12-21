@@ -42,7 +42,8 @@
   <div class="video-drawer-backdrop" onclick={closeVideoDrawer}></div>
 
   <!-- Tiroir latéral droit -->
-  <aside class="video-drawer" role="dialog" aria-modal="true" aria-label="Tutoriels vidéo Tito">
+  <!-- div[role=dialog] : un <aside> (rôle implicite complementary) ne peut pas porter le rôle dialog -->
+  <div class="video-drawer" role="dialog" aria-modal="true" aria-label="Tutoriels vidéo Tito">
     <!-- En-tête du tiroir -->
     <div class="video-drawer-header">
       <div style="display: flex; align-items: center; gap: 10px; min-width: 0;">
@@ -130,7 +131,7 @@
         </div>
       </div>
     </div>
-  </aside>
+  </div>
 {/if}
 
 <style>
@@ -311,22 +312,6 @@
     display: flex;
     flex-direction: column;
     gap: 7px;
-  }
-
-  .video-keypoints li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    font-size: 0.8rem;
-    color: #94a3b8;
-    line-height: 1.4;
-  }
-
-  .video-keypoints li i {
-    color: #34d399;
-    margin-top: 3px;
-    font-size: 0.72rem;
-    flex-shrink: 0;
   }
 
   .video-playlist-section {

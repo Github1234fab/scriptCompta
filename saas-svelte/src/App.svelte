@@ -18,23 +18,8 @@
 
   // Import components
   import HomeHub from './components/HomeHub.svelte';
-  import FloatingDock from './components/FloatingDock.svelte';
   import TitoCompanion from './components/TitoCompanion.svelte';
-  import Dashboard from './components/Dashboard.svelte';
-  import ImportCSV from './components/ImportCSV.svelte';
-  import Categorize from './components/Categorize.svelte';
-  import Members from './components/Members.svelte';
-  import Sales from './components/Sales.svelte';
-  import Donations from './components/Donations.svelte';
-  import Books from './components/Books.svelte';
   import Glossary from './components/Glossary.svelte';
-  import LivreRecettes from './components/LivreRecettes.svelte';
-  import PiecesManquantes from './components/PiecesManquantes.svelte';
-  import MeteoTresorerie from './components/MeteoTresorerie.svelte';
-  import RadarEcheances from './components/RadarEcheances.svelte';
-  import EspaceMicro from './components/EspaceMicro.svelte';
-  import EspaceTPE from './components/EspaceTPE.svelte';
-  import EspaceAsso from './components/EspaceAsso.svelte';
   import DashboardMicro from './components/DashboardMicro.svelte';
   import DashboardTPE from './components/DashboardTPE.svelte';
   import DashboardAsso from './components/DashboardAsso.svelte';
@@ -49,7 +34,6 @@
   import TitoChatDrawer from './components/TitoChatDrawer.svelte';
   import VideoTutorialDrawer from './components/VideoTutorialDrawer.svelte';
   import Header from './components/Header.svelte';
-  import Sidebar from './components/Sidebar.svelte';
   import { currentUser, authInitialized } from './lib/auth.js';
   import { ensureUserProfile, listenUserStructures, listenUserProfile, updateUserPlan } from './lib/firestoreService.js';
   import { userProfile } from './lib/store.js';
@@ -124,6 +108,64 @@
   // Active entity details
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { id: 'default', name: 'Ma Structure', model: 'all' });
   let accountingModel = $derived(activeEntity ? (activeEntity.model || 'all') : 'all');
+
+  // ─────────────────────────────────────────────────────────────
+  // Code-splitting : les vues lourdes sont chargées à la demande.
+  // Chacune part dans son propre chunk JS ; le bundle initial ne
+  // contient que le shell (HomeHub, dashboards, header, modales).
+  // ─────────────────────────────────────────────────────────────
+  /** @type {Record<string, () => Promise<any>>} */
+  const LAZY_VIEW_LOADERS = {
+    categorize: () => import('./components/Categorize.svelte'),
+    books: () => import('./components/Books.svelte'),
+    espaceAsso: () => import('./components/EspaceAsso.svelte'),
+    espaceTPE: () => import('./components/EspaceTPE.svelte'),
+    espaceMicro: () => import('./components/EspaceMicro.svelte')
+  };
+
+  /** @type {Record<string, any>} */
+  let lazyViews = $state({});
+  /** Anti-boucle : un composant en échec n'est pas ré-importé indéfiniment. */
+  const lazyRequested = new Set();
+
+  /** Nom de la vue lourde requise par l'écran courant ('' si rien à charger). */
+  const neededLazyView = $derived.by(() => {
+    const view = $activeView;
+    if (view === 'categorize' || view === 'import' || view === 'justificatifs' || view === 'pieces' || view === 'operations') {
+      return 'categorize';
+    }
+    if (view === 'books' || view === 'recettes') {
+      return 'books';
+    }
+    if (
+      view === 'activity' || view === 'workspace_asso' || view === 'workspace_micro' ||
+      view === 'workspace_tpe' || view === 'members' || view === 'sales' || view === 'donations'
+    ) {
+      if (accountingModel === 'asso') return 'espaceAsso';
+      if (accountingModel === 'micro') return 'espaceMicro';
+      return 'espaceTPE';
+    }
+    return '';
+  });
+
+  $effect(() => {
+    const name = neededLazyView;
+    if (!name || lazyRequested.has(name)) return;
+    lazyRequested.add(name);
+    LAZY_VIEW_LOADERS[name]()
+      .then((mod) => {
+        lazyViews[name] = mod.default;
+      })
+      .catch((err) => {
+        console.error(`[Tito] Chargement de la vue « ${name} » impossible :`, err);
+      });
+  });
+
+  const CategorizeView = $derived(typeof lazyViews.categorize === 'function' ? lazyViews.categorize : null);
+  const BooksView = $derived(typeof lazyViews.books === 'function' ? lazyViews.books : null);
+  const EspaceAssoView = $derived(typeof lazyViews.espaceAsso === 'function' ? lazyViews.espaceAsso : null);
+  const EspaceTPEView = $derived(typeof lazyViews.espaceTPE === 'function' ? lazyViews.espaceTPE : null);
+  const EspaceMicroView = $derived(typeof lazyViews.espaceMicro === 'function' ? lazyViews.espaceMicro : null);
 
   // Tour Guide states
   let tourActive = $state(false);
@@ -318,6 +360,14 @@
   );
 </script>
 
+<!-- Écran d'attente pendant le chargement du chunk d'une vue (code-splitting) -->
+{#snippet viewLoading()}
+  <div class="view-loading" aria-busy="true" aria-live="polite">
+    <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+    <span>Chargement de la vue…</span>
+  </div>
+{/snippet}
+
 {#if !$authInitialized}
   <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-main, #eef2f9); color: var(--text-main, #1e293b); font-family: inherit;">
     <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
@@ -352,20 +402,38 @@
             {:else}
               <DashboardTPE />
             {/if}
-          {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces'}
-            <Categorize initialTab="pending" />
-          {:else if $activeView === 'operations'}
-            <Categorize initialTab="categorized" />
+          {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces' || $activeView === 'operations'}
+            {#if CategorizeView}
+              <CategorizeView initialTab={$activeView === 'operations' ? 'categorized' : 'pending'} />
+            {:else}
+              {@render viewLoading()}
+            {/if}
           {:else if $activeView === 'activity' || $activeView === 'workspace_asso' || $activeView === 'workspace_micro' || $activeView === 'workspace_tpe' || $activeView === 'members' || $activeView === 'sales' || $activeView === 'donations'}
             {#if accountingModel === 'asso'}
-              <EspaceAsso />
+              {#if EspaceAssoView}
+                <EspaceAssoView />
+              {:else}
+                {@render viewLoading()}
+              {/if}
             {:else if accountingModel === 'micro'}
-              <EspaceMicro />
+              {#if EspaceMicroView}
+                <EspaceMicroView />
+              {:else}
+                {@render viewLoading()}
+              {/if}
             {:else}
-              <EspaceTPE />
+              {#if EspaceTPEView}
+                <EspaceTPEView />
+              {:else}
+                {@render viewLoading()}
+              {/if}
             {/if}
           {:else if $activeView === 'books' || $activeView === 'recettes'}
-            <Books />
+            {#if BooksView}
+              <BooksView />
+            {:else}
+              {@render viewLoading()}
+            {/if}
           {:else if $activeView === 'glossary'}
             <Glossary />
           {/if}
@@ -458,6 +526,21 @@
 <style>
   .tito-screen-transition {
     animation: titoScreenEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .view-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 56px 16px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .view-loading i {
+    color: var(--color-accent);
   }
 
   @keyframes titoScreenEnter {

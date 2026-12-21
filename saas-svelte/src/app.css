@@ -1932,3 +1932,197 @@ button:active:not(:disabled) {
     margin-left: 0 !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   DÔMES TACTILES — DESIGN SYSTEM TITO
+   Indicateur de statut / filtre tactile (jamais un CTA : les pilules
+   sont réservées aux CTA). Bezel creusé (--neu-inset) + dôme glossy 48×48.
+   États : .is-ok (vert) · .is-warn (ambre) · .is-danger (rouge) · .is-on (indigo)
+   Espacement : --dome-gap (défaut 18px), surchargeable par le conteneur.
+   Les libellés utilisent les tokens sémantiques (--color-*) : le contraste
+   s'adapte donc automatiquement au mode sombre.
+   ═══════════════════════════════════════════════════════════════════ */
+
+.tito-dome-pads {
+  display: flex;
+  align-items: center;
+  gap: var(--dome-gap, 18px);
+  flex-shrink: 0;
+}
+
+.tito-dome-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tito-dome-item.is-clickable {
+  cursor: pointer;
+}
+
+.tito-dome-bezel {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  padding: 4px;
+  background: var(--bg-container);
+  box-shadow: var(--neu-inset);
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.tito-dome-cap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--bg-card);
+  box-shadow: var(--neu-raised-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s cubic-bezier(0.34, 1.35, 0.64, 1);
+  overflow: hidden;
+}
+
+.tito-dome-val {
+  position: relative;
+  z-index: 1;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: -0.02em;
+  transition: color 0.18s ease;
+}
+
+/* Dôme éteint : en mode sombre, la valeur remonte d'un cran pour rester lisible */
+:root[data-theme="dark"] .tito-dome-val {
+  color: var(--text-secondary);
+}
+
+.tito-dome-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: color 0.18s ease;
+}
+
+.tito-dome-sub {
+  font-size: 0.66rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tito-dome-item.is-clickable:hover .tito-dome-cap {
+  transform: translateY(-1px);
+}
+
+.tito-dome-item.is-clickable:active .tito-dome-cap {
+  transform: scale(0.94);
+}
+
+
+/* --- État OK : dôme lumineux glossy vert émeraude --- */
+.tito-dome-item.is-ok .tito-dome-bezel {
+  border-color: rgba(16, 185, 129, 0.45);
+  box-shadow: var(--neu-inset), 0 0 14px rgba(16, 185, 129, 0.35);
+}
+
+.tito-dome-item.is-ok .tito-dome-cap {
+  background: radial-gradient(circle at 35% 28%, #6ee7b7 0%, #10b981 48%, #047857 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(6, 78, 59, 0.45),
+    0 3px 10px rgba(16, 185, 129, 0.45);
+}
+
+.tito-dome-item.is-ok .tito-dome-val {
+  /* Encre foncée : le chiffre tombe sur le reflet clair du dégradé (blanc ≈ 2:1 → ici ≈ 7:1) */
+  color: #052e16;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.tito-dome-item.is-ok .tito-dome-label {
+  color: var(--color-success);
+}
+
+/* --- État en attente : dôme lumineux glossy ambre/orange --- */
+.tito-dome-item.is-warn .tito-dome-bezel {
+  border-color: rgba(245, 158, 11, 0.45);
+  box-shadow: var(--neu-inset), 0 0 14px rgba(245, 158, 11, 0.35);
+}
+
+.tito-dome-item.is-warn .tito-dome-cap {
+  background: radial-gradient(circle at 35% 28%, #fcd34d 0%, #f59e0b 48%, #b45309 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(120, 53, 15, 0.45),
+    0 3px 10px rgba(217, 119, 6, 0.45);
+}
+
+.tito-dome-item.is-warn .tito-dome-val {
+  color: #451a03;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+.tito-dome-item.is-warn .tito-dome-label {
+  color: var(--color-warning);
+}
+
+/* --- État critique (seuil dépassé) : dôme lumineux glossy rouge --- */
+.tito-dome-item.is-danger .tito-dome-bezel {
+  border-color: rgba(239, 68, 68, 0.45);
+  box-shadow: var(--neu-inset), 0 0 14px rgba(239, 68, 68, 0.35);
+}
+
+.tito-dome-item.is-danger .tito-dome-cap {
+  background: radial-gradient(circle at 35% 28%, #fca5a5 0%, #ef4444 48%, #b91c1c 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(127, 29, 29, 0.45),
+    0 3px 10px rgba(220, 38, 38, 0.45);
+}
+
+.tito-dome-item.is-danger .tito-dome-val {
+  color: #450a0a;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.tito-dome-item.is-danger .tito-dome-label {
+  color: var(--color-danger);
+}
+
+/* --- État actif (sélecteur tactile) : dôme lumineux glossy indigo --- */
+.tito-dome-item.is-on .tito-dome-bezel {
+  border-color: rgba(99, 102, 241, 0.45);
+  box-shadow: var(--neu-inset), 0 0 14px rgba(99, 102, 241, 0.35);
+}
+
+.tito-dome-item.is-on .tito-dome-cap {
+  background: radial-gradient(circle at 35% 28%, #a78bfa 0%, #6366f1 48%, #4338ca 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(30, 27, 75, 0.45),
+    0 3px 10px rgba(79, 70, 229, 0.45);
+}
+
+.tito-dome-item.is-on .tito-dome-val {
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(30, 27, 75, 0.45);
+}
+
+.tito-dome-item.is-on .tito-dome-label {
+  color: var(--color-primary);
+  font-weight: 800;
+}
+

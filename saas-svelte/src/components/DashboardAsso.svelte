@@ -405,37 +405,37 @@
           <HealthStrip />
 
           <!-- 2 BOUTONS DÔMES TACTILES DE STATUT -->
-          <div class="status-pads" role="group" aria-label="Indicateurs de suivi">
+          <div class="tito-dome-pads" role="group" aria-label="Indicateurs de suivi">
             <button
               type="button"
-              class="status-pad-item"
+              class="tito-dome-item is-clickable"
               class:is-ok={scoreAttribution === 100}
               class:is-warn={scoreAttribution < 100}
               onclick={() => activeView.set('categorize')}
               title={activeTx.length === 0 ? 'Aucune opération importée' : `${activeTx.length - pendingTxCount} / ${activeTx.length} opérations classées`}
             >
-              <span class="status-pad-bezel">
-                <span class="status-pad-cap">
-                  <span class="status-pad-val tito-num">{scoreAttribution}%</span>
+              <span class="tito-dome-bezel">
+                <span class="tito-dome-cap">
+                  <span class="tito-dome-val tito-num">{scoreAttribution}%</span>
                 </span>
               </span>
-              <span class="status-pad-label">Classement</span>
+              <span class="tito-dome-label">Classement</span>
             </button>
 
             <button
               type="button"
-              class="status-pad-item"
+              class="tito-dome-item is-clickable"
               class:is-ok={tauxRecouvrement >= 90}
               class:is-warn={tauxRecouvrement < 90}
               onclick={() => activeView.set('activity')}
               title={resteAEncaisser > 0 ? `${Math.round(resteAEncaisser).toLocaleString('fr-FR')} € dus` : 'Cotisations à jour'}
             >
-              <span class="status-pad-bezel">
-                <span class="status-pad-cap">
-                  <span class="status-pad-val tito-num">{tauxRecouvrement}%</span>
+              <span class="tito-dome-bezel">
+                <span class="tito-dome-cap">
+                  <span class="tito-dome-val tito-num">{tauxRecouvrement}%</span>
                 </span>
               </span>
-              <span class="status-pad-label">Cotisations</span>
+              <span class="tito-dome-label">Cotisations</span>
             </button>
           </div>
         </div>
@@ -828,12 +828,6 @@
     margin-bottom: 28px;
   }
 
-  .kpi-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-    gap: 14px;
-  }
-
   .desktop-tx-table {
     display: block;
   }
@@ -871,14 +865,6 @@
       margin-bottom: 0 !important;
     }
 
-    .asso-tasks-box {
-      padding: 18px 20px !important;
-      border-radius: 14px !important;
-      border: 1px solid var(--border-color, #e2e8f0) !important;
-      background: var(--bg-card, #ffffff) !important;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
-    }
-
     /* Évite la surcharge des sous-titres sur mobile pour faire remonter les KPI */
     .kpi-header-row,
     .tx-section-subtitle {
@@ -886,44 +872,6 @@
     }
 
     /* 3. Grille KPIs 2x2 sur mobile avec Chiffre Roi en pleine largeur */
-    .kpi-grid {
-      display: grid !important;
-      grid-template-columns: 1fr 1fr !important;
-      gap: 12px !important;
-    }
-
-    .kpi-item-roi {
-      grid-column: 1 / -1 !important;
-    }
-
-    .kpi-item-cell {
-      min-width: 0 !important;
-    }
-
-    .kpi-item-dons.hide-on-mobile-zero {
-      display: none !important;
-    }
-
-    .kpi-item-dons {
-      grid-column: 1 / -1 !important;
-    }
-
-    .asso-tasks-grid {
-      grid-template-columns: 1fr !important;
-      gap: 12px !important;
-    }
-
-    .task-card {
-      flex-direction: column !important;
-      align-items: flex-start !important;
-      gap: 12px !important;
-    }
-
-    .task-card button {
-      width: 100% !important;
-      text-align: center !important;
-      justify-content: center !important;
-    }
 
     /* Bascule Tableau -> Liste Fintech unifiée sur mobile */
     .desktop-tx-table {
@@ -1080,115 +1028,6 @@
     flex: 0 1 auto;
   }
 
-  .seuils-widget-wrap {
-    position: relative;
-    flex: 0 0 auto;
-    margin-left: auto;
-    min-width: 0;
-  }
-
-  .seuils-arcs-box {
-    display: inline-grid;
-    grid-template-columns: auto auto;
-    gap: 28px;
-    width: fit-content;
-    padding: 14px 24px 12px 24px;
-    border-radius: 18px;
-    background: var(--bg-container);
-    box-shadow: var(--neu-inset);
-    box-sizing: border-box;
-  }
-
-  .seuil-arc-item {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-  }
-
-  .seuil-mini-help {
-    appearance: none;
-    -webkit-appearance: none;
-    padding: 0;
-    width: 24px;
-    height: 24px;
-    min-width: 24px;
-    border-radius: 50%;
-    border: none;
-    background: var(--bg-card);
-    box-shadow: var(--neu-raised-sm);
-    color: var(--color-accent);
-    font-size: 0.66rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: transform 0.14s ease, box-shadow 0.16s ease;
-  }
-
-  .seuil-arc-help {
-    position: absolute;
-    top: -2px;
-    right: -2px;
-  }
-
-  .seuil-mini-help:hover {
-    box-shadow: var(--neu-raised);
-    transform: translateY(-1px);
-  }
-
-  .seuil-arc-svg-wrap {
-    position: relative;
-    width: 132px;
-    height: 76px;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-  }
-
-  .seuil-arc-svg {
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-  }
-
-  .seuil-arc-center {
-    position: absolute;
-    bottom: 2px;
-    left: 0;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    line-height: 1.15;
-    pointer-events: none;
-  }
-
-  .seuil-arc-val {
-    font-size: 0.94rem;
-    font-weight: 700;
-  }
-
-  .seuil-arc-cap {
-    font-size: 0.66rem;
-    font-weight: 600;
-    color: var(--text-muted);
-  }
-
-  .seuil-arc-label {
-    font-size: 0.74rem;
-    color: var(--text-secondary);
-    text-align: center;
-    line-height: 1.25;
-  }
-
-  .seuil-arc-label strong {
-    color: var(--text-main);
-    font-weight: 700;
-  }
-
   .tito-mini-tasks-pill {
     display: inline-flex;
     align-items: center;
@@ -1208,10 +1047,6 @@
     color: var(--color-warning);
   }
 
-  .tito-mini-tasks-pill.all-good {
-    color: var(--color-success);
-  }
-
   .tito-mini-tasks-pill:hover {
     box-shadow: var(--neu-raised);
     transform: translateY(-1px);
@@ -1222,76 +1057,6 @@
     height: 7px;
     border-radius: 50%;
     background: currentColor;
-  }
-
-  .tito-hero-formula {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: fit-content;
-    max-width: 100%;
-    margin: 12px 0 0 0;
-    padding: 10px 18px;
-    border-radius: 999px;
-    background: var(--bg-container);
-    box-shadow: var(--neu-inset);
-  }
-
-  .tito-formula-chain {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    font-size: 0.92rem;
-    font-weight: 600;
-  }
-
-  .tito-formula-step {
-    display: inline-flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 9px;
-    padding: 6px 14px 6px 10px;
-    border-radius: 999px;
-    background: var(--bg-card);
-    box-shadow: var(--neu-raised-sm);
-  }
-
-  .tito-formula-step.is-result {
-    background: rgba(16, 185, 129, 0.1);
-    border: 1px solid rgba(16, 185, 129, 0.25);
-  }
-
-  .tito-formula-chain small {
-    font-family: var(--font-body);
-    font-size: 0.68rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    display: block;
-    margin: 2px 0 0 0;
-    text-align: left;
-  }
-
-  .tito-formula-op {
-    color: var(--text-light);
-    font-weight: 700;
-    font-size: 1rem;
-    line-height: 1;
-  }
-
-  .tito-formula-pill {
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
-    color: var(--color-accent);
-    line-height: 1.18;
-    text-align: left;
-  }
-
-  .tito-formula-pill.net {
-    color: var(--color-success);
   }
 
   .tito-tx-section {
@@ -1461,26 +1226,6 @@
   }
 
   @media (max-width: 640px) {
-    .seuils-widget-wrap {
-      margin-left: 0;
-      width: 100%;
-    }
-
-    .seuils-arcs-box {
-      width: 100%;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      padding: 12px 10px;
-    }
-
-    .seuil-arc-svg-wrap {
-      width: 100px;
-      height: 58px;
-    }
-
-    .seuil-arc-label {
-      font-size: 0.68rem;
-    }
 
     .tito-tx-section {
       padding: 14px 10px !important;
@@ -1506,10 +1251,6 @@
     .mobile-tx-date {
       font-size: 0.66rem !important;
     }
-    .mobile-tx-cat-badge {
-      font-size: 0.64rem !important;
-      padding: 1px 6px !important;
-    }
   }
   .hero-strip-row {
     display: flex;
@@ -1519,127 +1260,10 @@
     margin-top: 12px;
   }
 
-  /* Boutons dômes tactiles de statut (identiques aux boutons régime Micro) */
-  .status-pads {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    flex-shrink: 0;
-  }
-
-  .status-pad-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    cursor: pointer;
-    font-family: inherit;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .status-pad-bezel {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    padding: 4px;
-    background: var(--bg-container);
-    box-shadow: var(--neu-inset);
-    border: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-
-  .status-pad-cap {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: var(--bg-card);
-    box-shadow: var(--neu-raised-sm);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s cubic-bezier(0.34, 1.35, 0.64, 1);
-    overflow: hidden;
-  }
-
-  .status-pad-val {
-    position: relative;
-    z-index: 1;
-    font-size: 0.66rem;
-    font-weight: 800;
-    color: var(--text-muted);
-    letter-spacing: -0.02em;
-    transition: color 0.18s ease;
-  }
-
-  .status-pad-label {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--text-muted);
-    transition: color 0.18s ease;
-  }
-
-  .status-pad-item:hover .status-pad-cap {
-    transform: translateY(-1px);
-  }
-
-  .status-pad-item:active .status-pad-cap {
-    transform: scale(0.94);
-  }
-
-  /* État OK : dôme lumineux glossy vert émeraude */
-  .status-pad-item.is-ok .status-pad-bezel {
-    border-color: rgba(16, 185, 129, 0.45);
-    box-shadow: var(--neu-inset), 0 0 14px rgba(16, 185, 129, 0.35);
-  }
-
-  .status-pad-item.is-ok .status-pad-cap {
-    background: radial-gradient(circle at 35% 28%, #6ee7b7 0%, #10b981 48%, #047857 100%);
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.55),
-      inset 0 -3px 6px rgba(6, 78, 59, 0.45),
-      0 3px 10px rgba(16, 185, 129, 0.45);
-  }
-
-  .status-pad-item.is-ok .status-pad-val {
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(6, 78, 59, 0.45);
-  }
-
-  .status-pad-item.is-ok .status-pad-label {
-    color: #059669;
-  }
-
-  /* État en attente : dôme lumineux glossy ambre/orange */
-  .status-pad-item.is-warn .status-pad-bezel {
-    border-color: rgba(245, 158, 11, 0.45);
-    box-shadow: var(--neu-inset), 0 0 14px rgba(245, 158, 11, 0.35);
-  }
-
-  .status-pad-item.is-warn .status-pad-cap {
-    background: radial-gradient(circle at 35% 28%, #fcd34d 0%, #f59e0b 48%, #b45309 100%);
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.55),
-      inset 0 -3px 6px rgba(120, 53, 15, 0.45),
-      0 3px 10px rgba(217, 119, 6, 0.45);
-  }
-
-  .status-pad-item.is-warn .status-pad-val {
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(120, 53, 15, 0.45);
-  }
-
-  .status-pad-item.is-warn .status-pad-label {
-    color: #d97706;
+  @media (max-width: 640px) {
+    .hero-strip-row {
+      gap: 14px;
+    }
   }
 </style>
-
-
 

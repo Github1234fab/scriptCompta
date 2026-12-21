@@ -39,7 +39,7 @@
     </h2>
 
     <!-- 3 boutons poussoirs tactiles (ON lumineux / OFF mat) : Statut Micro-entreprise -->
-    <div class="regime-pads" role="radiogroup" aria-label="Statut micro-entreprise">
+    <div class="tito-dome-pads regime-pads" role="radiogroup" aria-label="Statut micro-entreprise">
       {#each REGIME_SLIDER_OPTIONS as opt}
         {@const isActive = selectedRegimeKey === opt.key}
         <button
@@ -47,14 +47,14 @@
           role="radio"
           aria-checked={isActive}
           onclick={() => selectMicroRegime(opt.key)}
-          class="regime-pad-item {isActive ? 'is-on' : ''}"
+          class="tito-dome-item is-clickable {isActive ? 'is-on' : ''}"
         >
-          <span class="regime-pad-bezel">
-            <span class="regime-pad-cap">
-              <span class="regime-pad-pct">{opt.pct}</span>
+          <span class="tito-dome-bezel">
+            <span class="tito-dome-cap">
+              <span class="tito-dome-val">{opt.pct}</span>
             </span>
           </span>
-          <span class="regime-pad-label">{opt.short}</span>
+          <span class="tito-dome-label">{opt.short}</span>
         </button>
       {/each}
     </div>
@@ -81,105 +81,14 @@
     flex-wrap: wrap;
   }
 
-  /* 3 boutons poussoirs tactiles (ON lumineux / OFF mat) */
+  /* Espacement resserré des 3 dômes du bandeau Gestion */
   .regime-pads {
-    display: inline-flex;
-    align-items: center;
-    gap: 14px;
-  }
-
-  .regime-pad-item {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 5px;
-    background: transparent;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    outline: none;
-  }
-
-  .regime-pad-bezel {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    padding: 4px;
-    background: var(--bg-container);
-    box-shadow: var(--neu-inset);
-    border: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-
-  .regime-pad-cap {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: var(--bg-card);
-    box-shadow: var(--neu-raised-sm);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s cubic-bezier(0.34, 1.35, 0.64, 1);
-    overflow: hidden;
-  }
-
-  .regime-pad-pct {
-    position: relative;
-    z-index: 1;
-    font-size: 0.66rem;
-    font-weight: 800;
-    color: var(--text-muted);
-    letter-spacing: -0.02em;
-    transition: color 0.18s ease;
-  }
-
-  .regime-pad-label {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--text-muted);
-    transition: color 0.18s ease;
-  }
-
-  .regime-pad-item:hover .regime-pad-cap {
-    transform: translateY(-1px);
-  }
-
-  .regime-pad-item:active .regime-pad-cap {
-    transform: scale(0.94);
-  }
-
-  /* État ON : dôme lumineux glossy indigo/violet */
-  .regime-pad-item.is-on .regime-pad-bezel {
-    border-color: rgba(99, 102, 241, 0.45);
-    box-shadow: var(--neu-inset), 0 0 14px rgba(99, 102, 241, 0.35);
-  }
-
-  .regime-pad-item.is-on .regime-pad-cap {
-    background: radial-gradient(circle at 35% 28%, #a78bfa 0%, #6366f1 48%, #4338ca 100%);
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.55),
-      inset 0 -3px 6px rgba(30, 27, 75, 0.45),
-      0 3px 10px rgba(79, 70, 229, 0.45);
-  }
-
-  .regime-pad-item.is-on .regime-pad-pct {
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(30, 27, 75, 0.45);
-  }
-
-  .regime-pad-item.is-on .regime-pad-label {
-    color: #4f46e5;
-    font-weight: 800;
+    --dome-gap: 14px;
   }
 
   @media (max-width: 768px) {
     .regime-pads {
-      gap: 10px;
+      --dome-gap: 10px;
     }
   }
 </style>

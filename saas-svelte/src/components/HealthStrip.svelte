@@ -129,12 +129,6 @@
     white-space: nowrap;
   }
 
-  .hs-head {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
   .hs-pill.is-result {
     background: rgba(16, 185, 129, 0.1);
     border: 1px solid rgba(16, 185, 129, 0.24);
@@ -174,6 +168,25 @@
     }
     .hs-op {
       font-size: 1rem;
+    }
+  }
+
+  /* Mobile étroit : la formule devient une grille 2×2 de pastilles.
+     Les opérateurs sont masqués pour ne jamais se retrouver orphelins en fin de ligne. */
+  @media (max-width: 520px) {
+    .header-health-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+    }
+
+    .hs-pill {
+      width: 100%;
+    }
+
+    .hs-op {
+      display: none;
     }
   }
 </style>

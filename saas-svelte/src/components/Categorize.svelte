@@ -1972,53 +1972,53 @@
 
     {#if initialTab !== 'categorized'}
     <!-- DROITE : 3 BOUTONS DÔMES TACTILES (CLASSEMENT + À CLASSER / CLASSÉES) -->
-    <div class="releve-pads" role="tablist" aria-label="Suivi et filtre des opérations">
+    <div class="tito-dome-pads" role="tablist" aria-label="Suivi et filtre des opérations">
       <div
-        class="releve-pad-item"
+        class="tito-dome-item"
         class:is-ok={progressPct === 100}
         class:is-warn={progressPct < 100}
         title="{triees.length} / {totalOpsCount} opérations classées"
       >
-        <span class="releve-pad-bezel">
-          <span class="releve-pad-cap">
-            <span class="releve-pad-val tito-num">{progressPct}%</span>
+        <span class="tito-dome-bezel">
+          <span class="tito-dome-cap">
+            <span class="tito-dome-val tito-num">{progressPct}%</span>
           </span>
         </span>
-        <span class="releve-pad-label">Classement</span>
+        <span class="tito-dome-label">Classement</span>
       </div>
 
       <button
         type="button"
         role="tab"
         aria-selected={activeTab === 'pending'}
-        class="releve-pad-item is-clickable"
+        class="tito-dome-item is-clickable"
         class:is-warn={activeTab === 'pending'}
         onclick={() => { activeTab = 'pending'; }}
         title="Afficher les opérations à classer"
       >
-        <span class="releve-pad-bezel">
-          <span class="releve-pad-cap">
-            <span class="releve-pad-val tito-num">{nonTriees.length}</span>
+        <span class="tito-dome-bezel">
+          <span class="tito-dome-cap">
+            <span class="tito-dome-val tito-num">{nonTriees.length}</span>
           </span>
         </span>
-        <span class="releve-pad-label">À classer</span>
+        <span class="tito-dome-label">À classer</span>
       </button>
 
       <button
         type="button"
         role="tab"
         aria-selected={activeTab === 'categorized'}
-        class="releve-pad-item is-clickable"
+        class="tito-dome-item is-clickable"
         class:is-ok={activeTab === 'categorized'}
         onclick={() => { activeTab = 'categorized'; }}
         title="Afficher les opérations classées"
       >
-        <span class="releve-pad-bezel">
-          <span class="releve-pad-cap">
-            <span class="releve-pad-val tito-num">{triees.length}</span>
+        <span class="tito-dome-bezel">
+          <span class="tito-dome-cap">
+            <span class="tito-dome-val tito-num">{triees.length}</span>
           </span>
         </span>
-        <span class="releve-pad-label">Classées</span>
+        <span class="tito-dome-label">Classées</span>
       </button>
     </div>
     {/if}
@@ -5412,128 +5412,5 @@
 
   .tx-ai-clarify-btn:hover:not(:disabled) {
     transform: translateY(-1px);
-  }
-  /* Boutons dômes tactiles (Import : Classement / À classer / Classées) */
-  .releve-pads {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    flex-shrink: 0;
-  }
-
-  .releve-pad-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
-    font-family: inherit;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .releve-pad-item.is-clickable {
-    cursor: pointer;
-  }
-
-  .releve-pad-bezel {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    padding: 4px;
-    background: var(--bg-container);
-    box-shadow: var(--neu-inset);
-    border: 1px solid var(--border-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-  }
-
-  .releve-pad-cap {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    border-radius: 50%;
-    background: var(--bg-card);
-    box-shadow: var(--neu-raised-sm);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s cubic-bezier(0.34, 1.35, 0.64, 1);
-    overflow: hidden;
-  }
-
-  .releve-pad-val {
-    position: relative;
-    z-index: 1;
-    font-size: 0.68rem;
-    font-weight: 800;
-    color: var(--text-muted);
-    letter-spacing: -0.02em;
-    transition: color 0.18s ease;
-  }
-
-  .releve-pad-label {
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: var(--text-muted);
-    transition: color 0.18s ease;
-  }
-
-  .releve-pad-item.is-clickable:hover .releve-pad-cap {
-    transform: translateY(-1px);
-  }
-
-  .releve-pad-item.is-clickable:active .releve-pad-cap {
-    transform: scale(0.94);
-  }
-
-  /* État vert émeraude */
-  .releve-pad-item.is-ok .releve-pad-bezel {
-    border-color: rgba(16, 185, 129, 0.45);
-    box-shadow: var(--neu-inset), 0 0 14px rgba(16, 185, 129, 0.35);
-  }
-
-  .releve-pad-item.is-ok .releve-pad-cap {
-    background: radial-gradient(circle at 35% 28%, #6ee7b7 0%, #10b981 48%, #047857 100%);
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.55),
-      inset 0 -3px 6px rgba(6, 78, 59, 0.45),
-      0 3px 10px rgba(16, 185, 129, 0.45);
-  }
-
-  .releve-pad-item.is-ok .releve-pad-val {
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(6, 78, 59, 0.45);
-  }
-
-  .releve-pad-item.is-ok .releve-pad-label {
-    color: #059669;
-  }
-
-  /* État ambre/orange */
-  .releve-pad-item.is-warn .releve-pad-bezel {
-    border-color: rgba(245, 158, 11, 0.45);
-    box-shadow: var(--neu-inset), 0 0 14px rgba(245, 158, 11, 0.35);
-  }
-
-  .releve-pad-item.is-warn .releve-pad-cap {
-    background: radial-gradient(circle at 35% 28%, #fcd34d 0%, #f59e0b 48%, #b45309 100%);
-    box-shadow:
-      inset 0 2px 4px rgba(255, 255, 255, 0.55),
-      inset 0 -3px 6px rgba(120, 53, 15, 0.45),
-      0 3px 10px rgba(217, 119, 6, 0.45);
-  }
-
-  .releve-pad-item.is-warn .releve-pad-val {
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(120, 53, 15, 0.45);
-  }
-
-  .releve-pad-item.is-warn .releve-pad-label {
-    color: #d97706;
   }
 </style>
