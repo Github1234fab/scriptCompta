@@ -632,7 +632,7 @@
     downloadTextFile(fileName, fec);
 
     if (cleanSiren) {
-      showToast(`FEC conforme DGFiP (18 colonnes) téléchargé : ${fileName}`);
+      showToast(`FEC au format DGFiP (18 colonnes) téléchargé : ${fileName}`);
     } else {
       showToast(`FEC provisoire (sans SIREN) téléchargé : ${fileName}`);
     }
@@ -1357,6 +1357,12 @@
     <span class="books-docs-subtitle" style="font-size: 0.8rem; color: #64748b; font-weight: 600; margin-top: 2px; display: block;">
       Pièces officielles obligatoires pour l'Urssaf, la DGFiP ou votre expert-comptable
     </span>
+    <p style="margin: 8px 0 0 0; font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; display: flex; align-items: flex-start; gap: 7px;">
+      <i class="fa-solid fa-circle-info" style="color: var(--color-accent); margin-top: 2px;"></i>
+      <span>
+        Documents préparatoires établis à partir de vos écritures validées. Tito ne délivre ni attestation ni certification : vous restez responsable de vos déclarations.
+      </span>
+    </p>
   </div>
 
   <!-- CATALOGUE DES PIÈCES OFFICIELLES (piloté par src/lib/obligations.js) -->

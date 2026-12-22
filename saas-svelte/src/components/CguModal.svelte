@@ -50,7 +50,7 @@
             Positionnement légal & Non-substitution d'expertise comptable
           </strong>
           <p style="margin: 0; font-size: 0.84rem; color: #e2e8f0; line-height: 1.55;">
-            Le logiciel est un outil informatique d'aide à la gestion, d'automatisation et de pré-comptabilité (Ordonnance n° 45-2138 du 19 septembre 1945). Le logiciel n'est pas un cabinet d'expertise comptable et ne réalise aucune prestation d'expertise comptable, d'attestation ou de certification de comptes. L'Utilisateur conserve l'entière et exclusive responsabilité de ses écritures et déclarations officielles.
+            Le logiciel est un outil informatique d'aide à la gestion, d'automatisation et de pré-comptabilité (Ordonnance n° 45-2138 du 19 septembre 1945). Le logiciel n'est pas un cabinet d'expertise comptable et ne réalise aucune prestation d'expertise comptable, d'attestation ou de certification de comptes. Il ne fournit ni conseil fiscal personnalisé ni télétransmission de déclarations officielles. L'Utilisateur conserve l'entière et exclusive responsabilité de ses écritures et déclarations officielles.
           </p>
         </div>
 
@@ -59,7 +59,7 @@
             Article 1. Objet du Service
           </h4>
           <p style="margin: 0;">
-            La plateforme met à disposition de l'Utilisateur des outils d'importation de relevés bancaires, de règles d'attribution automatisées, d'assistance pédagogique (« Analyse Tito »), de pointage de trésorerie et d'export de documents normés (Livre des recettes, Registre des achats, Grand-Livre, Balance, Fichier FEC).
+            La plateforme met à disposition de l'Utilisateur des outils d'importation de relevés bancaires, de règles d'attribution automatisées, d'assistance pédagogique (« Analyse Tito »), de pointage de trésorerie et de génération, pour son compte, de documents et d'états de synthèse établis à partir de ses propres écritures (livre des recettes, registre des achats, livre-journal, grand-livre, balance, bilan et compte de résultat, Fichier des Écritures Comptables au format DGFiP, trames d'annexe, de budget prévisionnel et de procès-verbal d'assemblée).
           </p>
         </div>
 
@@ -77,7 +77,7 @@
             Article 3. Conformité des Exports Légaux
           </h4>
           <p style="margin: 0;">
-            Les exports générés (FEC selon l'Art. L. 47 A-I du LPF, Livre des recettes micro-entreprise selon l'Art. L. 123-28 du Code de commerce, Reçus Cerfa 11580*05) sont conçus pour répondre aux spécifications techniques des administrations fiscales et des experts-comptables. Leur validité dépend de l'exhaustivité et de la conformité des données importées et validées par l'Utilisateur.
+            Les exports générés à partir des données importées et validées par l'Utilisateur (Fichier des Écritures Comptables au format DGFiP prévu par l'Art. L. 47 A-1 du LPF, livre des recettes et registre des achats de la micro-entreprise, livre-journal, grand-livre, balance, bilan et compte de résultat, synthèses de déclaration 2035 et 2072, reçus fiscaux Cerfa 11580*05) sont conçus pour répondre aux spécifications techniques attendues par les administrations fiscales et les experts-comptables. Ils constituent des documents préparatoires : leur validité et leur exhaustivité dépendent des données saisies et de leur contrôle par l'Utilisateur, qui demeure seul responsable de ses déclarations officielles.
           </p>
         </div>
 
