@@ -36,7 +36,7 @@
 
   let activityLabel = $derived(currentModelConfig?.activityMenu?.label || 'Mon Activité');
   let activityIcon = $derived(currentModelConfig?.activityMenu?.icon || 'fa-briefcase');
-  let booksLabel = $derived(currentModelConfig?.booksMenu?.label || 'Documents, Déclarations & Pièces à fournir');
+  let booksLabel = $derived(currentModelConfig?.booksMenu?.label || 'Documents');
   let booksIcon = $derived(currentModelConfig?.booksMenu?.icon || 'fa-file-invoice');
 
   let pendingTxBadgeCount = $derived($transactions.filter(
@@ -263,17 +263,17 @@
         </li>
       {/if}
 
-      <!-- 4. OBLIGATION (REGISTRES, DÉCLARATIONS & JUSTIFICATIFS) -->
+      <!-- 4. DOCUMENTS (REGISTRES, DÉCLARATIONS & JUSTIFICATIFS) -->
       <li>
         <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
         <span 
            id="menu-books" 
            class="menu-item {$activeView === 'books' || $activeView === 'livre_recettes' ? 'active' : ''}" 
-           data-tooltip={booksLabel || 'Obligation'}
-           title={booksLabel || 'Obligation'}
+           data-tooltip={booksLabel || 'Documents'}
+           title={booksLabel || 'Documents'}
            onclick={() => handleNav('books')}>
           <i class="fa-solid fa-scale-balanced"></i>
-          <span class="menu-label-text">{booksLabel || 'Obligation'}</span>
+          <span class="menu-label-text">{booksLabel || 'Documents'}</span>
         </span>
       </li>
 

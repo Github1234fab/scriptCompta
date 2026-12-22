@@ -226,7 +226,7 @@
           </span>
         </div>
         <button type="button" class="micro-seuil-alert-btn" onclick={() => activeView.set('books')}>
-          Voir mes obligations
+          Voir mes documents
         </button>
       </div>
     {/if}

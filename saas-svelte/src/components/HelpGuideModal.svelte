@@ -311,7 +311,7 @@
         </div>
       </div>
 
-    <!-- MODALE SPÉCIFIQUE : OBLIGATIONS -->
+    <!-- MODALE SPÉCIFIQUE : MES DOCUMENTS -->
     {:else if $helpGuideSection === 'obligations'}
       <div 
         class="help-modal-card" 
@@ -326,7 +326,7 @@
               <i class="fa-solid fa-scale-balanced"></i>
             </div>
             <h2 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #ffffff; font-family: var(--font-title, sans-serif); letter-spacing: -0.01em;">
-              Obligations comptables
+              Mes documents
             </h2>
           </div>
           <button 
@@ -490,7 +490,7 @@
                 onmouseleave={(e) => { e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.08)'; e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)'; }}
               >
                 <i class="fa-solid fa-scale-balanced" style="color: #fbbf24; font-size: 1rem;"></i>
-                <div style="font-size: 0.84rem; font-weight: 700; color: #ffffff;">4. Obligations</div>
+                <div style="font-size: 0.84rem; font-weight: 700; color: #ffffff;">4. Documents</div>
                 <div style="font-size: 0.72rem; color: #94a3b8;">Grand Livre, FEC</div>
               </button>
             </div>

@@ -47,7 +47,7 @@
 
   let activityLabel = $derived(modelObj?.activityMenu?.label || 'Mon Activité');
   let activityIcon = $derived(modelObj?.activityMenu?.icon || 'fa-briefcase');
-  let booksLabel = $derived(modelObj?.booksMenu?.label || 'Documents, Déclarations & Pièces à fournir');
+  let booksLabel = $derived(modelObj?.booksMenu?.label || 'Documents');
   let booksIcon = $derived(modelObj?.booksMenu?.icon || 'fa-file-invoice');
 
   let showLogoutModal = $state(false);

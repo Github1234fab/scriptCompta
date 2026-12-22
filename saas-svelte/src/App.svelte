@@ -213,8 +213,8 @@
     {
       targetId: 'tour-books',
       view: 'books',
-      title: 'Vos Obligations comptables',
-      text: "Tous vos registres légaux (Grand Livre, Livre-Journal, Balance et Fichier FEC normé DGFiP) sont générés automatiquement, prêts pour votre expert-comptable ou l'AG."
+      title: 'Vos documents légaux',
+      text: "Registres, FEC, synthèses de déclaration, annexes : tous vos documents légaux sont générés automatiquement, prêts pour votre expert-comptable ou votre assemblée générale."
     }
   ]).map((step, index) => ({ ...step, title: `${index + 1}. ${step.title}` })));
 

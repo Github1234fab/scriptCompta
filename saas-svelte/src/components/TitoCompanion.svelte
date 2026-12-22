@@ -319,7 +319,7 @@
     }
     if (view === 'books' || view === 'recettes') {
       return {
-        title: 'Vos obligations & exports',
+        title: 'Vos documents & exports',
         text: 'Sélectionnez votre exercice en haut, puis visualisez ou exportez vos documents comptables prêts à être transmis.',
         ctaLabel: null,
         ctaView: null,

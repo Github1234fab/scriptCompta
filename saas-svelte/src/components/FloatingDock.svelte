@@ -94,10 +94,10 @@
     class="dock-item"
     class:active={isBooks}
     onclick={() => switchView('books')}
-    title="Obligation"
+    title="Documents"
   >
     <span class="dock-icon"><i class="fa-solid fa-scale-balanced"></i></span>
-    <span class="dock-label-wrap"><span class="dock-label">Obligation</span></span>
+    <span class="dock-label-wrap"><span class="dock-label">Documents</span></span>
   </button>
 
   <span class="dock-divider" aria-hidden="true"></span>

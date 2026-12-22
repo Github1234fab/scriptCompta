@@ -66,7 +66,7 @@
   })());
 
   let buttonLabel = $derived((() => {
-    return 'Consulter mes Obligations';
+    return 'Voir mes documents';
   })());
 
   let buttonIcon = $derived((() => {
@@ -397,7 +397,7 @@
           guideTip: accountingModel === 'tpe' ? 'Montant estimé de TVA à mettre de côté pour les impôts.' : 'Votre résultat net estimé en direct.',
           accent: accountingModel === 'tpe' ? 'amber' : (resultatNetEstime >= 0 ? 'emerald' : 'coral'),
           icon: 'fa-scale-balanced',
-          actionLabel: 'Consulter mes Obligations',
+          actionLabel: 'Voir mes documents',
           onAction: () => activeView.set('books')
         },
         {

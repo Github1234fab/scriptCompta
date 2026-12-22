@@ -58,12 +58,12 @@
       <div class="hub-tile-label">Gérer les opérations</div>
     </button>
 
-    <!-- 4. DOCUMENTS OBLIGATOIRES -->
+    <!-- 4. MES DOCUMENTS -->
     <button type="button" class="hub-tile" onclick={() => goTo('books')}>
       <div class="hub-tile-icon" style="color: #0ea5e9;">
         <i class="fa-solid fa-file-shield"></i>
       </div>
-      <div class="hub-tile-label">Exporter des documents</div>
+      <div class="hub-tile-label">Mes documents</div>
     </button>
   </div>
 </div>

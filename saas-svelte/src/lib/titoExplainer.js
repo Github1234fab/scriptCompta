@@ -486,7 +486,7 @@ export function getLockedTitoChatReply(userMessage, context = {}) {
   if (q.includes('clotur') || q.includes('fec') || q.includes('grand livre') || q.includes('2035') || q.includes('2072') || q.includes('cerfa')) {
     return {
       isBlockedOffTopic: false,
-      reply: "**Vos livrables & clôture dans Tito :**\nUne fois toutes vos lignes bancaires validées (onglet *Attribuer (0)*), rendez-vous dans **Obligation / Grand-Livre** pour exporter en 1 clic votre registre officiel, votre fichier FEC ou votre synthèse de déclaration (2035, 2072, Cerfa) et figer votre exercice."
+      reply: "**Vos livrables & clôture dans Tito :**\nUne fois toutes vos lignes bancaires validées (onglet *Attribuer (0)*), rendez-vous dans **Mes documents** pour exporter en 1 clic votre registre officiel, votre fichier FEC ou votre synthèse de déclaration (2035, 2072, Cerfa) et figer votre exercice."
     };
   }
 

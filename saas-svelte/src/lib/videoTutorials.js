@@ -73,8 +73,8 @@ export const VIDEO_TUTORIALS = [
   {
     id: 'books',
     view: 'books',
-    title: 'Obligations : registres & exports officiels',
-    shortLabel: 'Obligations',
+    title: 'Mes documents : registres & exports officiels',
+    shortLabel: 'Documents',
     duration: '0:50',
     icon: 'fa-scale-balanced',
     summary: 'Consulter et exporter vos registres légaux (Livre des recettes, Grand-Livre, FEC, Bilan).',
