@@ -14,13 +14,18 @@
     updateEntities,
     openHelpGuide,
     isPremium,
-    requirePremium
+    requirePremium,
+    activeView
   } from '../lib/store.js';
   import { Categorizer } from '../lib/categorizer.js';
   import InfoTip from './InfoTip.svelte';
   import { currentUser } from '../lib/auth.js';
   import { saveEntityData } from '../lib/firestoreService.js';
   import { cleanSiret, formatSiretDisplay, verifySiretApi, registerSiretUsage } from '../lib/siretService.js';
+  import { getObligationDocs } from '../lib/obligations.js';
+  import { buildFecCsv, downloadTextFile, csvField, fileSlug } from '../lib/exportDocs.js';
+  import { getMicroActivity, formatRatePct } from '../lib/microRates.js';
+  import { downloadCompleteArchive } from '../lib/archiveService.js';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0] || { id: 'default', name: 'Ma Structure', model: 'micro' });
   let accountingModel = $derived(activeEntity?.model || 'micro');
@@ -84,83 +89,64 @@
     }
   }
 
-  let subTabs = $derived((() => {
-    if (accountingModel === 'micro') {
-      return [
-        { id: 'recettes', label: 'Livre des Recettes', icon: 'fa-book-journal-whills' },
-        { id: 'achats', label: 'Registre des Achats', icon: 'fa-cart-shopping' },
-        { id: 'recap_ca', label: 'Déclaration Urssaf', icon: 'fa-chart-pie' }
-      ];
-    }
-    if (accountingModel === 'bnc') {
-      return [
-        { id: 'recettes_depenses', label: 'Livre-journal Recettes & Dépenses (Art. 99 CGI)', icon: 'fa-scale-balanced' },
-        { id: 'bilan', label: 'Synthèse Déclaration 2035', icon: 'fa-file-lines' }
-      ];
-    }
-    if (accountingModel === 'sci') {
-      return [
-        { id: 'recettes_depenses', label: 'Loyers & Dépenses Locatives (SCI)', icon: 'fa-building' },
-        { id: 'bilan', label: 'Synthèse Déclaration 2072', icon: 'fa-file-lines' }
-      ];
-    }
-    if (accountingModel === 'copro') {
-      return [
-        { id: 'journal', label: 'Livre-journal Copro', icon: 'fa-table-list' },
-        { id: 'grandlivre', label: 'Le Grand-livre Copro', icon: 'fa-book-bookmark' },
-        { id: 'balance', label: 'La Balance générale', icon: 'fa-scale-balanced' },
-        { id: 'bilan', label: 'Arrêté des Comptes & Annexes', icon: 'fa-landmark' }
-      ];
-    }
-    if (accountingModel === 'asso') {
-      return [
-        { id: 'journal', label: 'Livre-journal Associatif', icon: 'fa-table-list' },
-        { id: 'grandlivre', label: 'Le Grand-livre Associatif', icon: 'fa-book-bookmark' },
-        { id: 'balance', label: 'La Balance générale', icon: 'fa-scale-balanced' },
-        { id: 'bilan', label: 'Bilan & Excédent Associatif', icon: 'fa-chart-pie' }
-      ];
-    }
-    // Par défaut: Société / TPE (Comptabilité commerciale en partie double obligatoire)
-    return [
-      { id: 'journal', label: 'Livre-journal', icon: 'fa-table-list' },
-      { id: 'grandlivre', label: 'Le Grand-livre', icon: 'fa-book-bookmark' },
-      { id: 'balance', label: 'La Balance générale', icon: 'fa-scale-balanced' },
-      { id: 'bilan', label: 'Bilan & Résultat', icon: 'fa-chart-pie' }
-    ];
-  })());
+  // Catalogue de documents par type de structure (voir src/lib/obligations.js)
+  const docs = $derived(getObligationDocs(accountingModel));
 
-  let activeSubTab = $state('journal');
   /** @type {string | null} */
-  let activeViewDoc = $state(null); // ID du document ouvert en consultation détaillée (ou null)
+  let activeDocId = $state(null); // Document dont la consultation est ouverte
+  /** @type {string | null} */
+  let activeViewKey = $state(null); // Bloc de consultation affiché
+  let activeDoc = $derived(docs.find((d) => d.id === activeDocId) || null);
 
-  /** @param {string} docId */
-  function toggleViewDoc(docId) {
-    if (activeViewDoc === docId) {
-      activeViewDoc = null;
-    } else {
-      activeViewDoc = docId;
-      activeSubTab = docId;
-      setTimeout(() => {
-        const el = document.getElementById('consultation-detail-view');
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-      }, 60);
+  function closeDoc() {
+    activeDocId = null;
+    activeViewKey = null;
+  }
+
+  /** @param {any} doc */
+  function toggleDoc(doc) {
+    if (!doc?.view) return;
+    if (activeDocId === doc.id) {
+      closeDoc();
+      return;
+    }
+    activeDocId = doc.id;
+    activeViewKey = doc.view;
+    setTimeout(() => {
+      const el = document.getElementById('consultation-detail-view');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 60);
+  }
+
+  /** @param {string | null} key */
+  function runExport(key) {
+    switch (key) {
+      case 'fec': exportFEC(); break;
+      case 'journal': exportJournalCSV(); break;
+      case 'grandLivre': exportGrandLivreCSV(); break;
+      case 'balance': exportBalanceCSV(); break;
+      case 'bilan': exportBilanCSV(); break;
+      case 'livreRecettes': exportLivreRecettesMicro(); break;
+      case 'registreAchats': exportRegistreAchatsMicro(); break;
+      case 'declarationUrssaf': exportDeclarationUrssafMicro(); break;
+      case 'livreRecettesDepenses': exportLivreRecettesDepensesCSV(); break;
+      case 'compteResultat': exportCompteResultatCSV(); break;
+      case 'immobilisations': exportImmobilisationsCSV(); break;
+      case 'declaration2035': exportDeclaration2035CSV(); break;
+      case 'declaration2072': exportDeclaration2072CSV(); break;
+      case 'annexe': exportAnnexeCSV(); break;
+      case 'budget': exportBudgetCSV(); break;
+      case 'pvAg': exportPvAgTxt(); break;
+      default: showToast('Export indisponible pour ce document.');
     }
   }
 
-  /** @param {string | null} docId */
-  function getDocTitle(docId) {
-    if (docId === 'recettes') return 'Livre chronologique des Recettes (Art. 286 CGI)';
-    if (docId === 'achats') return 'Registre des Achats & Dépenses (Art. 286 ter CGI)';
-    if (docId === 'recap_ca') return 'Déclaration Urssaf (Art. L. 613-7 CSS)';
-    if (docId === 'recettes_depenses') return 'Livre-Journal des Recettes et Dépenses (Art. 99 CGI)';
-    if (docId === 'journal') return 'Livre-Journal général (Art. L.123-12 Code de commerce)';
-    if (docId === 'grandlivre') return 'Grand-Livre des comptes (Art. R.123-176 Code de commerce)';
-    if (docId === 'balance') return 'Balance générale des comptes';
-    if (docId === 'bilan') return 'Synthèse Bilan & Résultat';
-    return 'Document comptable officiel';
+  function exportArchiveZip() {
+    if (!requirePremium("L'archive légale complète")) return;
+    downloadCompleteArchive(activeEntity, $transactions);
+    showToast('Archive ZIP téléchargée : FEC, registres et historique bancaire.');
   }
+
   let localStartDate = $state('');
   let localEndDate = $state('');
 
@@ -169,15 +155,13 @@
     localEndDate = $fiscalEndDate || '';
   });
 
-  $effect(() => {
-    if (!subTabs.some(t => t.id === activeSubTab)) {
-      activeSubTab = subTabs[0]?.id || 'journal';
-    }
-  });
-
   // Filter and sort transactions chronologically (Svelte 5 derived rune)
   let rawTxList = $derived([...$transactions]
-    .filter(t => (!t.entityId || t.entityId === $activeEntityId) && t.compteAttribué !== '699' && t.statut === 'attribue'));
+    .filter(t => (!t.entityId || t.entityId === $activeEntityId))
+    .map(t => ({
+      ...t,
+      compteAttribué: (t.statut === 'attribue' && t.compteAttribué && t.compteAttribué !== '699') ? t.compteAttribué : '471'
+    })));
 
   let sortedTxList = $derived(rawTxList
     .filter(t => {
@@ -186,6 +170,21 @@
       return true;
     })
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
+
+  // Opérations de la période qui ne sont pas encore classées (reprises en compte 471 dans les documents)
+  let pendingPeriodCount = $derived([...$transactions].filter(t => {
+    if (t.entityId && t.entityId !== $activeEntityId) return false;
+    if (localStartDate && t.date < localStartDate) return false;
+    if (localEndDate && t.date > localEndDate) return false;
+    return !(t.statut === 'attribue' && t.compteAttribué && t.compteAttribué !== '699');
+  }).length);
+
+  /** Suffixe de nom de fichier = date de clôture de l'exercice (AAAAMMJJ). */
+  function exerciseSuffix() {
+    if (localEndDate) return localEndDate.replace(/-/g, '');
+    const year = localStartDate ? localStartDate.slice(0, 4) : String(new Date().getFullYear());
+    return `${year}1231`;
+  }
 
   // Totaux consolidés pour le Livre chronologique
   let totalRecettes = $derived(sortedTxList.reduce((acc, tx) => acc + (tx.credit || 0), 0));
@@ -280,7 +279,7 @@
       let runningSolde = 0;
 
       const mappedOps = operations.map((/** @type {any} */ op) => {
-        const estActifOuCharge = cptNum.startsWith('5') || cptNum.startsWith('6') || cptNum.startsWith('411') || cptNum.startsWith('467');
+        const estActifOuCharge = cptNum.startsWith('5') || cptNum.startsWith('6') || cptNum.startsWith('411') || cptNum.startsWith('467') || cptNum === '471';
         if (estActifOuCharge) {
           runningSolde += op.debit - op.credit;
         } else {
@@ -327,7 +326,7 @@
       let soldeDebiteur = 0;
       let soldeCrediteur = 0;
 
-      const estActifOuCharge = cptNum.startsWith('5') || cptNum.startsWith('6') || cptNum.startsWith('411') || cptNum.startsWith('467');
+      const estActifOuCharge = cptNum.startsWith('5') || cptNum.startsWith('6') || cptNum.startsWith('411') || cptNum.startsWith('467') || cptNum === '471';
       if (estActifOuCharge) {
         const diff = data.debit - data.credit;
         if (diff >= 0) soldeDebiteur = diff;
@@ -404,6 +403,18 @@
         });
       }
     });
+
+    // Compte d'attente 471 (opérations non classées) : actif s'il est débiteur, passif s'il est créditeur
+    if (balanceData['471']) {
+      const attente = balanceData['471'].debit - balanceData['471'].credit;
+      if (attente > 0) {
+        totalActif += attente;
+        actifs.push({ compte: '471', nom: Categorizer.obtenirLibelleCompte('471'), valeur: attente });
+      } else if (attente < 0) {
+        totalPassif += -attente;
+        passifs.push({ compte: '471', nom: Categorizer.obtenirLibelleCompte('471'), valeur: -attente });
+      }
+    }
 
     // Net Result excédent
     let recettes = 0;
@@ -609,51 +620,21 @@
     }
   }
 
+  /** @param {string} [sirenNumber] */
   function triggerFecDownload(sirenNumber = '') {
-    let fec = 'JournalCode;JournalLib;EcritureNum;EcritureDate;CompteNum;CompteLib;PieceRef;PieceDate;EcritureLib;Debit;Credit\n';
-    let idx = 1;
-    sortedTxList.forEach(tx => {
-      const date = tx.date.replace(/-/g, '');
-      const piece = `PIECE-${idx}`;
-      
-      if (tx.debit > 0) {
-        fec += `JNL;Journal General;${idx};${date};${tx.compteAttribué};${Categorizer.obtenirLibelleCompte(tx.compteAttribué)};${piece};${date};${tx.libelle};${tx.debit.toFixed(2)};0.00\n`;
-        fec += `JNL;Journal General;${idx};${date};512;Banque;${piece};${date};${tx.libelle};0.00;${tx.debit.toFixed(2)}\n`;
-      } else if (tx.credit > 0) {
-        fec += `JNL;Journal General;${idx};${date};512;Banque;${piece};${date};${tx.libelle};${tx.credit.toFixed(2)};0.00\n`;
-        fec += `JNL;Journal General;${idx};${date};${tx.compteAttribué};${Categorizer.obtenirLibelleCompte(tx.compteAttribué)};${piece};${date};${tx.libelle};0.00;${tx.credit.toFixed(2)}\n`;
-      }
-      idx++;
-    });
-
-    const blob = new Blob([fec], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-
-    // Format officiel de date AAAAMMJJ pour le FEC DGFiP
-    let dateSuffix = '';
-    if (localEndDate) {
-      dateSuffix = localEndDate.replace(/-/g, '');
-    } else {
-      const year = localStartDate ? localStartDate.slice(0, 4) : new Date().getFullYear();
-      dateSuffix = `${year}1231`;
-    }
-
+    const fec = buildFecCsv(sortedTxList, (code) => Categorizer.obtenirLibelleCompte(code));
+    const dateSuffix = exerciseSuffix();
     const cleanSiren = sirenNumber ? cleanSiret(sirenNumber).slice(0, 9) : '';
-    const fileName = cleanSiren 
+    const fileName = cleanSiren
       ? `${cleanSiren}FEC${dateSuffix}.csv`
-      : `FEC_${activeEntity.name.replace(/\s+/g, '_')}_${dateSuffix}.csv`;
+      : `FEC_${fileSlug(activeEntity?.name)}_${dateSuffix}.csv`;
 
-    link.setAttribute("download", fileName);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadTextFile(fileName, fec);
 
     if (cleanSiren) {
-      showToast(`Export FEC officiel conforme DGFiP (${fileName}) généré avec succès.`);
+      showToast(`FEC conforme DGFiP (18 colonnes) téléchargé : ${fileName}`);
     } else {
-      showToast(`Export FEC provisoire (${fileName}) généré.`);
+      showToast(`FEC provisoire (sans SIREN) téléchargé : ${fileName}`);
     }
   }
 
@@ -691,17 +672,16 @@
 
   let declarationFrequency = $derived(activeEntity?.declarationFrequency || 'trimestrielle');
   let microActivityKey = $derived(activeEntity?.microActivity || activeEntity?.microRegime || 'services_bic');
-  let microRate = $derived(microActivityKey === 'vente_bic' ? 0.123 : (microActivityKey === 'services_bnc' ? 0.258 : 0.212));
-  let microRatePct = $derived((microRate * 100).toFixed(1));
-  let microSeuilTVA = $derived(microActivityKey === 'vente_bic' ? 85000 : 37500);
-  let microSeuilStatut = $derived(microActivityKey === 'vente_bic' ? 188700 : 77700);
+  let microActivity = $derived(getMicroActivity(microActivityKey));
+  let microRate = $derived(microActivity.rate);
+  let microRatePct = $derived(formatRatePct(microRate));
+  let microSeuilTVA = $derived(microActivity.tvaThreshold);
+  let microSeuilStatut = $derived(microActivity.turnoverCap);
   let microResteTVA = $derived(Math.max(0, microSeuilTVA - totalRecettesMicro));
   let microResteStatut = $derived(Math.max(0, microSeuilStatut - totalRecettesMicro));
   let microPctTVA = $derived(Math.min(100, Math.round((totalRecettesMicro / microSeuilTVA) * 100)));
   let microPctStatut = $derived(Math.min(100, Math.round((totalRecettesMicro / microSeuilStatut) * 100)));
-  let microRegimeLabel = $derived(
-    microActivityKey === 'vente_bic' ? 'Vente (12,3%)' : microActivityKey === 'services_bnc' ? 'Libéral BNC (25,8%)' : 'Services BIC (21,2%)'
-  );
+  let microRegimeLabel = $derived(`${microActivity.shortLabel} (${microRatePct}%)`);
 
   /** @param {'trimestrielle' | 'mensuelle'} newFreq */
   function changeDeclarationFrequency(newFreq) {
@@ -763,7 +743,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `LIVRE_RECETTES_${activeEntity.name.replace(/\s+/g, '_')}_${new Date().getFullYear()}.csv`;
+    link.download = `LIVRE_RECETTES_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -780,7 +760,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `REGISTRE_ACHATS_${activeEntity.name.replace(/\s+/g, '_')}_${new Date().getFullYear()}.csv`;
+    link.download = `REGISTRE_ACHATS_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -820,7 +800,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `DECLARATION_URSSAF_${activeEntity.name.replace(/\s+/g, '_')}_${new Date().getFullYear()}.csv`;
+    link.download = `DECLARATION_URSSAF_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -849,7 +829,7 @@
     const link = document.createElement("a");
     link.href = url;
     const prefix = accountingModel === 'bnc' ? 'LIVRE_RECETTES_DEPENSES_BNC' : (accountingModel === 'sci' ? 'REGISTRE_RECETTES_DEPENSES_SCI' : 'LIVRE_RECETTES_DEPENSES');
-    link.download = `${prefix}_${activeEntity.name.replace(/\s+/g, '_')}_${new Date().getFullYear()}.csv`;
+    link.download = `${prefix}_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -881,7 +861,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `LIVRE_JOURNAL_${activeEntity.name.replace(/\s+/g, '_')}_${new Date().getFullYear()}.csv`;
+    link.download = `LIVRE_JOURNAL_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -904,7 +884,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `GRAND_LIVRE_${activeEntity.name.replace(/\s+/g, '_')}_${new Date().getFullYear()}.csv`;
+    link.download = `GRAND_LIVRE_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -927,7 +907,7 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `BALANCE_${activeEntity.name.replace(/\s+/g, '_')}_${new Date().getFullYear()}.csv`;
+    link.download = `BALANCE_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -955,13 +935,226 @@
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `BILAN_${activeEntity.name.replace(/\s+/g, '_')}_${new Date().getFullYear()}.csv`;
+    link.download = `BILAN_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    showToast("Bilan et rapport d'AG téléchargés avec succès.");
+    showToast(accountingModel === 'asso'
+      ? "Bilan associatif exporté. Le PV d'AG type est disponible dans « PV d'assemblée générale »."
+      : 'Bilan et compte de résultat exportés avec succès.');
   }
 
+
+  // ====================================================================
+  // DONNÉES DES DOCUMENTS COMPLÉMENTAIRES (compte de résultat, 2035,
+  // 2072, immobilisations, annexe, budget prévisionnel, PV d'AG)
+  // ====================================================================
+
+  /** Produits (7x) et charges (6x) détaillés par compte. */
+  let compteResultatData = $derived((() => {
+    /** @type {Record<string, { libelle: string, montant: number }>} */
+    const charges = {};
+    /** @type {Record<string, { libelle: string, montant: number }>} */
+    const produits = {};
+    sortedTxList.forEach(tx => {
+      const cpt = String(tx.compteAttribué || '');
+      if (!cpt) return;
+      const libelle = Categorizer.obtenirLibelleCompte(cpt);
+      if (cpt.startsWith('6')) {
+        const m = (Number(tx.debit) || 0) - (Number(tx.credit) || 0);
+        if (m !== 0) {
+          if (!charges[cpt]) charges[cpt] = { libelle, montant: 0 };
+          charges[cpt].montant += m;
+        }
+      } else if (cpt.startsWith('7')) {
+        const m = (Number(tx.credit) || 0) - (Number(tx.debit) || 0);
+        if (m !== 0) {
+          if (!produits[cpt]) produits[cpt] = { libelle, montant: 0 };
+          produits[cpt].montant += m;
+        }
+      }
+    });
+    const chargesList = Object.keys(charges).sort().map(c => ({ compte: c, libelle: charges[c].libelle, montant: charges[c].montant }));
+    const produitsList = Object.keys(produits).sort().map(c => ({ compte: c, libelle: produits[c].libelle, montant: produits[c].montant }));
+    const totalCharges = chargesList.reduce((s, c) => s + c.montant, 0);
+    const totalProduits = produitsList.reduce((s, p) => s + p.montant, 0);
+    return { charges: chargesList, produits: produitsList, totalCharges, totalProduits, resultat: totalProduits - totalCharges };
+  })());
+
+  /** Acquisitions immobilisées (comptes 2x). */
+  let immobilisationsData = $derived(sortedTxList
+    .filter(tx => String(tx.compteAttribué || '').startsWith('2'))
+    .map(tx => ({
+      date: tx.date,
+      libelle: tx.libelle || '',
+      compte: tx.compteAttribué,
+      libelleCompte: Categorizer.obtenirLibelleCompte(tx.compteAttribué),
+      montant: (Number(tx.debit) || 0) - (Number(tx.credit) || 0)
+    })));
+  let totalImmobilisations = $derived(immobilisationsData.reduce((s, i) => s + i.montant, 0));
+
+  /** Lignes de l'annexe (identité, référentiel, méthodes, engagements). */
+  let annexeRows = $derived((() => {
+    const period = formatPeriodLabel(localStartDate, localEndDate);
+    const referentiel = accountingModel === 'asso'
+      ? 'Règlement ANC 2018-06 (comptes annuels des associations)'
+      : accountingModel === 'copro'
+        ? 'Loi du 10 juillet 1965 et décret n° 67-223 (comptabilité du syndicat des copropriétaires)'
+        : accountingModel === 'sci'
+          ? 'Statuts de la SCI — approbation des comptes par l’assemblée générale des associés'
+          : 'Code de commerce (art. L. 123-12 et suivants) — plan comptable général';
+    return [
+      { titre: '1. Identité', contenu: `${activeEntity?.name || 'Structure'} — SIRET : ${activeEntity?.siret || 'non renseigné'} — exercice ${period}` },
+      { titre: '2. Référentiel comptable', contenu: referentiel },
+      { titre: '3. Faits caractéristiques de l’exercice', contenu: 'Néant (ou à compléter).' },
+      { titre: '4. Règles et méthodes comptables', contenu: 'Comptabilité tenue en partie double à partir des flux bancaires ; trésorerie rattachée au compte 512 Banque ; opérations non encore classées reprises en compte d’attente 471.' },
+      { titre: '5. Immobilisations et amortissements', contenu: immobilisationsData.length > 0
+        ? `${immobilisationsData.length} acquisition(s) immobilisée(s) pour ${totalImmobilisations.toFixed(2)} € — amortissements à détailler avec un professionnel.`
+        : 'Aucune immobilisation enregistrée sur l’exercice.' },
+      { titre: '6. Engagements hors bilan', contenu: 'Néant (ou à compléter).' },
+      { titre: '7. Événements postérieurs à la clôture', contenu: 'Néant.' }
+    ];
+  })());
+
+  /** Budget prévisionnel (copro) : proposition par reconduction des charges de l'exercice. */
+  let budgetRows = $derived(compteResultatData.charges.map(c => ({
+    compte: c.compte,
+    libelle: c.libelle,
+    realise: c.montant,
+    propose: c.montant
+  })));
+  let totalBudgetPropose = $derived(budgetRows.reduce((s, r) => s + r.propose, 0));
+
+  /** PV d'assemblée générale type (association). */
+  let pvAgLines = $derived((() => {
+    const period = formatPeriodLabel(localStartDate, localEndDate);
+    const res = compteResultatData.resultat;
+    const resLabel = res >= 0 ? `excédent de ${res.toFixed(2)} €` : `déficit de ${Math.abs(res).toFixed(2)} €`;
+    return [
+      `ASSEMBLÉE GÉNÉRALE ORDINAIRE — ${activeEntity?.name || 'Association'}`,
+      `Exercice : ${period}`,
+      '',
+      'Date de l’assemblée : ..............................................',
+      'Lieu : ..............................................................',
+      'Présents / représentés : ................ membres sur ................ convoqués.',
+      '',
+      'ORDRE DU JOUR',
+      '1. Rapport moral et rapport d’activité',
+      '2. Approbation des comptes de l’exercice',
+      '3. Affectation du résultat',
+      '4. Questions diverses',
+      '',
+      'RÉSOLUTION 1 — APPROBATION DES COMPTES',
+      `L’assemblée générale, après avoir entendu le rapport moral et le rapport financier, approuve les comptes de l’exercice ${period} faisant apparaître un ${resLabel}.`,
+      'Résolution adoptée à l’unanimité / à la majorité : ..........................',
+      '',
+      'RÉSOLUTION 2 — AFFECTATION DU RÉSULTAT',
+      `L’assemblée générale décide d’affecter le résultat (${resLabel}) conformément à la proposition du bureau.`,
+      'Résolution adoptée : ..........................',
+      '',
+      'Le Président,                                          Le Secrétaire,',
+      '',
+      '........................................................                    ........................................................'
+    ];
+  })());
+
+  // ====================================================================
+  // EXPORTS DES DOCUMENTS COMPLÉMENTAIRES
+  // ====================================================================
+
+  function exportCompteResultatCSV() {
+    if (!requirePremium("L'export du Compte de résultat")) return;
+    const period = formatPeriodLabel(localStartDate, localEndDate);
+    let csv = `COMPTE DE RÉSULTAT;${csvField(activeEntity?.name)};Exercice;${csvField(period)}\n`;
+    csv += 'Rubrique;Compte;Intitulé;Montant (€)\n';
+    csv += '--- PRODUITS ---\n';
+    compteResultatData.produits.forEach(p => { csv += `PRODUIT;${p.compte};${csvField(p.libelle)};${p.montant.toFixed(2)}\n`; });
+    csv += `TOTAL PRODUITS;;;${compteResultatData.totalProduits.toFixed(2)}\n\n`;
+    csv += '--- CHARGES ---\n';
+    compteResultatData.charges.forEach(c => { csv += `CHARGE;${c.compte};${csvField(c.libelle)};${c.montant.toFixed(2)}\n`; });
+    csv += `TOTAL CHARGES;;;${compteResultatData.totalCharges.toFixed(2)}\n\n`;
+    csv += `RÉSULTAT DE L'EXERCICE;;;${compteResultatData.resultat.toFixed(2)}\n`;
+    downloadTextFile(`COMPTE_RESULTAT_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
+    showToast('Compte de résultat exporté avec succès.');
+  }
+
+  function exportImmobilisationsCSV() {
+    if (!requirePremium("L'export du Registre des immobilisations")) return;
+    let csv = `REGISTRE DES IMMOBILISATIONS;${csvField(activeEntity?.name)};Exercice;${csvField(formatPeriodLabel(localStartDate, localEndDate))}\n`;
+    csv += 'Date;Libellé;Compte;Intitulé du compte;Valeur d’acquisition (€);Amortissement cumulé (€);Valeur nette comptable (€)\n';
+    immobilisationsData.forEach(i => {
+      csv += `${new Date(i.date).toLocaleDateString('fr-FR')};${csvField(i.libelle)};${i.compte};${csvField(i.libelleCompte)};${i.montant.toFixed(2)};;\n`;
+    });
+    csv += `;;;TOTAL IMMOBILISATIONS BRUTES;${totalImmobilisations.toFixed(2)};;\n`;
+    csv += ';;;Colonnes Amortissement cumulé et Valeur nette comptable à compléter avec votre expert-comptable.;;\n';
+    downloadTextFile(`REGISTRE_IMMOBILISATIONS_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
+    showToast('Registre des immobilisations exporté.');
+  }
+
+  /**
+   * Synthèse fiscale (2035 BNC ou 2072 SCI) : produits, charges par nature, résultat.
+   * @param {'2035' | '2072'} kind
+   */
+  function buildSyntheseFiscaleCsv(kind) {
+    const period = formatPeriodLabel(localStartDate, localEndDate);
+    const is2072 = kind === '2072';
+    const chargeLabel = is2072 ? 'CHARGES DE L’IMMEUBLE' : 'DÉPENSES PAR NATURE';
+    const prodLabel = is2072 ? 'LOYERS ENCAISSÉS' : 'RECETTES PAR NATURE';
+    let csv = `SYNTHÈSE DÉCLARATION ${kind};${csvField(activeEntity?.name)};Exercice;${csvField(period)}\n`;
+    csv += is2072
+      ? 'Document de travail à recopier dans la 2072-S (télédéclaration obligatoire avant le 2ᵉ jour ouvré suivant le 1ᵉʳ mai).\n\n'
+      : 'Document de travail à recopier dans la déclaration 2035-SD.\n\n';
+    csv += 'Rubrique;Compte;Intitulé;Montant (€)\n';
+    csv += `--- ${prodLabel} ---\n`;
+    compteResultatData.produits.forEach(p => { csv += `RECETTE;${p.compte};${csvField(p.libelle)};${p.montant.toFixed(2)}\n`; });
+    csv += `TOTAL RECETTES;;;${compteResultatData.totalProduits.toFixed(2)}\n\n`;
+    csv += `--- ${chargeLabel} ---\n`;
+    compteResultatData.charges.forEach(c => { csv += `DÉPENSE;${c.compte};${csvField(c.libelle)};${c.montant.toFixed(2)}\n`; });
+    csv += `TOTAL DÉPENSES;;;${compteResultatData.totalCharges.toFixed(2)}\n\n`;
+    csv += is2072
+      ? `RÉSULTAT FONCIER AVANT QUOTE-PART;;;${compteResultatData.resultat.toFixed(2)}\n`
+      : `BÉNÉFICE (ou perte) BNC;;;${compteResultatData.resultat.toFixed(2)}\n`;
+    return csv;
+  }
+
+  function exportDeclaration2035CSV() {
+    if (!requirePremium("L'export de la synthèse 2035")) return;
+    downloadTextFile(`DECLARATION_2035_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, buildSyntheseFiscaleCsv('2035'));
+    showToast('Synthèse 2035 exportée.');
+  }
+
+  function exportDeclaration2072CSV() {
+    if (!requirePremium("L'export de la synthèse 2072")) return;
+    downloadTextFile(`DECLARATION_2072_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, buildSyntheseFiscaleCsv('2072'));
+    showToast('Synthèse 2072 exportée.');
+  }
+
+  function exportAnnexeCSV() {
+    if (!requirePremium("L'export de l'annexe")) return;
+    let csv = `ANNEXE DES COMPTES ANNUELS;${csvField(activeEntity?.name)}\n`;
+    csv += 'Rubrique;Contenu\n';
+    annexeRows.forEach(r => { csv += `${csvField(r.titre)};${csvField(r.contenu)}\n`; });
+    downloadTextFile(`ANNEXE_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
+    showToast('Annexe des comptes annuels exportée.');
+  }
+
+  function exportBudgetCSV() {
+    if (!requirePremium("L'export du Budget prévisionnel")) return;
+    let csv = `BUDGET PRÉVISIONNEL;${csvField(activeEntity?.name)};Proposition par reconduction — à voter en AG\n`;
+    csv += 'Compte;Intitulé;Réalisé N (€);Budget N+1 proposé (€);Écart (€)\n';
+    budgetRows.forEach(r => {
+      csv += `${r.compte};${csvField(r.libelle)};${r.realise.toFixed(2)};${r.propose.toFixed(2)};${(r.propose - r.realise).toFixed(2)}\n`;
+    });
+    csv += `TOTAL;;${compteResultatData.totalCharges.toFixed(2)};${totalBudgetPropose.toFixed(2)};${(totalBudgetPropose - compteResultatData.totalCharges).toFixed(2)}\n`;
+    downloadTextFile(`BUDGET_PREVISIONNEL_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
+    showToast('Budget prévisionnel exporté.');
+  }
+
+  function exportPvAgTxt() {
+    if (!requirePremium("L'export du PV d'assemblée générale")) return;
+    downloadTextFile(`PV_AG_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.txt`, pvAgLines.join('\n') + '\n', 'text/plain;charset=utf-8;');
+    showToast("PV d'assemblée générale exporté (à compléter avec la date et les signatures).");
+  }
 
 </script>
 
@@ -1166,9 +1359,9 @@
     </span>
   </div>
 
-  <!-- CATALOGUE DES PIÈCES OFFICIELLES -->
+  <!-- CATALOGUE DES PIÈCES OFFICIELLES (piloté par src/lib/obligations.js) -->
   <div style="display: flex; flex-direction: column; gap: 14px;">
-    
+
     {#if accountingModel === 'micro'}
       <!-- Bloc compact Statut Micro : CA encaissé + 2 Vumètres (fit-content, pas pleine largeur) -->
       <div style="align-self: flex-start; width: fit-content; max-width: 100%; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 18px; padding: 16px 22px; box-shadow: var(--neu-raised-sm); display: inline-flex; align-items: center; flex-wrap: wrap; gap: 28px;">
@@ -1221,446 +1414,111 @@
           </div>
         </div>
       </div>
+    {/if}
 
-      <!-- 1. Livre officiel des recettes -->
-      <div class="legal-doc-card">
+    {#if pendingPeriodCount > 0}
+      <div class="legal-doc-card" style="border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.08);">
         <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); color: #818cf8; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-book-journal-whills"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Livre chronologique des recettes</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #818cf8; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);">OBLIGATOIRE (ART. 286 CGI)</span>
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Enregistrement chronologique de chaque encaissement client avec dates, tiers, factures et règlements.
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('recettes')}
-            style="background: {activeViewDoc === 'recettes' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'recettes' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'recettes' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportLivreRecettesMicro} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le Livre des Recettes" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-      <!-- 2. Registre des achats -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); color: #10b981; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-receipt"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Registre des achats & dépenses</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #10b981; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.28);">OBLIGATOIRE (ART. 286 TER CGI)</span>
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Récapitulatif des achats professionnels, dépenses de fonctionnement et fournitures matérielles.
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('achats')}
-            style="background: {activeViewDoc === 'achats' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'achats' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'achats' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'achats' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportRegistreAchatsMicro} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le Registre des Achats" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-      <!-- 3. Déclaration Urssaf -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-chart-pie"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Déclaration Urssaf</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #f59e0b; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.28);">OBLIGATOIRE (ART. L. 613-7 CSS)</span>
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Télédéclaration périodique du CA encaissé et calcul des cotisations sociales ({microRatePct}%).
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('recap_ca')}
-            style="background: {activeViewDoc === 'recap_ca' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'recap_ca' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recap_ca' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'recap_ca' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportDeclarationUrssafMicro} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le relevé Urssaf" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-
-
-    {:else if accountingModel === 'bnc'}
-      <!-- 1. Livre-Journal des Recettes et Dépenses BNC -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); color: #818cf8; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-book-journal-whills"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Livre-Journal des Recettes et Dépenses (2035)</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #818cf8; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);">OBLIGATOIRE (ART. 99 CGI)</span>
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Registre légal chronologique des recettes encaissées et dépenses professionnelles déductibles.
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('recettes_depenses')}
-            style="background: {activeViewDoc === 'recettes_depenses' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'recettes_depenses' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes_depenses' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'recettes_depenses' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportLivreRecettesDepensesCSV} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le Livre des Recettes et Dépenses" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-      <!-- 2. FEC officiel BNC -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(37, 99, 235, 0.1); border: 1px solid rgba(37, 99, 235, 0.25); color: #3b82f6; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-file-shield"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Fichier des Écritures Comptables (FEC officiel)</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #3b82f6; background: rgba(37, 99, 235, 0.1); border: 1px solid rgba(37, 99, 235, 0.28);">NORME DGFIP (ART. L.47 A-I LPF)</span>
-                <InfoTip text="Fichier informatique normalisé officiel exigé par le fisc en cas de contrôle ou pour votre expert." width="260px" />
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Fichier informatique obligatoire à remettre à votre expert-comptable ou à l'administration fiscale.
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('recettes_depenses')}
-            style="background: {activeViewDoc === 'recettes_depenses' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'recettes_depenses' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'recettes_depenses' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'recettes_depenses' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportFEC} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le FEC officiel" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-    {:else}
-      <!-- TPE / SOCIÉTÉ / SCI / COPRO / ASSO -->
-      <!-- 1. FEC officiel -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(37, 99, 235, 0.1); border: 1px solid rgba(37, 99, 235, 0.25); color: #3b82f6; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-file-shield"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Fichier des Écritures Comptables (FEC officiel)</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #3b82f6; background: rgba(37, 99, 235, 0.1); border: 1px solid rgba(37, 99, 235, 0.28);">NORME DGFIP (ART. L.47 A-1 LPF)</span>
-                <InfoTip text="Fichier informatique normalisé officiel exigé par le fisc en cas de contrôle ou pour votre expert." width="260px" />
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Fichier informatique normé exigé par la DGFiP pour la clôture annuelle et votre expert-comptable.
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('journal')}
-            style="background: {activeViewDoc === 'journal' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'journal' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'journal' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'journal' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportFEC} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le FEC officiel" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-      <!-- 2. Livre-Journal général -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); color: #818cf8; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-book"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Livre-Journal général</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #818cf8; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);">CODE DE COMMERCE (ART. L.123-12)</span>
-                <InfoTip text="Registre chronologique obligatoire de toutes vos entrées et sorties au centime près." width="260px" />
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Enregistrement chronologique officiel opération par opération avec débits et crédits équilibrés.
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('journal')}
-            style="background: {activeViewDoc === 'journal' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'journal' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'journal' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'journal' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportJournalCSV} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le Livre-Journal" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-      <!-- 3. Grand-Livre général -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.25); color: #818cf8; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-layer-group"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Grand-Livre général des comptes</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #818cf8; background: rgba(99, 102, 241, 0.1); border: 1px solid rgba(99, 102, 241, 0.28);">CODE DE COMMERCE (ART. L.123-12)</span>
-                <InfoTip text="Regroupement exhaustif de vos écritures compte par compte (achats, cotisations, banques)." width="260px" />
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Ventilation intégrale de tous les mouvements compte par compte du plan comptable (classes 1 à 7).
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('grandlivre')}
-            style="background: {activeViewDoc === 'grandlivre' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'grandlivre' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'grandlivre' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'grandlivre' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportGrandLivreCSV} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le Grand-Livre" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-      <!-- 4. Balance générale -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.25); color: #10b981; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-scale-balanced"></i>
-          </div>
-          <div class="legal-doc-text">
-            <div class="legal-doc-header">
-              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">Balance générale des comptes</span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #10b981; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.28);">CONTRÔLE DE CLÔTURE</span>
-                <InfoTip text="État récapitulatif des soldes débiteurs et créditeurs validant l'équilibre parfait de vos comptes." width="260px" />
-              </div>
-            </div>
-            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Récapitulatif des cumuls débits, crédits et soldes nets pour contrôler l'équilibre de l'exercice.
-            </div>
-          </div>
-        </div>
-        <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('balance')}
-            style="background: {activeViewDoc === 'balance' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'balance' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'balance' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
-          >
-            {activeViewDoc === 'balance' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportBalanceCSV} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger la Balance générale" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
-          </button>
-        </div>
-      </div>
-
-      <!-- 5. Bilan synthétique & Rapport d'AG -->
-      <div class="legal-doc-card">
-        <div class="legal-doc-info">
-          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.25); color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
-            <i class="fa-solid fa-chart-pie"></i>
+          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
+            <i class="fa-solid fa-triangle-exclamation"></i>
           </div>
           <div class="legal-doc-text">
             <div class="legal-doc-header">
               <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">
-                {accountingModel === 'asso' ? "Bilan & Rapport financier d'AG" : "Bilan & Compte de résultat"}
+                {pendingPeriodCount} opération{pendingPeriodCount > 1 ? 's' : ''} encore à classer
               </span>
-              <div class="legal-doc-meta">
-                <span class="legal-doc-badge" style="color: #f59e0b; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.28);">
-                  {accountingModel === 'asso' ? 'RÈGLEMENT ANC 2018-06' : 'RAPPORT ANNUEL'}
-                </span>
-                <InfoTip text="Synthèse annuelle certifiée (Actif, Passif et Excédent/Déficit) prête à présenter et faire voter en Assemblée Générale." width="260px" />
-              </div>
             </div>
             <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
-              Synthèse annuelle des fonds propres, créances, dettes et résultat net prête à être soumise au vote de l'Assemblée Générale.
+              Elles figurent dans vos documents en <strong>compte d'attente 471</strong>. Classez-les pour obtenir des registres définitifs.
             </div>
           </div>
         </div>
         <div class="legal-doc-actions">
-          <button 
-            type="button" 
-            onclick={() => toggleViewDoc('bilan')}
-            style="background: {activeViewDoc === 'bilan' ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeViewDoc === 'bilan' ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeViewDoc === 'bilan' ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+          <button
+            type="button"
+            onclick={() => activeView.set('categorize')}
+            style="background: #f59e0b; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem;"
           >
-            {activeViewDoc === 'bilan' ? 'Masquer' : 'Voir'}
-          </button>
-          <button 
-            type="button" 
-            onclick={exportBilanCSV} 
-            style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
-            title={$isPremium ? "Télécharger le Bilan comptable" : "Export réservé à la formule Illimitée"}
-          >
-            {#if !$isPremium}
-              <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
-            {:else}
-              <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
-            {/if}
-            Exporter
+            Classer
           </button>
         </div>
       </div>
     {/if}
 
+    {#each docs as doc (doc.id)}
+      <div class="legal-doc-card">
+        <div class="legal-doc-info">
+          <div class="legal-doc-icon" style="width: 42px; height: 42px; border-radius: 9px; background: {doc.color}1a; border: 1px solid {doc.color}4d; color: {doc.color}; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0;">
+            <i class="fa-solid {doc.icon}"></i>
+          </div>
+          <div class="legal-doc-text">
+            <div class="legal-doc-header">
+              <span class="legal-doc-title" style="font-weight: 800; font-size: 0.96rem; color: var(--text-main);">{doc.title}</span>
+              <div class="legal-doc-meta">
+                <span class="legal-doc-badge" style="color: {doc.color}; background: {doc.color}1a; border: 1px solid {doc.color}4d;">{doc.badge}</span>
+              </div>
+            </div>
+            <div class="legal-doc-desc" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
+              {doc.desc}
+            </div>
+          </div>
+        </div>
+        <div class="legal-doc-actions">
+          {#if doc.external}
+            <a
+              href={doc.external.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;"
+            >
+              <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.76rem;"></i>
+              {doc.external.label}
+            </a>
+          {:else}
+            <button
+              type="button"
+              onclick={() => toggleDoc(doc)}
+              style="background: {activeDocId === doc.id ? 'rgba(99, 102, 241, 0.18)' : 'transparent'}; color: {activeDocId === doc.id ? 'var(--color-accent)' : 'var(--text-main)'}; border: 1.5px solid {activeDocId === doc.id ? 'var(--text-main)' : 'var(--border-color)'}; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease;"
+            >
+              {activeDocId === doc.id ? 'Masquer' : 'Voir'}
+            </button>
+            <button
+              type="button"
+              onclick={() => runExport(doc.exportKey)}
+              style="background: #2563eb; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem; transition: all 0.15s ease; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2); display: inline-flex; align-items: center; gap: 6px;"
+              title={$isPremium ? `Télécharger : ${doc.title}` : "Export réservé à la formule Illimitée"}
+            >
+              {#if !$isPremium}
+                <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
+              {:else}
+                <i class="fa-solid fa-download" style="font-size: 0.78rem;"></i>
+              {/if}
+              Exporter
+            </button>
+          {/if}
+        </div>
+      </div>
+    {/each}
+
+    <div style="display: flex; justify-content: flex-end; margin-top: 2px;">
+      <button
+        type="button"
+        onclick={exportArchiveZip}
+        style="background: transparent; color: var(--text-main); border: 1.5px solid var(--border-color); padding: 8px 16px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 8px;"
+        title={$isPremium ? "ZIP : FEC, registres et historique bancaire (conservation 10 ans)" : "Export réservé à la formule Illimitée"}
+      >
+        {#if !$isPremium}
+          <i class="fa-solid fa-lock" style="font-size: 0.76rem; opacity: 0.9;"></i>
+        {:else}
+          <i class="fa-solid fa-file-zipper" style="font-size: 0.8rem;"></i>
+        {/if}
+        Archive complète (ZIP 10 ans)
+      </button>
+    </div>
   </div>
 
-  {#if activeViewDoc}
+  {#if activeDoc}
+
     <!-- ========================================== -->
     <!-- SECTION DE CONSULTATION DÉTAILLÉE DU REGISTRE -->
     <!-- ========================================== -->
@@ -1672,13 +1530,13 @@
             Consultation
           </span>
           <h4 style="font-family: var(--font-title); font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin: 0;">
-            {getDocTitle(activeViewDoc)}
+            {activeDoc?.title || 'Document comptable'}
           </h4>
         </div>
 
         <button 
           type="button" 
-          onclick={() => activeViewDoc = null} 
+          onclick={closeDoc} 
           style="padding: 6px 14px; border-radius: 7px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-size: 0.82rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease;"
         >
           <i class="fa-solid fa-xmark"></i> Masquer la consultation
@@ -1689,7 +1547,7 @@
 <!-- SOUS-ONGLETS POUR MICRO-ENTREPRISE -->
 <!-- ========================================== -->
 {#if accountingModel === 'micro'}
-  {#if activeSubTab === 'recettes'}
+  {#if activeViewKey === 'recettes'}
   <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card, #ffffff); border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
       <span style="font-size: 0.84rem; color: #64748b; font-weight: 600;">
@@ -1776,7 +1634,7 @@
   </div>
 {/if}
 
-{#if activeSubTab === 'achats'}
+{#if activeViewKey === 'achats'}
   <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card, #ffffff); border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
       <span style="font-size: 0.84rem; color: #64748b; font-weight: 600;">
@@ -1860,7 +1718,7 @@
   </div>
 {/if}
 
-{#if activeSubTab === 'recap_ca'}
+{#if activeViewKey === 'recap_ca'}
   <div class="card consultation-card" style="margin-bottom: 22px;">
 
     <!-- Table Urssaf (Trimestrielle ou Mensuelle) avec sélecteur de rythme -->
@@ -2058,11 +1916,179 @@
 {/if}
 
 {:else}
+{#if activeViewKey === 'compte_resultat' || activeViewKey === 'declaration_2035' || activeViewKey === 'declaration_2072'}
+  <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card); border-radius: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+      <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">
+        {activeViewKey === 'declaration_2035' ? 'Recettes et dépenses par nature — à recopier dans la 2035-SD'
+          : activeViewKey === 'declaration_2072' ? 'Loyers et charges de l’immeuble — à recopier dans la 2072-S'
+          : 'Produits et charges détaillés par compte'}
+      </span>
+      <div style="background: var(--bg-subtle); padding: 6px 14px; border-radius: 8px; text-align: right;">
+        <span style="font-size: 0.72rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-right: 8px;">
+          {activeViewKey === 'declaration_2072' ? 'Résultat foncier' : 'Résultat'}
+        </span>
+        <strong style="font-size: 1.05rem; color: {compteResultatData.resultat >= 0 ? '#15803d' : '#b91c1c'}; font-family: var(--font-title);">
+          {compteResultatData.resultat >= 0 ? '+' : ''}{compteResultatData.resultat.toFixed(2)} €
+        </strong>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table class="custom-table" style="width: 100%;">
+        <thead>
+          <tr>
+            <th>Compte</th>
+            <th>Intitulé</th>
+            <th style="text-align: right;">Montant (€)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td colspan="3" style="font-weight: 800; color: var(--text-main);">{activeViewKey === 'declaration_2072' ? 'Loyers encaissés' : 'Produits'}</td></tr>
+          {#each compteResultatData.produits as p}
+            <tr>
+              <td><strong>{p.compte}</strong></td>
+              <td>{p.libelle}</td>
+              <td style="text-align: right;">{p.montant.toFixed(2)} €</td>
+            </tr>
+          {:else}
+            <tr><td colspan="3" style="color: var(--text-muted);">Aucun produit sur la période.</td></tr>
+          {/each}
+          <tr>
+            <td colspan="2" style="font-weight: 800;">TOTAL PRODUITS</td>
+            <td style="text-align: right; font-weight: 800;">{compteResultatData.totalProduits.toFixed(2)} €</td>
+          </tr>
+          <tr><td colspan="3" style="font-weight: 800; color: var(--text-main);">{activeViewKey === 'declaration_2072' ? 'Charges de l’immeuble' : 'Charges'}</td></tr>
+          {#each compteResultatData.charges as c}
+            <tr>
+              <td><strong>{c.compte}</strong></td>
+              <td>{c.libelle}</td>
+              <td style="text-align: right;">{c.montant.toFixed(2)} €</td>
+            </tr>
+          {:else}
+            <tr><td colspan="3" style="color: var(--text-muted);">Aucune charge sur la période.</td></tr>
+          {/each}
+          <tr>
+            <td colspan="2" style="font-weight: 800;">TOTAL CHARGES</td>
+            <td style="text-align: right; font-weight: 800;">{compteResultatData.totalCharges.toFixed(2)} €</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+{/if}
+
+{#if activeViewKey === 'immobilisations'}
+  <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card); border-radius: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+      <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">
+        Acquisitions immobilisées (comptes 2x) de l’exercice
+      </span>
+      <div style="background: var(--bg-subtle); padding: 6px 14px; border-radius: 8px;">
+        <span style="font-size: 0.72rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-right: 8px;">Total brut</span>
+        <strong style="font-size: 1.05rem;">{totalImmobilisations.toFixed(2)} €</strong>
+      </div>
+    </div>
+    <div class="table-container">
+      <table class="custom-table" style="width: 100%;">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Libellé</th>
+            <th>Compte</th>
+            <th>Intitulé</th>
+            <th style="text-align: right;">Valeur d’acquisition</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each immobilisationsData as i}
+            <tr>
+              <td>{new Date(i.date).toLocaleDateString('fr-FR')}</td>
+              <td>{i.libelle}</td>
+              <td><strong>{i.compte}</strong></td>
+              <td>{i.libelleCompte}</td>
+              <td style="text-align: right;">{i.montant.toFixed(2)} €</td>
+            </tr>
+          {:else}
+            <tr><td colspan="5" style="color: var(--text-muted);">Aucune immobilisation enregistrée sur la période.</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size: 0.78rem; color: var(--text-muted); margin: 12px 0 0 0;">
+      Les colonnes « amortissement cumulé » et « valeur nette comptable » sont à compléter avec votre expert-comptable.
+    </p>
+  </div>
+{/if}
+
+{#if activeViewKey === 'annexe'}
+  <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card); border-radius: 12px;">
+    <h3 style="margin: 0 0 14px 0; font-family: var(--font-title); font-size: 1.05rem; color: var(--text-main);">
+      Annexe des comptes annuels
+    </h3>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      {#each annexeRows as r}
+        <div style="padding: 10px 14px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-color);">
+          <strong style="display: block; font-size: 0.86rem; color: var(--text-main); margin-bottom: 3px;">{r.titre}</strong>
+          <span style="font-size: 0.84rem; color: var(--text-secondary); line-height: 1.5;">{r.contenu}</span>
+        </div>
+      {/each}
+    </div>
+  </div>
+{/if}
+
+{#if activeViewKey === 'budget'}
+  <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card); border-radius: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
+      <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">
+        Budget prévisionnel — proposition par reconduction des charges de l’exercice
+      </span>
+      <div style="background: var(--bg-subtle); padding: 6px 14px; border-radius: 8px;">
+        <span style="font-size: 0.72rem; text-transform: uppercase; font-weight: 700; color: var(--text-muted); margin-right: 8px;">Total proposé</span>
+        <strong style="font-size: 1.05rem;">{totalBudgetPropose.toFixed(2)} €</strong>
+      </div>
+    </div>
+    <div class="table-container">
+      <table class="custom-table" style="width: 100%;">
+        <thead>
+          <tr>
+            <th>Compte</th>
+            <th>Intitulé</th>
+            <th style="text-align: right;">Réalisé N</th>
+            <th style="text-align: right;">Budget N+1 proposé</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each budgetRows as r}
+            <tr>
+              <td><strong>{r.compte}</strong></td>
+              <td>{r.libelle}</td>
+              <td style="text-align: right;">{r.realise.toFixed(2)} €</td>
+              <td style="text-align: right;">{r.propose.toFixed(2)} €</td>
+            </tr>
+          {:else}
+            <tr><td colspan="4" style="color: var(--text-muted);">Aucune charge enregistrée : budget à saisir avec le conseil syndical.</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    <p style="font-size: 0.78rem; color: var(--text-muted); margin: 12px 0 0 0;">
+      Proposition à ajuster puis à voter en assemblée générale.
+    </p>
+  </div>
+{/if}
+
+{#if activeViewKey === 'pv_ag'}
+  <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card); border-radius: 12px;">
+    <pre style="margin: 0; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; line-height: 1.6; color: var(--text-main);">{pvAgLines.join('\n')}</pre>
+  </div>
+{/if}
+
 <!-- ========================================== -->
 <!-- SOUS-ONGLETS POUR ASSOCIATIONS & SOCIÉTÉS -->
 <!-- ========================================== -->
 <!-- subtab: RECETTES & DÉPENSES (FLUX DE TRÉSORERIE) -->
-{#if activeSubTab === 'recettes_depenses'}
+{#if activeViewKey === 'recettes_depenses'}
   <div class="card" style="padding: 20px 24px; margin-bottom: 22px; border: none; background: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
       <span style="font-size: 0.84rem; color: #64748b; font-weight: 600;">
@@ -2167,7 +2193,7 @@
 {/if}
 
 <!-- subtab: JOURNAL -->
-{#if activeSubTab === 'journal'}
+{#if activeViewKey === 'journal'}
   <div class="card" style="padding: 20px 24px; margin-bottom: 22px; border: none; background: #ffffff; border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
       <span style="font-size: 0.84rem; color: #64748b; font-weight: 600;">
@@ -2286,7 +2312,7 @@
 {/if}
 
 <!-- subtab: GRAND LIVRE -->
-{#if activeSubTab === 'grandlivre'}
+{#if activeViewKey === 'grandlivre'}
   <div id="grandlivre-container">
 
     {#if grandLivreAccounts.length === 0}
@@ -2356,7 +2382,7 @@
 {/if}
 
 <!-- subtab: BALANCE -->
-{#if activeSubTab === 'balance'}
+{#if activeViewKey === 'balance'}
   <div class="card consultation-card" style="margin-bottom: 22px;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
       <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">
@@ -2471,7 +2497,7 @@
 {/if}
 
 <!-- subtab: BILAN -->
-{#if activeSubTab === 'bilan'}
+{#if activeViewKey === 'bilan'}
   <div class="bilan-grid" style="margin-bottom: 30px;">
     
     <!-- ACTIF -->

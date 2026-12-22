@@ -72,7 +72,7 @@
     <p class="page-subtitle">Rapprochez vos dépenses bancaires de leurs factures pour être 100% en règle en cas de contrôle.</p>
   </div>
   <button class="btn btn-primary" onclick={exporterArchiveComptable}>
-    <i class="fa-solid fa-paper-plane"></i> Transmettre à mon comptable (Export FEC / CSV)
+    <i class="fa-solid fa-paper-plane"></i> Transmettre à mon comptable (export pré-comptable CSV)
   </button>
 </div>
 

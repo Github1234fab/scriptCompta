@@ -344,7 +344,7 @@
         <!-- Corps avec les 4 registres en ROW -->
         <div style="padding: 26px 28px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px;">
           <p style="margin: 0; font-size: 0.95rem; color: #cbd5e1; line-height: 1.6;">
-            Dans cet onglet sont regroupés tous les fichiers et registres réglementaires indispensables à votre clôture annuelle.
+            Dans cet onglet sont regroupés les fichiers et registres réglementaires <strong>propres à votre type de structure</strong> (micro, BNC, société, SCI, copropriété, association), chacun avec sa référence légale et son bouton d'export pour la clôture annuelle. Les 4 registres ci-dessous concernent les structures en partie double :
           </p>
 
           <!-- 4 Registres en ROW (grille 4 colonnes) -->

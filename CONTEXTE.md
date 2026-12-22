@@ -18,7 +18,9 @@ Refonte UX/UI (Soft Neumorphism) et structuration produit de **Tito**, applicati
 - **Frontend** : Svelte 5 (Runes `$state`, `$derived`, `$effect`), Vite 8, CSS natif (Soft Neumorphism avec variables `--neu-raised`, `--neu-inset`, mode clair/sombre).
 - **Backend / Persistance** : Firebase Auth & Firestore (`src/lib/firestoreService.js`), stores réactifs Svelte (`src/lib/store.js`).
 - **Build** : `npm run build --prefix /Users/fabienmarceau/Coding/scriptCompta/saas-svelte`
+- **Type-check** : `npx --yes -p typescript@5.9 -p svelte-check@4.3 svelte-check` (dans `saas-svelte/`) → attendu **0 erreur / 0 warning**. `jsconfig.json` a `checkJs: true` **et `strictNullChecks: true`** (ajouté pour que le CLI attrape ce que l'extension Svelte de VS Code signale dans le panneau « Problèmes », qui ne montre que les fichiers ouverts). Le build Vite ne fait pas de vérification de types.
 - **Répertoire app** : `/Users/fabienmarceau/Coding/scriptCompta/saas-svelte`
+- **Modules « documents légaux »** : `src/lib/obligations.js` (table de vérité `DOCS_BY_MODEL` : liste des documents par structure — cartes, consultation et exports pilotés par cette seule table), `src/lib/microRates.js` (taux et plafonds micro, source unique partagée par `Books` et `RadarEcheances`), `src/lib/exportDocs.js` (FEC 18 colonnes normalisé, compte d'attente 471, helpers CSV/fichiers).
 
 ---
 
@@ -30,6 +32,7 @@ Refonte UX/UI (Soft Neumorphism) et structuration produit de **Tito**, applicati
 - **Indicateurs de statut / sélecteurs tactiles** : **boutons dômes ronds lumineux** (`48×48px`, bezel creusé + dôme glossy vert / ambre / indigo / rouge).
 - **Modales** : aucune ombre blanche `--neu-raised` sur fond sombre.
 - **Pas de blocs imbriqués inutiles** : un bloc = une fonction claire.
+- **Deux canaux de message distincts** : le **toast** (bandeau bleu foncé, centré en bas, ~5 s, icône succès/alerte/info) = **retour d'action** (confirmation, erreur, conséquence d'une action) ; la **bulle Tito** (avatar en bas à droite, chip « Tito · guide de l'écran ») = **guide contextuel** de l'écran courant (explication + une action suivante + diagnostic). Ne jamais utiliser la bulle Tito pour confirmer ou alerter sur une action technique.
 - **Implémentation des dômes** : définis **une seule fois** dans `saas-svelte/src/app.css` (`.tito-dome-pads`, `.tito-dome-item`, `.tito-dome-bezel`, `.tito-dome-cap`, `.tito-dome-val`, `.tito-dome-label`, `.tito-dome-sub` + états `.is-ok`, `.is-warn`, `.is-danger`, `.is-on`). Aucun composant ne doit redéfinir de CSS de dôme ; l'espacement se règle via `--dome-gap`.
 
 ---
@@ -70,11 +73,12 @@ Refonte UX/UI (Soft Neumorphism) et structuration produit de **Tito**, applicati
 ## 5. Ce qui est fait
 
 1. **Import & Opérations (`Categorize.svelte`)**
-   - Onglet dédié **Opérations** (consultation centrale + pilule `Modifier le compte` sur chaque opération), sans bloc d'import ni jauge.
-   - Onglet **Import de relevés bancaires** avec 3 dômes tactiles (**Classement**, **À classer**, **Classées**) et **Règles apprises**.
+   - Onglet dédié **Opérations** (consultation centrale + pilule `Modifier le compte` sur chaque opération, **numéro de compte affiché** dans une étiquette dédiée `.tx-op-account-code` juste après le libellé de catégorie — mobile : `code · Libellé court`, et pilule **`Règles apprises`**), sans bloc d'import ni jauge.
+   - Onglet **Import de relevés bancaires** avec 3 dômes tactiles (**Classement**, **À classer**, **Classées**).
 2. **Gestion des ventes & Rapprochement (`Sales.svelte`, `EspaceTPE.svelte`)**
    - Préchargement automatique des ventes bancaires (`70x`, `756`, `754`) dans le dossier **`Toutes mes ventes`** (épinglé à gauche, en lecture seule).
    - Double-tableau visuel responsive (`Banque` ↔ `Écart + Valider/Modifier` ↔ `Caisse / Factures`) avec liaison clic ou glisser-déposer.
+   - **Identité des deux sources** : *Dans Tito — votre compta* (indigo, icône registre) ↔ *Votre fichier — `<nom du fichier>`* (cyan, icône CSV) ; le vert reste réservé à « Validé ». Pastille de source dans chaque carte (les en-têtes de colonnes sont masqués sur mobile), filet coloré sur les cartes et les colonnes, phrase de guide au-dessus du face-à-face, vocabulaire unifié sur le double tableau (`Dans Tito — à rapprocher` / `Dans votre fichier — non encaissé`).
    - 4 blocs distincts : Bilan KPIs réactif par dossier → Classeur de ventes (filtre année + recherche) → Rapprochement caisse / factures → Opérations du dossier (zone *Ajouter*, bouton *Valider*, export CSV).
    - Filtrage des lignes négatives/débit à l'import du fichier caisse/factures.
    - Restreint uniquement à **Association**, **Société / TPE** et **Micro-entreprise**.
@@ -82,6 +86,7 @@ Refonte UX/UI (Soft Neumorphism) et structuration produit de **Tito**, applicati
    - Suppression des onglets redondants (`Livre des recettes`, `Registre des achats`, `Déclaration URSSAF`) dans Gestion Micro.
    - Sélecteur de régime Micro en **3 dômes tactiles** synchronisé avec les seuils.
    - Bloc statut Micro dans **Mes obligations** : CA encaissé en gras noir + **2 dômes de seuils** (Franchise TVA / Plafond statut : vert `< 80%`, ambre `80–99%`, rouge `≥ 100%`).
+   - **Régime micro unifié** : `microActivity` est la source unique (écrite aussi en miroir dans `microRegime`) ; le calcul rapide `HealthStrip` (CA − Frais − URSSAF = Net) recalcule l'URSSAF au taux du régime actif (12,3 % / 21,2 % / 25,8 %).
 4. **Tableaux de bord (`DashboardAsso.svelte`, `DashboardTPE.svelte`)**
    - Remplacement des jauges en arc par **2 dômes tactiles cliquables** (**Classement** + **Cotisations** / **Justification**) centrés au niveau de `HealthStrip`.
 5. **Design system des dômes tactiles (`app.css`)**
@@ -110,15 +115,22 @@ Refonte UX/UI (Soft Neumorphism) et structuration produit de **Tito**, applicati
 - **Test manuel connecté** : vérifier le premier accès à chaque vue chargée à la demande (bref « Chargement de la vue… », puis cache pour la session) — `Categorize`, `Books`, `EspaceAsso` / `EspaceTPE` / `EspaceMicro`.
 - **Surveiller la taille du chunk Firebase** : `vendor-firebase-firestore` ≈ 480 kB, proche du seuil d'alerte Vite (500 kB) — scinder davantage ou ajuster `chunkSizeWarningLimit` si Firebase grossit.
 - **Optionnel (typographie)** : empêcher le `€` de « Frais 1,20 € » de passer seul à la ligne sur très petit écran (espace insécable dans les gabarits de `Sales.svelte`).
-- **Commits** : les 4 lots (A purge CSS, B design system dômes, C responsive, D build/perf) restent à committer par le mainteneur ; `CONTEXTE.md` est encore *untracked* (décider de le versionner ou non).
+- **Commits** : branche courante **`tito2`**, HEAD `5a1d227` (« amélioration UX/UI rapprochement », `Sales.svelte`). Les correctifs de la campagne QA (`RETOUR_TEST.md`) sont **non commités** dans le working tree (17 fichiers modifiés + `ConfirmDialog.svelte`, `CAHIER_DE_TESTS.md`, `RETOUR_TEST.md`) ; `CONTEXTE.md` reste à décider (versionner ou non).
 
 ---
 
 ## 7. Bugs connus / Points de vigilance
 
 - **Build** : aucun avertissement à date (`npm run build` → 0 warning, 0 erreur).
+- **Type-check** : `svelte-check` → **0 erreur / 0 warning avec TS 5.9 ET avec TS 6** (TS 6 active `strict` par défaut ; `jsconfig.json` a `checkJs: true` + `strictNullChecks: true`, option `esModuleInterop` retirée car dépréciée SchemaStore/TS 6-7). Tout corrigé par JSDoc/cast, comportement inchangé sauf le bug glossaire ci-dessous :
+  - 9 erreurs hors strict (`userProfile` : champs `email`/`isPaid`/`role` ; props de `TitoMood` ; `Uint8Array` → `BlobPart` dans `archiveService.js`).
+  - 59 erreurs `strictNullChecks` (stores initialisés à `null`/`[]` sans type : `transactions`, `planComptable`, `rules`, `members`, `products`, `donors`, `bills`, `focusedChatTx`, `confirmDialog`, `authError` ; `$state(null)` non typés dans `OnboardingModal`, `TitoChatDrawer`, `Donations` ; `détecterEntité` ; `aiCategorizer` ; `checkSiretTrialAvailability(uid || '')`).
+  - 53 erreurs `noImplicitAny` (TS 6) : `@param`/`@returns` ajoutés dans `store.js` (24), `categorizer.js` (8), `parser.js` (4), `archiveService.js`, `titoExplainer.js`, `aiCategorizer.js`, `HelpGuideModal.svelte`, `Donations.svelte`.
+  - **Bug fonctionnel corrigé au passage** : `Glossary.svelte` lisait `item.terme`/`item.trad` alors que `GLOSSARY_DATA` n'avait que `term`/`def` → la page *Dictionnaire Déjargonisé* affichait des titres et traductions vides. Template → `item.term`, et champ `trad` (traduction en clair) ajouté aux 5 entrées de `data-sample.js`.
+  - VS Code : après `Developer: Reload Window`, le panneau « Problèmes » doit être à 0 (l'extension ne rapporte que les fichiers ouverts).
 - **Points de vigilance** :
   - `vendor-firebase-firestore` ≈ 480 kB : proche du seuil d'alerte de 500 kB.
   - Les vues lourdes étant chargées à la demande, leur premier affichage passe par un court écran « Chargement de la vue… » (chunk JS + CSS dédié par vue).
   - Typographie : le `€` de la ligne méta « Frais X,XX € » peut se retrouver seul à la ligne sur largeur très étroite (non bloquant).
+- **Audit obligations** : voir `AUDIT_OBLIGATIONS.md` (22/12/2026) — les P0/P1/P2 sont **corrigés** (§ 7 « Correctifs appliqués ») : catalogue par structure (`obligations.js`), SCI sur 2072 / loyers-dépenses, FEC 18 colonnes + compte d'attente 471 pour les opérations non classées (+ bandeau d'alerte dans « Mes documents »), taux micro uniques, nommage des fichiers sur l'exercice, nouveaux documents (compte de résultat, immobilisations, 2035, 2072, annexe, budget prévisionnel, PV d'AG), renvois liasse fiscale / TVA, archive ZIP 10 ans. Restent hors périmètre : quittances de loyer (SCI), suivi des subventions (Cerfa 15059), génération réelle de la liasse/TVA.
 - Aucun bug fonctionnel bloquant connu à date.

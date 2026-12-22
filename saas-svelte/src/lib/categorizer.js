@@ -594,6 +594,7 @@ export const Categorizer = {
    */
   obtenirLibelleCompte(numCompte) {
     if (!numCompte || numCompte === '699') return '« Choisir une catégorie... »';
+    if (String(numCompte) === '471') return 'Opérations à classer (compte d\'attente)';
     const cpt = get(planComptable).find(p => p.compte === String(numCompte));
     if (!cpt) return `Compte (${numCompte})`;
 

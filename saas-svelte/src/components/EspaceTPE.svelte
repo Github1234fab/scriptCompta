@@ -6,7 +6,7 @@
   import { activeGestionSubTab, activeEntityId, entities } from '../lib/store.js';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
-  let canManageSales = $derived(activeEntity?.model === 'tpe' || activeEntity?.model === 'societe');
+  let canManageSales = $derived(activeEntity?.model === 'tpe');
 
   let activeTab = $state('tresorerie'); // 'tresorerie', 'echeances', 'pieces', 'sales'
 

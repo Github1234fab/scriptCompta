@@ -1,19 +1,13 @@
 <script>
   import { transactions, planComptable, members, activeEntityId, entities, showToast } from '../lib/store.js';
+  import { getMicroActivity, formatRatePct } from '../lib/microRates.js';
 
   let activeEntity = $derived($entities.find((/** @type {any} */ e) => e.id === $activeEntityId) || $entities[0]);
 
-  /** @type {Record<string, { rate: number, label: string }>} */
-  const URSSAF_RATES = {
-    services_bic: { rate: 0.214, label: 'Prestations BIC (21,4% Total)' },
-    services_bnc: { rate: 0.258, label: 'Professions Libérales BNC (25,8% Total)' },
-    vente_bic: { rate: 0.124, label: 'Vente de marchandises BIC (12,4% Total)' },
-    cipav_bnc: { rate: 0.234, label: 'Professions Libérales CIPAV (23,4% Total)' }
-  };
-
-  let currentMicroActivity = $derived(activeEntity?.microActivity || 'services_bic');
-  let activeRateObj = $derived(URSSAF_RATES[currentMicroActivity] || URSSAF_RATES.services_bic);
+  let currentMicroActivity = $derived(activeEntity?.microActivity || activeEntity?.microRegime || 'services_bic');
+  let activeRateObj = $derived(getMicroActivity(currentMicroActivity));
   let activeRate = $derived(activeRateObj.rate);
+  let activeRateLabel = $derived(`${activeRateObj.label} (${formatRatePct(activeRate)} % Total)`);
 
   /** @param {any} num */
   function formatEuros(num) {
@@ -38,9 +32,9 @@
 
   // Micro metrics
   let urssafEstimee = $derived(recettes * activeRate);
-  let seuilTVABase = $derived(currentMicroActivity === 'vente_bic' ? 85000 : 37500);
-  let seuilTVAToleranced = $derived(currentMicroActivity === 'vente_bic' ? 93500 : 41250);
-  let seuilPlafondMicro = $derived(currentMicroActivity === 'vente_bic' ? 203100 : 83600);
+  let seuilTVABase = $derived(activeRateObj.tvaThreshold);
+  let seuilTVAToleranced = $derived(activeRateObj.tvaTolerance);
+  let seuilPlafondMicro = $derived(activeRateObj.turnoverCap);
 
   let pctSeuilTVA = $derived(Math.min(100, Math.round((recettes / seuilTVABase) * 100)));
   let pctSeuilCA = $derived(Math.min(100, Math.round((recettes / seuilPlafondMicro) * 100)));
@@ -87,7 +81,7 @@
       <div style="font-size: 1.75rem; font-weight: 700; color: #f59e0b; font-family: var(--font-title); margin-bottom: 8px;">
         {urssafEstimee.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' })}
       </div>
-      <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;">Montant estimé au taux de {(activeRate * 100).toFixed(1)}% sur {recettes.toFixed(0)} € de CA.</p>
+      <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;">Montant estimé au taux de {formatRatePct(activeRate)} % ({activeRateLabel}) sur {recettes.toFixed(0)} € de CA.</p>
       <span class="badge badge-warning" style="font-size: 0.78rem;">Prochaine déclaration mensuelle / trimestrielle</span>
     </div>
 

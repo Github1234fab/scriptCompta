@@ -4,6 +4,7 @@
  * 100% exécuté côté navigateur (zéro dépendance externe).
  */
 import { Categorizer } from './categorizer.js';
+import { buildFecCsv } from './exportDocs.js';
 
 // Table CRC-32
 const crcTable = (() => {
@@ -145,7 +146,11 @@ export function downloadCompleteArchive(entity, transactionsList = []) {
   const cleanSiren = entity?.siret ? String(entity.siret).replace(/\D/g, '').slice(0, 9) : '';
 
   const activeTxList = (transactionsList || [])
-    .filter(t => (!t.entityId || t.entityId === entity.id) && t.compteAttribué !== '699' && t.statut === 'attribue')
+    .filter(t => (!t.entityId || t.entityId === entity.id))
+    .map(t => ({
+      ...t,
+      compteAttribué: (t.statut === 'attribue' && t.compteAttribué && t.compteAttribué !== '699') ? t.compteAttribué : '471'
+    }))
     .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
 
   const files = [];
@@ -177,25 +182,8 @@ suite à la résiliation ou clôture de votre compte Tito.
 `;
   files.push({ name: 'LISEZ_MOI_ARCHIVE_LEGALE.txt', data: readme });
 
-  // 2. FICHIER DES ÉCRITURES COMPTABLES (FEC DGFiP)
-  let fec = 'JournalCode;JournalLib;EcritureNum;EcritureDate;CompteNum;CompteLib;PieceRef;PieceDate;EcritureLib;Debit;Credit\n';
-  let idx = 1;
-  activeTxList.forEach(tx => {
-    const date = (tx.date || '').replace(/-/g, '');
-    const piece = `PIECE-${idx}`;
-    const compte = tx.compteAttribué || '471';
-    const libCompte = Categorizer.obtenirLibelleCompte(compte) || 'Compte';
-    const libelleClean = (tx.libelle || '').replace(/;/g, ' ');
-
-    if (tx.debit > 0) {
-      fec += `JNL;Journal General;${idx};${date};${compte};${libCompte};${piece};${date};${libelleClean};${Number(tx.debit).toFixed(2)};0.00\n`;
-      fec += `JNL;Journal General;${idx};${date};512;Banque;${piece};${date};${libelleClean};0.00;${Number(tx.debit).toFixed(2)}\n`;
-    } else if (tx.credit > 0) {
-      fec += `JNL;Journal General;${idx};${date};512;Banque;${piece};${date};${libelleClean};${Number(tx.credit).toFixed(2)};0.00\n`;
-      fec += `JNL;Journal General;${idx};${date};${compte};${libCompte};${piece};${date};${libelleClean};0.00;${Number(tx.credit).toFixed(2)}\n`;
-    }
-    idx++;
-  });
+  // 2. FICHIER DES ÉCRITURES COMPTABLES (FEC DGFiP — 18 colonnes, art. A. 47 A-1 LPF)
+  const fec = buildFecCsv(activeTxList, (/** @type {string} */ code) => Categorizer.obtenirLibelleCompte(code));
   const fecName = cleanSiren ? `${cleanSiren}FEC${dateSuffix}.csv` : `FEC_${entityName}_${dateSuffix}.csv`;
   files.push({ name: fecName, data: fec });
 
