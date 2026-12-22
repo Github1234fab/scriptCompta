@@ -212,6 +212,24 @@
         </div>
       </div>
     </div>
+
+    <!-- Alerte seuils micro (Franchise TVA / Plafond statut) : visible dès 80 % -->
+    {#if tvaProgressionPct >= 80 || plafondProgressionPct >= 80}
+      {@const seuilDepasse = tvaProgressionPct >= 100 || plafondProgressionPct >= 100}
+      <div class="micro-seuil-alert" class:is-danger={seuilDepasse}>
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+        <div class="micro-seuil-alert-text">
+          <strong>{seuilDepasse ? 'Seuil dépassé' : 'Seuil bientôt atteint'}</strong>
+          <span>
+            Franchise TVA : {tvaProgressionPct}% ({caEncaissé.toLocaleString('fr-FR')} € / {selectedRegime.franchiseTVA.toLocaleString('fr-FR')} €)
+            · Plafond statut : {plafondProgressionPct}% ({caEncaissé.toLocaleString('fr-FR')} € / {selectedRegime.plafondCA.toLocaleString('fr-FR')} €)
+          </span>
+        </div>
+        <button type="button" class="micro-seuil-alert-btn" onclick={() => activeView.set('books')}>
+          Voir mes obligations
+        </button>
+      </div>
+    {/if}
   </div>
 
   <!-- 1. CONSOLE INDICATEURS (5 VUMÈTRES VERTICAUX AVEC SMILEYS) -->
@@ -260,7 +278,7 @@
           pct: caEncaissé > 0 ? Math.min(100, Math.max(10, Math.round((caEncaissé / Math.max(caEncaissé, depensesReelles, 1)) * 100))) : 0,
           subtext: 'Recettes clients encaissées',
           guideTip: "C'est votre chiffre d'affaires réellement encaissé : c'est exactement ce montant qui sert à déclarer à l'URSSAF.",
-          accent: 'emerald',
+          accent: plafondProgressionPct >= 100 || tvaProgressionPct >= 100 ? 'coral' : ((plafondProgressionPct >= 80 || tvaProgressionPct >= 80) ? 'amber' : 'emerald'),
           icon: 'fa-arrow-trend-up',
           actionLabel: 'Voir le livre des recettes',
           onAction: () => activeView.set('books')
@@ -853,5 +871,61 @@
     .mobile-tx-date {
       font-size: 0.66rem !important;
     }
+  }
+
+  /* ── Alerte seuils micro (Franchise TVA / Plafond statut) ── */
+  .micro-seuil-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--color-warning-bg);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--color-warning);
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .micro-seuil-alert.is-danger {
+    background: var(--color-danger-bg);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: var(--color-danger);
+  }
+
+  .micro-seuil-alert i {
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .micro-seuil-alert-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1 1 220px;
+  }
+
+  .micro-seuil-alert-text strong {
+    font-weight: 800;
+  }
+
+  .micro-seuil-alert-text span {
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .micro-seuil-alert-btn {
+    flex-shrink: 0;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
   }
 </style>

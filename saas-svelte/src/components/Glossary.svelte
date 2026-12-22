@@ -19,7 +19,7 @@
   {#each GLOSSARY_DATA as item}
     <div class="glossary-item" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 24px; transition: var(--transition-normal);">
       <h4 style="font-family: var(--font-title); font-size: 1.15rem; color: white; margin-bottom: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; display: flex; align-items: center; justify-content: space-between;">
-        <span>{item.terme}</span>
+        <span>{item.term}</span>
         <span style="font-size: 0.75rem; color: var(--color-primary-light); background: var(--color-primary-glow); padding: 3px 8px; border-radius: 20px; font-weight: 600;">
           💡 En clair
         </span>

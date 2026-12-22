@@ -16,6 +16,7 @@
     $helpGuideSection = 'intro';
   }
 
+  /** @param {string} secId */
   function switchToSection(secId) {
     $helpGuideSection = secId;
   }

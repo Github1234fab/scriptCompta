@@ -14,6 +14,8 @@ import { isBatchFlow } from './profileMatrix.js';
 export const Categorizer = {
   /**
    * Nettoie et normalise une chaîne de texte
+   * @param {any} txt
+   * @returns {string}
    */
   normaliserTexte(txt) {
     if (!txt) return '';
@@ -29,6 +31,8 @@ export const Categorizer = {
    * Extrait un mot-clé propre et réutilisable depuis un libellé bancaire :
    * supprime les références/IDs contenant des chiffres (ex: 1270049LU, 00NPJYC, 9049)
    * pour éviter de polluer le dictionnaire avec des règles à usage unique.
+   * @param {any} txt
+   * @returns {string}
    */
   extraireMotClePropre(txt) {
     const norm = this.normaliserTexte(txt);
@@ -52,6 +56,8 @@ export const Categorizer = {
 
   /**
    * Sauvegarde un alias (ex: "DUPONT MARC" -> memberId 102)
+   * @param {any} rawPattern
+   * @param {any} memberId
    */
   sauvegarderAlias(rawPattern, memberId) {
     const cleanPattern = this.normaliserTexte(rawPattern);
@@ -65,6 +71,8 @@ export const Categorizer = {
 
   /**
    * Rapprochement d'entité : tente d'associer une écriture bancaire à un membre/élève
+   * @param {any} tx
+   * @param {any[] | null} [membersList]
    */
   détecterEntité(tx, membersList = null) {
     if (!tx) return null;
@@ -133,6 +141,8 @@ export const Categorizer = {
 
   /**
    * Catégorise une liste d'écritures bancaires et effectue le rapprochement d'entités
+   * @param {any} transactionsList
+   * @returns {any[]}
    */
   categoriserTransactions(transactionsList) {
     if (!Array.isArray(transactionsList)) return [];
@@ -239,6 +249,7 @@ export const Categorizer = {
 
   /**
    * Moteur de suggestions de dictionnaire (cold start)
+   * @param {any} tx
    */
   obtenirSuggestionDictionnaire(tx) {
     const textComplet = this.normaliserTexte(
@@ -416,6 +427,7 @@ export const Categorizer = {
    * 2. Rapprochement d'entité Membre / Adhérent / Élève ($members)
    * 3. Dictionnaire d'heuristiques universelles (Cold Start)
    * 4. Compte déjà présent sur tx si valide
+   * @param {any} tx
    */
   obtenirMeilleureSuggestion(tx) {
     if (!tx) return null;
@@ -523,6 +535,9 @@ export const Categorizer = {
 
   /**
    * Crée une règle de catégorisation définitive et l'enregistre dans le store rules
+   * @param {any} motCle
+   * @param {any} compteSelectionne
+   * @param {any} typeTransaction
    */
   ajouterRegle(motCle, compteSelectionne, typeTransaction) {
     const cleanMotCle = this.normaliserTexte(motCle);
@@ -574,6 +589,8 @@ export const Categorizer = {
 
   /**
    * Retourne le nom du compte au format : "Nom de la catégorie (Code)"
+   * @param {any} numCompte
+   * @returns {string}
    */
   obtenirLibelleCompte(numCompte) {
     if (!numCompte || numCompte === '699') return '« Choisir une catégorie... »';

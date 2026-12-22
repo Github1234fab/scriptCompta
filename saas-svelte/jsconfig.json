@@ -16,14 +16,18 @@
      * correct position, enable source maps by default.
      */
     "sourceMap": true,
-    "esModuleInterop": true,
     "types": ["vite/client"],
     "skipLibCheck": true,
     /**
      * Typecheck JS in `.svelte` and `.js` files by default.
      * Disable this if you'd like to use dynamic types.
      */
-    "checkJs": true
+    "checkJs": true,
+    /**
+     * Aligne le type-check en ligne de commande (svelte-check) sur ce que
+     * l'extension Svelte de VS Code signale déjà dans le panneau « Problèmes ».
+     */
+    "strictNullChecks": true
   },
   /**
    * Use global.d.ts instead of compilerOptions.types

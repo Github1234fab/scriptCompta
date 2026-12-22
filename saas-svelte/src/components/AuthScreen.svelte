@@ -3,6 +3,7 @@
   import { 
     loginWithEmail, 
     registerWithEmail, 
+    sendResetPassword,
     authLoading, 
     authError 
   } from '../lib/auth.js';
@@ -23,6 +24,8 @@
   let displayName = $state('');
   let localError = $state('');
   let showPassword = $state(false);
+  let isSendingReset = $state(false);
+  let resetInfo = $state('');
 
   // Sécurité et robustesse du mot de passe
   let hasMinLength = $derived(password.length >= 8);
@@ -59,7 +62,38 @@
 
   function clearErrors() {
     localError = '';
+    resetInfo = '';
     authError.set(null);
+  }
+
+  /** Envoie l'e-mail de réinitialisation du mot de passe */
+  async function handleForgotPassword() {
+    clearErrors();
+    if (!email.trim()) {
+      localError = 'Indiquez d’abord votre adresse e-mail, puis cliquez à nouveau sur « Mot de passe oublié ? ».';
+      return;
+    }
+    isSendingReset = true;
+    try {
+      await sendResetPassword(email.trim());
+      resetInfo = `Un e-mail de réinitialisation vient d’être envoyé à ${email.trim()}. Regardez aussi dans vos spams.`;
+      showToast('E-mail de réinitialisation envoyé.');
+    } catch (err) {
+      const code = /** @type {any} */ (err)?.code || '';
+      if (code === 'auth/network-request-failed') {
+        localError = 'Pas de connexion internet. Vérifiez votre réseau puis réessayez.';
+      } else if (code === 'auth/user-not-found') {
+        localError = 'Aucun compte ne correspond à cette adresse e-mail.';
+      } else if (code === 'auth/invalid-email') {
+        localError = 'L’adresse e-mail saisie n’est pas valide.';
+      } else if (code === 'auth/too-many-requests') {
+        localError = 'Trop de tentatives. Réessayez dans quelques minutes.';
+      } else {
+        localError = 'Impossible d’envoyer l’e-mail pour le moment. Réessayez plus tard.';
+      }
+    } finally {
+      isSendingReset = false;
+    }
   }
 
   /** @param {'login' | 'register'} newMode */
@@ -147,6 +181,13 @@
       </div>
     {/if}
 
+    {#if resetInfo}
+      <div class="auth-info-box">
+        <i class="fa-solid fa-circle-check"></i>
+        <span>{resetInfo}</span>
+      </div>
+    {/if}
+
     <form onsubmit={handleSubmit} class="auth-form">
       {#if mode === 'register'}
         <div class="form-group">
@@ -200,6 +241,14 @@
             <i class="fa-regular {showPassword ? 'fa-eye-slash' : 'fa-eye'}"></i>
           </button>
         </div>
+
+        {#if mode === 'login'}
+          <div class="forgot-row">
+            <button type="button" class="link-btn" onclick={handleForgotPassword} disabled={isSendingReset}>
+              {isSendingReset ? 'Envoi en cours…' : 'Mot de passe oublié ?'}
+            </button>
+          </div>
+        {/if}
 
         {#if mode === 'register'}
           <div class="password-security-panel">
@@ -364,6 +413,26 @@
     align-items: center;
     gap: 8px;
     margin-bottom: 18px;
+  }
+
+  .auth-info-box {
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #047857;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .forgot-row {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 6px;
   }
 
   .auth-form {

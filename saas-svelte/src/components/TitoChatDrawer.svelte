@@ -21,6 +21,7 @@
   let contactEmail = $state('');
   let isSubmitting = $state(false);
   let submitSuccess = $state(false);
+  /** @type {number | null} */
   let expandedFaqIndex = $state(null);
 
   // Pré-remplir l'e-mail de contact avec celui de l'utilisateur connecté
@@ -96,7 +97,7 @@
 
     try {
       // 1. Sauvegarde dans Firestore
-      await saveUserQuestion(uid, payload);
+      if (uid) await saveUserQuestion(uid, payload);
 
       // 2. Envoi direct de l'e-mail vers tito@fabienmarceau.com
       const sent = await sendQuestionEmailNotification(payload);

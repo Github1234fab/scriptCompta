@@ -2035,15 +2035,14 @@ button:active:not(:disabled) {
 /* --- État OK : dôme lumineux glossy vert émeraude --- */
 .tito-dome-item.is-ok .tito-dome-bezel {
   border-color: rgba(16, 185, 129, 0.45);
-  box-shadow: var(--neu-inset), 0 0 14px rgba(16, 185, 129, 0.35);
+  box-shadow: var(--neu-inset);
 }
 
 .tito-dome-item.is-ok .tito-dome-cap {
   background: radial-gradient(circle at 35% 28%, #6ee7b7 0%, #10b981 48%, #047857 100%);
   box-shadow:
     inset 0 2px 4px rgba(255, 255, 255, 0.55),
-    inset 0 -3px 6px rgba(6, 78, 59, 0.45),
-    0 3px 10px rgba(16, 185, 129, 0.45);
+    inset 0 -3px 6px rgba(6, 78, 59, 0.45);
 }
 
 .tito-dome-item.is-ok .tito-dome-val {
@@ -2059,15 +2058,14 @@ button:active:not(:disabled) {
 /* --- État en attente : dôme lumineux glossy ambre/orange --- */
 .tito-dome-item.is-warn .tito-dome-bezel {
   border-color: rgba(245, 158, 11, 0.45);
-  box-shadow: var(--neu-inset), 0 0 14px rgba(245, 158, 11, 0.35);
+  box-shadow: var(--neu-inset);
 }
 
 .tito-dome-item.is-warn .tito-dome-cap {
   background: radial-gradient(circle at 35% 28%, #fcd34d 0%, #f59e0b 48%, #b45309 100%);
   box-shadow:
     inset 0 2px 4px rgba(255, 255, 255, 0.55),
-    inset 0 -3px 6px rgba(120, 53, 15, 0.45),
-    0 3px 10px rgba(217, 119, 6, 0.45);
+    inset 0 -3px 6px rgba(120, 53, 15, 0.45);
 }
 
 .tito-dome-item.is-warn .tito-dome-val {
@@ -2082,15 +2080,14 @@ button:active:not(:disabled) {
 /* --- État critique (seuil dépassé) : dôme lumineux glossy rouge --- */
 .tito-dome-item.is-danger .tito-dome-bezel {
   border-color: rgba(239, 68, 68, 0.45);
-  box-shadow: var(--neu-inset), 0 0 14px rgba(239, 68, 68, 0.35);
+  box-shadow: var(--neu-inset);
 }
 
 .tito-dome-item.is-danger .tito-dome-cap {
   background: radial-gradient(circle at 35% 28%, #fca5a5 0%, #ef4444 48%, #b91c1c 100%);
   box-shadow:
     inset 0 2px 4px rgba(255, 255, 255, 0.55),
-    inset 0 -3px 6px rgba(127, 29, 29, 0.45),
-    0 3px 10px rgba(220, 38, 38, 0.45);
+    inset 0 -3px 6px rgba(127, 29, 29, 0.45);
 }
 
 .tito-dome-item.is-danger .tito-dome-val {
@@ -2105,15 +2102,14 @@ button:active:not(:disabled) {
 /* --- État actif (sélecteur tactile) : dôme lumineux glossy indigo --- */
 .tito-dome-item.is-on .tito-dome-bezel {
   border-color: rgba(99, 102, 241, 0.45);
-  box-shadow: var(--neu-inset), 0 0 14px rgba(99, 102, 241, 0.35);
+  box-shadow: var(--neu-inset);
 }
 
 .tito-dome-item.is-on .tito-dome-cap {
   background: radial-gradient(circle at 35% 28%, #a78bfa 0%, #6366f1 48%, #4338ca 100%);
   box-shadow:
     inset 0 2px 4px rgba(255, 255, 255, 0.55),
-    inset 0 -3px 6px rgba(30, 27, 75, 0.45),
-    0 3px 10px rgba(79, 70, 229, 0.45);
+    inset 0 -3px 6px rgba(30, 27, 75, 0.45);
 }
 
 .tito-dome-item.is-on .tito-dome-val {

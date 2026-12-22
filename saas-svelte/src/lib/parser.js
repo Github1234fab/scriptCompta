@@ -40,6 +40,7 @@ export const CSVParser = {
     });
     
     // Colonnes d'informations textuelles ou de métadonnées qui ne doivent JAMAIS être considérées comme Débit, Crédit ou Montant
+    /** @param {string} h */
     const isTextOrMetaHeader = (h) => (
       h.includes('inf') || h.includes('det') || h.includes('com') || 
       h.includes('lib') || h.includes('ref') || h.includes('typ') || 
@@ -200,6 +201,9 @@ export const CSVParser = {
 
   /**
    * Sépare les cellules d'une ligne en respectant les guillemets
+   * @param {string} line
+   * @param {string} separator
+   * @returns {string[]}
    */
   splitLineRespectingQuotes(line, separator) {
     const result = [];
@@ -224,6 +228,8 @@ export const CSVParser = {
 
   /**
    * Analyse un montant au format français et retourne un nombre flottant propre
+   * @param {any} val
+   * @returns {number}
    */
   parseMontant(val) {
     if (val === undefined || val === null) return 0;
@@ -261,6 +267,8 @@ export const CSVParser = {
 
   /**
    * Normalise les dates au format standard AAAA-MM-JJ
+   * @param {any} val
+   * @returns {string}
    */
   normaliserDate(val) {
     if (!val) return '';

@@ -197,7 +197,7 @@
                     type="button"
                     onclick={() => {
                       showOrgDropdown = false;
-                      openDeleteStructureModal(ent.id);
+                      openDeleteStructureModal(ent); // la modale attend l'objet structure (id, name, model…)
                     }}
                     title="Supprimer cette structure"
                     style="width: 28px; height: 28px; border-radius: 8px; border: none; background: transparent; color: #ef4444; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;"

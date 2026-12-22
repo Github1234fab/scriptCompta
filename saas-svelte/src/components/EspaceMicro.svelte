@@ -95,4 +95,10 @@
       --dome-gap: 10px;
     }
   }
+
+  /* Valeurs longues (12,3 % · 21,2 % · 25,8 %) : taille réduite pour laisser respirer le bord du dôme */
+  .regime-pads .tito-dome-val {
+    font-size: 0.57rem;
+    letter-spacing: -0.03em;
+  }
 </style>

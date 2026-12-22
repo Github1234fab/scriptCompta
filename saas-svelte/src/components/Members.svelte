@@ -7,7 +7,8 @@
     showToast, 
     formatDateFr,
     isPremium,
-    requirePremium
+    requirePremium,
+    askConfirm
   } from "../lib/store.js";
   import InfoTip from "./InfoTip.svelte";
   import VuMeterConsole from "./VuMeterConsole.svelte";
@@ -591,12 +592,18 @@
     showToast(`${newMembers.length} adhérents importés ! Rapprochement affiché dans le tableau.`);
   }
 
-  function supprimerFichierAdherents() {
+  async function supprimerFichierAdherents() {
     const totalAdherents = $members.length;
     const msg = totalAdherents > 0
-      ? `Voulez-vous vraiment supprimer les ${totalAdherents} adhérents importés et réinitialiser le pointage ?`
-      : "Voulez-vous réinitialiser la liste adhérents / tarifs ?";
-    if (confirm(msg)) {
+      ? `Les ${totalAdherents} adhérents importés seront supprimés et le pointage remis à zéro.`
+      : 'La liste adhérents / tarifs sera réinitialisée.';
+    const ok = await askConfirm({
+      title: "Réinitialiser les adhérents ?",
+      message: msg,
+      confirmLabel: 'Réinitialiser',
+      cancelLabel: 'Annuler'
+    });
+    if (ok) {
       updateMembers([]);
       importedRows = [];
       importFileName = "";

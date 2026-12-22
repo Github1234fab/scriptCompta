@@ -167,7 +167,7 @@
     if (view === 'home') {
       return {
         title: 'Bonjour, je suis Tito !',
-        text: 'Choisissez une action ci-dessus pour commencer : importer un relevé bancaire, consulter votre tableau de bord ou exporter vos documents.',
+        text: 'Choisissez une action pour commencer : importer un relevé bancaire, consulter votre tableau de bord ou exporter vos documents.',
         ctaLabel: pendingCount > 0 ? `Classer ${pendingCount} opération${pendingCount > 1 ? 's' : ''}` : null,
         ctaView: 'categorize',
         hasDiag: false
@@ -199,13 +199,24 @@
         hasDiag: activeTx.length > 0
       };
     }
+    if (view === 'operations') {
+      return {
+        title: 'Vos opérations classées',
+        text: pendingCount > 0
+          ? `Retrouvez ici toutes vos opérations classées : filtrez par compte, recherchez, ou modifiez une ventilation. Il reste ${pendingCount} opération${pendingCount > 1 ? 's' : ''} à classer.`
+          : 'Retrouvez ici toutes vos opérations classées : filtrez par compte, recherchez, ou modifiez une ventilation.',
+        ctaLabel: pendingCount > 0 ? `Classer ${pendingCount} opération${pendingCount > 1 ? 's' : ''}` : null,
+        ctaView: 'categorize',
+        hasDiag: false
+      };
+    }
     if (view === 'categorize' || view === 'import' || view === 'justificatifs' || view === 'pieces') {
       const dupHint =
         insights.duplicateCount > 0
           ? ` J’ai aussi repéré ${insights.duplicateCount} doublon${insights.duplicateCount > 1 ? 's' : ''} potentiel${insights.duplicateCount > 1 ? 's' : ''} (même date et même montant).`
           : '';
       return {
-        title: 'Mon relevé bancaire',
+        title: 'Import & attribution',
         text: pendingCount > 0
           ? `Validez mes propositions ou classez les opérations restantes. Plus vous validez, plus j’apprends vos habitudes.${dupHint}`
           : `Bravo, toutes vos opérations sont classées ! Vous pouvez importer un nouveau relevé CSV à tout moment.${dupHint}`,
@@ -219,8 +230,8 @@
 
       if (sub === 'members') {
         return {
-          title: 'Adhésions & Activités',
-          text: "1. Retrouvez vos encaissements d'adhésions (756) et d'activités (706).\n2. Cliquez sur « Importer adhérents / tarifs » (2 colonnes : Nom ; Tarif) pour pointer qui est à jour.\n3. Besoin de corriger plusieurs comptes ? Cliquez sur « Modifier plusieurs comptes ».",
+          title: 'Adhésions & activités',
+          text: "Pointez vos adhésions (756) et activités (706) : « Importer adhérents / tarifs » attend un fichier à 2 colonnes (Nom ; Tarif).",
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
@@ -228,8 +239,8 @@
       }
       if (sub === 'donations') {
         return {
-          title: 'Dons & Mécénat',
-          text: "1. Retrouvez vos dons et mécénats déjà classés en compta.\n2. Générez vos reçus fiscaux (Cerfa) en un clic pour chaque donateur.",
+          title: 'Dons & mécénat',
+          text: 'Générez un reçu fiscal (Cerfa) en un clic pour chaque donateur.',
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
@@ -237,8 +248,8 @@
       }
       if (sub === 'sales') {
         return {
-          title: 'Ventes & Manifestations',
-          text: "1. Isolez les ventes d'une opération (manifestation, festival, promo…) avec le bouton +.\n2. Filtrez par mot-clé, compte (707, 606…) ou période (2026, 04/2026) dans la barre.\n3. Cliquez ou glissez pour sélectionner des lignes, ou importez un CSV (Type Achat/Vente ; Libellé ; Montant).",
+          title: 'Ventes & manifestations',
+          text: "Créez un dossier avec le bouton +, ajoutez ou importez vos ventes, puis rapprochez-les de votre relevé bancaire.",
           ctaLabel: null,
           ctaView: null,
           hasDiag: false
@@ -330,12 +341,15 @@
     {#if isBubbleOpen}
       <div class="tito-bubble">
         <div class="tito-bubble-head">
-          <span class="tito-bubble-title">
-            {#if $titoLiveStatus?.busy}
-              <i class="fa-solid fa-circle-notch fa-spin" style="margin-right: 6px; color: var(--color-accent, #4f46e5);"></i>
-            {/if}
-            {$titoLiveStatus?.title || guide.title}
-          </span>
+          <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
+            <span class="tito-bubble-role">Tito · guide de l'écran</span>
+            <span class="tito-bubble-title">
+              {#if $titoLiveStatus?.busy}
+                <i class="fa-solid fa-circle-notch fa-spin" style="margin-right: 6px; color: var(--color-accent, #4f46e5);"></i>
+              {/if}
+              {$titoLiveStatus?.title || guide.title}
+            </span>
+          </div>
           <button
             type="button"
             class="tito-bubble-close"
@@ -421,7 +435,7 @@
               <span>{showDuplicatesList ? 'Masquer doublons' : `Voir ${insights.duplicateCount} doublon${insights.duplicateCount > 1 ? 's' : ''}`}</span>
             </button>
           {/if}
-          {#if guide.ctaLabel && guide.ctaView}
+          {#if guide.ctaLabel && guide.ctaView && guide.ctaView !== $activeView}
             <button
               type="button"
               class="tito-bubble-cta"
@@ -518,6 +532,15 @@
     font-size: 0.86rem;
     font-weight: 800;
     color: var(--text-main);
+  }
+
+  /* Rôle de la bulle Tito : guide contextuel (le toast, lui, sert de retour d'action) */
+  .tito-bubble-role {
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-accent);
   }
 
   .tito-bubble-close {

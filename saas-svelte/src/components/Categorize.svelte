@@ -27,7 +27,8 @@
     openTitoChat,
     categorizeSearchJump,
     titoLiveStatus,
-    saveCsvMetadata
+    saveCsvMetadata,
+    askConfirm
   } from "../lib/store.js";
   
   /** @type {{ initialTab?: 'pending' | 'categorized' }} */
@@ -439,6 +440,27 @@
 
   /** @param {any} tx */
   function openSplitModal(tx) {
+    // Ré-édition d'un groupe déjà ventilé : on reprend ses lignes existantes
+    if (tx?.isSplit && tx?.splitGroupId) {
+      const group = currentStructureTx
+        .filter((t) => t.splitGroupId === tx.splitGroupId)
+        .sort((a, b) => (a.splitIndex || 0) - (b.splitIndex || 0));
+      if (group.length > 0) {
+        const totalDebit = group.reduce((s, g) => s + Number(g.debit || 0), 0);
+        const totalCredit = group.reduce((s, g) => s + Number(g.credit || 0), 0);
+        splitTargetTx = { ...group[0], debit: totalDebit, credit: totalCredit };
+        splitLineCounter = group.length;
+        splitLines = group.map((g, i) => ({
+          id: i + 1,
+          compte: String(g.compteAttribué || ''),
+          amount: Number(g.debit || g.credit || 0).toFixed(2).replace('.', ','),
+          note: g.info || ''
+        }));
+        showSplitModal = true;
+        return;
+      }
+    }
+
     splitTargetTx = tx;
     const isDebit = Number(tx.debit || 0) > 0;
     const sug = getSuggestionForTx(tx);
@@ -487,7 +509,11 @@
 
     lastStateTransactions = JSON.parse(JSON.stringify($transactions));
     const isDebit = Number(splitTargetTx.debit || 0) > 0;
-    const splitGroupId = `split_${Date.now()}`;
+    const splitGroupId = splitTargetTx.splitGroupId || `split_${Date.now()}`;
+    // Ré-édition d'un groupe : on remplace toutes les lignes du groupe au lieu d'une seule
+    const idsToReplace = splitTargetTx.splitGroupId
+      ? new Set(currentStructureTx.filter((t) => t.splitGroupId === splitTargetTx.splitGroupId).map((t) => t.id))
+      : new Set([splitTargetTx.id]);
     const baseLibelle = splitTargetTx.rawLibelle || splitTargetTx.libelle.split('—')[0].trim();
 
     const newSplitTxs = splitLines.map((line, idx) => {
@@ -517,9 +543,13 @@
     });
 
     const updated = [];
+    let inserted = false;
     for (const t of $transactions) {
-      if (t.id === splitTargetTx.id) {
-        updated.push(...newSplitTxs);
+      if (idsToReplace.has(t.id)) {
+        if (!inserted) {
+          updated.push(...newSplitTxs);
+          inserted = true;
+        }
       } else {
         updated.push(t);
       }
@@ -971,8 +1001,14 @@
    * @param {string} fileName 
    * @param {number} linesCount 
    */
-  function supprimerImport(importId, fileName, linesCount) {
-    if (confirm(`Voulez-vous vraiment annuler l'import "${fileName}" ? Cela supprimera les ${linesCount} transactions associées.`)) {
+  async function supprimerImport(importId, fileName, linesCount) {
+    const ok = await askConfirm({
+      title: 'Annuler cet import ?',
+      message: `L'import « ${fileName} » et ses ${linesCount} écriture(s) seront supprimés. Vous pourrez réimporter le fichier ensuite.`,
+      confirmLabel: "Annuler l'import",
+      cancelLabel: 'Garder'
+    });
+    if (ok) {
       const filteredTx = $transactions.filter(t => t.importId !== importId && (!t.entityId || t.entityId === $activeEntityId));
       const history = getImportsHistory().filter((/** @type {any} */ h) => h.id !== importId);
       saveImportsHistory(history);
@@ -1015,8 +1051,14 @@
   });
 
   /** @param {string} batchId @param {string} fileName @param {number} count */
-  function supprimerImportBatch(batchId, fileName, count) {
-    if (!confirm(`Supprimer le relevé « ${fileName} » (${count} opération${count > 1 ? 's' : ''}) ?\n\nSeules les opérations issues de ce fichier seront supprimées.`)) {
+  async function supprimerImportBatch(batchId, fileName, count) {
+    const ok = await askConfirm({
+      title: 'Supprimer ce relevé ?',
+      message: `Le relevé « ${fileName} » (${count} opération${count > 1 ? 's' : ''}) sera supprimé. Seules les opérations issues de ce fichier seront retirées.`,
+      confirmLabel: 'Supprimer le relevé',
+      cancelLabel: 'Garder'
+    });
+    if (!ok) {
       return;
     }
     const remaining = $transactions.filter((tx) => {
@@ -1035,9 +1077,15 @@
   /**
    * Effacer toutes les opérations actuellement de cet espace
    */
-  function effacerToutesOperations() {
+  async function effacerToutesOperations() {
     if (currentStructureTx.length === 0) return;
-    if (confirm(`Voulez-vous effacer l'ensemble des ${currentStructureTx.length} écritures bancaires de cet espace ?\n\nToutes les opérations seront supprimées de votre espace et de la base de données. Vous pourrez réimporter un relevé bancaire propre immédiatement.`)) {
+    const ok = await askConfirm({
+      title: 'Vider le relevé ?',
+      message: `Les ${currentStructureTx.length} écriture(s) bancaire(s) de cet espace seront supprimées (sur cet appareil et dans la base en ligne). Vous pourrez réimporter un relevé propre ensuite.`,
+      confirmLabel: 'Vider le relevé',
+      cancelLabel: 'Annuler'
+    });
+    if (ok) {
       updateTransactions([]);
       saveImportsHistory([]);
       localStorage.removeItem(`saas_compta_last_csv_text_${$activeEntityId}`);
@@ -1130,6 +1178,8 @@
 
   // Filtrage, recherche et tri des opérations attribuées
   let categorizedFilterAccount = $state('all');
+  let categorizedFilterSplit = $state(false); // filtre « opérations ventilées uniquement »
+  let splitTxCount = $derived(triees.filter((t) => t.isSplit).length);
   let categorizedSortBy = $state('account'); // Par défaut 'account' pour regrouper tous les mêmes comptes ensemble !
   let categorizedSearch = $state('');
 
@@ -1151,6 +1201,9 @@
     let list = [...triees];
     if (categorizedFilterAccount !== 'all') {
       list = list.filter(t => String(t.compteAttribué) === String(categorizedFilterAccount));
+    }
+    if (categorizedFilterSplit) {
+      list = list.filter(t => t.isSplit);
     }
     if (categorizedSearch.trim()) {
       const q = categorizedSearch.toLowerCase().trim();
@@ -1701,7 +1754,7 @@
       setTimeout(() => titoLiveStatus.set(null), 6500);
     } catch (err) {
       titoLiveStatus.set(null);
-      showToast(/** @type {any} */ (err)?.message || "Impossible d'analyser les opérations pour le moment.");
+      showToast(messageErreurReseauIA(err, "Impossible d'analyser les opérations pour le moment."));
     } finally {
       isAiAnalyzing = false;
     }
@@ -1759,10 +1812,23 @@
           : `Classé en ${labelCompte} (${targetCompte}) !`
       );
     } catch (err) {
-      showToast(/** @type {any} */ (err)?.message || "Erreur lors de l'analyse Tito IA.");
+      showToast(messageErreurReseauIA(err, "Erreur lors de l'analyse Tito IA."));
     } finally {
       aiClarifyingId = '';
     }
+  }
+
+  /**
+   * Traduit les erreurs réseau de l'IA (fetch) en message compréhensible.
+   * @param {any} err
+   * @param {string} fallback
+   */
+  function messageErreurReseauIA(err, fallback) {
+    const msg = String(err?.message || '');
+    if (/failed to fetch|network|load failed|offline|networkerror/i.test(msg)) {
+      return "Pas de connexion internet : Tito n'a pas pu analyser les opérations. Vérifiez votre réseau puis réessayez.";
+    }
+    return msg || fallback;
   }
 
   // Helper to find similar pending transactions sharing vendor / label words
@@ -1771,13 +1837,15 @@
     if (!targetTx || !targetTx.libelle || isBatchOperation(targetTx)) return [];
     const sameSense = (/** @type {any} */ t) => (t.debit > 0) === (targetTx.debit > 0);
     const kw = Categorizer.normaliserTexte(targetTx.libelle).split(' ')[0];
+    // Recherche dans TOUTES les opérations de la structure (classées ou non),
+    // pour que la suggestion « même libellé » fonctionne aussi depuis l'onglet Opérations.
     if (!kw || kw.length < 3 || ['VIR', 'PRLV', 'SEPA', 'CHEQUE', 'PAIEMENT', 'CARTES'].includes(kw)) {
       const words = Categorizer.normaliserTexte(targetTx.libelle).split(' ').filter(w => w.length >= 3 && !['VIR', 'PRLV', 'SEPA', 'CHEQUE', 'PAIEMENT', 'CARTES'].includes(w));
       if (words.length === 0) return [];
       const coreWord = words[0];
-      return nonTriees.filter(t => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && Categorizer.normaliserTexte(t.libelle).includes(coreWord));
+      return currentStructureTx.filter(t => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && Categorizer.normaliserTexte(t.libelle).includes(coreWord));
     }
-    return nonTriees.filter(t => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && Categorizer.normaliserTexte(t.libelle).includes(kw));
+    return currentStructureTx.filter(t => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && Categorizer.normaliserTexte(t.libelle).includes(kw));
   }
 
   // Validate single row with similar transactions detection modal
@@ -1796,7 +1864,10 @@
     const type = isDebit ? 'debit' : 'credit';
 
     const kw = Categorizer.extraireMotClePropre(tx.libelle);
-    const similarMatches = trouverOpérationsSimilaires(tx);
+    // On ne propose que les opérations qui n'ont pas déjà ce compte
+    const similarMatches = trouverOpérationsSimilaires(tx).filter(
+      (m) => m.compteAttribué !== targetCategory || m.statut !== 'attribue'
+    );
 
     if (similarMatches.length > 0) {
       pendingPrimaryTx = tx;
@@ -1820,7 +1891,7 @@
       if (kw && !isBatchOperation(tx)) {
         Categorizer.ajouterRegle(kw, targetCategory, type);
       }
-      showToast(`Écriture attribuée au compte ${targetCategory} !`);
+      showToast(`✓ « ${cleanTransactionLibelle(tx.libelle, tx)} » classée au compte ${targetCategory} — ${Categorizer.obtenirLibelleCompte(targetCategory)}`);
     }
   }
 
@@ -1848,7 +1919,7 @@
     if (cleanKw && !isBatchOperation(primaryTx)) {
       Categorizer.ajouterRegle(cleanKw, targetSimilarCategory, primaryTx.debit > 0 ? 'debit' : 'credit');
     }
-    showToast(`${idsToAssign.size} opérations attribuées au compte ${targetSimilarCategory} !`);
+    showToast(`✓ ${idsToAssign.size} opérations classées au compte ${targetSimilarCategory} — ${Categorizer.obtenirLibelleCompte(targetSimilarCategory)}`);
     
     showSimilarTxModal = false;
     pendingPrimaryTx = null;
@@ -1889,7 +1960,7 @@
         {#if lastStateTransactions}
           <button type="button" class="releve-undo-pill" onclick={annulerDerniereAction}>
             <i class="fa-solid fa-rotate-left"></i>
-            <span>Annuler</span>
+            <span>Annuler la dernière action</span>
           </button>
         {/if}
       </div>
@@ -2118,6 +2189,20 @@
                 class="categorized-search-input"
               />
             </div>
+
+            <!-- Filtre : opérations ventilées uniquement -->
+            {#if splitTxCount > 0}
+              <button
+                type="button"
+                class="categorized-split-filter"
+                class:active={categorizedFilterSplit}
+                onclick={() => (categorizedFilterSplit = !categorizedFilterSplit)}
+                title="Afficher uniquement les opérations ventilées sur plusieurs comptes"
+              >
+                <i class="fa-solid fa-code-branch" aria-hidden="true"></i>
+                <span>Ventilées ({splitTxCount})</span>
+              </button>
+            {/if}
           </div>
         {/if}
 
@@ -2524,10 +2609,10 @@
                     type="button"
                     class="neu-action-pill"
                     onclick={() => openSplitModal(tx)}
-                    title="Ventiler cette opération sur plusieurs catégories"
+                    title={tx.isSplit ? 'Modifier la ventilation de ce groupe (toutes ses lignes)' : 'Ventiler cette opération sur plusieurs catégories'}
                   >
                     <i class="fa-solid fa-code-branch" style="color: #8b5cf6;"></i>
-                    <span>Ventiler</span>
+                    <span>{tx.isSplit ? 'Modifier la ventilation' : 'Ventiler'}</span>
                   </button>
 
                   <button
@@ -2733,19 +2818,19 @@
   <!-- svelte-ignore a11y_click_events_have_key_events -->
   <div class="modal-backdrop" onclick={() => showSplitModal = false} role="presentation" style="position: fixed; inset: 0; background: rgba(5, 10, 20, 0.78); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 100000; padding: 20px;">
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_interactive_supports_focus -->
-    <div class="modal-content" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Ventiler l'opération" tabindex="-1" style="max-width: 680px; width: 100%; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; background: #0c1527 !important; border: 1.5px solid rgba(168, 85, 247, 0.35) !important; border-radius: 16px; padding: 22px 24px; box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75); color: #f8fafc !important;">
+    <div class="modal-content" onclick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Ventiler l'opération" tabindex="-1" style="max-width: 680px; width: 100%; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-container) !important; border: 1.5px solid rgba(168, 85, 247, 0.35) !important; border-radius: 16px; padding: 22px 24px; box-shadow: var(--neu-raised); color: var(--text-main) !important;">
 
       <!-- Header -->
-      <div style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 12px;">
+      <div style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-color); padding-bottom: 12px;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 34px; height: 34px; border-radius: 9px; background: rgba(168, 85, 247, 0.16); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+          <div style="width: 34px; height: 34px; border-radius: 9px; background: rgba(168, 85, 247, 0.16); color: var(--color-primary); border: 1px solid rgba(168, 85, 247, 0.35); display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
             <i class="fa-solid fa-code-branch"></i>
           </div>
           <div>
-            <h3 style="margin: 0; font-family: var(--font-title); font-size: 1.12rem; color: #ffffff !important; font-weight: 800;">
+            <h3 style="margin: 0; font-family: var(--font-title); font-size: 1.12rem; color: var(--text-main) !important; font-weight: 800;">
               Ventiler l'opération sur plusieurs comptes
             </h3>
-            <div style="font-size: 0.78rem; color: #94a3b8 !important; margin-top: 2px;">
+            <div style="font-size: 0.78rem; color: var(--text-muted) !important; margin-top: 2px;">
               Répartissez le montant exact (ex. capital + intérêts d'emprunt, cotisation + cours, part pro / perso).
             </div>
           </div>
@@ -2754,21 +2839,21 @@
           type="button"
           aria-label="Fermer"
           onclick={() => showSplitModal = false}
-          style="background: none; border: none; color: #94a3b8; font-size: 1.25rem; cursor: pointer; padding: 4px;"
+          style="background: none; border: none; color: var(--text-muted); font-size: 1.25rem; cursor: pointer; padding: 4px;"
         >✕</button>
       </div>
 
       <!-- Résumé de l'opération d'origine -->
-      <div style="flex-shrink: 0; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+      <div style="flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
         <div style="min-width: 0; flex: 1;">
-          <div style="font-weight: 700; color: #ffffff; font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={splitTargetTx.libelle}>
+          <div style="font-weight: 700; color: var(--text-main); font-size: 0.94rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title={splitTargetTx.libelle}>
             {cleanTransactionLibelle(splitTargetTx.rawLibelle || splitTargetTx.libelle, splitTargetTx)}
           </div>
-          <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">
             {formatDateFr(splitTargetTx.date)} &bull; {Number(splitTargetTx.debit || 0) > 0 ? 'Dépense' : 'Recette'}
           </div>
         </div>
-        <div style="font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; font-family: var(--font-title); color: {Number(splitTargetTx.debit || 0) > 0 ? '#f87171' : '#34d399'}; white-space: nowrap;">
+        <div style="font-weight: 800; font-size: 1.15rem; font-variant-numeric: tabular-nums; font-family: var(--font-title); color: {Number(splitTargetTx.debit || 0) > 0 ? 'var(--color-danger)' : 'var(--color-success)'}; white-space: nowrap;">
           {Number(splitTargetTx.debit || 0) > 0 ? '- ' : '+ '}{splitOriginalAmount.toFixed(2).replace('.', ',')} €
         </div>
       </div>
@@ -2776,16 +2861,16 @@
       <!-- Lignes de ventilation (scrollable) -->
       <div style="flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin-bottom: 14px;">
         {#each splitLines as line, idx (line.id)}
-          <div style="flex-shrink: 0; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
+          <div style="flex-shrink: 0; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #c084fc;">
+              <span style="font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-primary);">
                 Part {idx + 1}
               </span>
               {#if splitLines.length > 2}
                 <button
                   type="button"
                   onclick={() => removeSplitLine(idx)}
-                  style="background: none; border: none; color: #f87171; font-size: 0.74rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
+                  style="background: none; border: none; color: var(--color-danger); font-size: 0.74rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;"
                 >
                   <i class="fa-solid fa-trash-can" style="font-size: 0.68rem;"></i> Retirer
                 </button>
@@ -2794,11 +2879,11 @@
 
             <div style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 10px; align-items: end;">
               <div style="display: flex; flex-direction: column; gap: 4px;">
-                <label for="split-acc-{line.id}" style="font-size: 0.72rem; font-weight: 700; color: #94a3b8;">Compte comptable</label>
+                <label for="split-acc-{line.id}" style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">Compte comptable</label>
                 <select
                   id="split-acc-{line.id}"
                   bind:value={line.compte}
-                  style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14); background: #101c33; color: #ffffff; font-size: 0.82rem; font-weight: 600;"
+                  style="width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-size: 0.82rem; font-weight: 600;"
                 >
                   {#if Number(splitTargetTx.debit || 0) > 0}
                     <optgroup label="Dépenses & Charges">
@@ -2827,7 +2912,7 @@
               </div>
 
               <div style="display: flex; flex-direction: column; gap: 4px;">
-                <label for="split-amt-{line.id}" style="font-size: 0.72rem; font-weight: 700; color: #94a3b8;">Montant (€)</label>
+                <label for="split-amt-{line.id}" style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">Montant (€)</label>
                 <div style="display: flex; gap: 6px;">
                   <input
                     id="split-amt-{line.id}"
@@ -2835,7 +2920,7 @@
                     inputmode="decimal"
                     bind:value={line.amount}
                     placeholder="0,00"
-                    style="flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.14); background: #101c33; color: #ffffff; font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right;"
+                    style="flex: 1; min-width: 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-size: 0.86rem; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right;"
                   />
                   <button
                     type="button"
@@ -2853,7 +2938,7 @@
               type="text"
               bind:value={line.note}
               placeholder="Précision optionnelle (ex : Part capital, Intérêts, Cotisation annuelle, Part perso...)"
-              style="width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(0, 0, 0, 0.22); color: #e2e8f0; font-size: 0.78rem;"
+              style="width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border-color); background: var(--bg-card); color: var(--text-main); font-size: 0.78rem;"
             />
           </div>
         {/each}
@@ -2861,7 +2946,7 @@
         <button
           type="button"
           onclick={addSplitLine}
-          style="flex-shrink: 0; align-self: flex-start; padding: 7px 13px; border-radius: 8px; border: 1px dashed rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.08); color: #d8b4fe; font-size: 0.78rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;"
+          style="flex-shrink: 0; align-self: flex-start; padding: 7px 13px; border-radius: 8px; border: 1px dashed rgba(168, 85, 247, 0.45); background: rgba(168, 85, 247, 0.08); color: var(--color-primary); font-size: 0.78rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;"
         >
           <i class="fa-solid fa-plus"></i>
           <span>Ajouter une ligne</span>
@@ -2870,10 +2955,10 @@
 
       <!-- Bandeau d'équilibre temps réel + Rappel justificatif -->
       <div style="flex-shrink: 0; padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; background: {isSplitBalanced ? 'rgba(16, 185, 129, 0.12)' : splitRemaining < 0 ? 'rgba(239, 68, 68, 0.12)' : 'rgba(245, 158, 11, 0.1)'}; border: 1px solid {isSplitBalanced ? 'rgba(16, 185, 129, 0.4)' : splitRemaining < 0 ? 'rgba(239, 68, 68, 0.4)' : 'rgba(245, 158, 11, 0.35)'};">
-        <div style="font-size: 0.82rem; font-weight: 700; color: #e2e8f0;">
+        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-main);">
           Total ventilé : <span style="font-variant-numeric: tabular-nums;">{splitAllocatedTotal.toFixed(2).replace('.', ',')} €</span> / {splitOriginalAmount.toFixed(2).replace('.', ',')} €
         </div>
-        <div style="font-size: 0.82rem; font-weight: 800; color: {isSplitBalanced ? '#34d399' : splitRemaining < 0 ? '#f87171' : '#fbbf24'};">
+        <div style="font-size: 0.82rem; font-weight: 800; color: {isSplitBalanced ? 'var(--color-success)' : splitRemaining < 0 ? 'var(--color-danger)' : 'var(--color-warning)'};">
           {#if isSplitBalanced}
             <i class="fa-solid fa-circle-check"></i> Équilibré au centime près
           {:else if splitRemaining < 0}
@@ -2885,8 +2970,8 @@
       </div>
 
       <!-- Footer -->
-      <div style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 14px;">
-        <span style="font-size: 0.72rem; color: #94a3b8;">
+      <div style="flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-top: 1px solid var(--border-color); padding-top: 14px;">
+        <span style="font-size: 0.72rem; color: var(--text-muted);">
           <i class="fa-solid fa-shield-halved" style="color: #38bdf8; margin-right: 4px;"></i>
           Conservez le justificatif détaillé (facture, tableau d'amortissement…).
         </span>
@@ -2894,7 +2979,7 @@
           <button
             type="button"
             onclick={() => showSplitModal = false}
-            style="padding: 8px 16px; border-radius: 7px; color: #cbd5e1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.84rem; font-weight: 600; cursor: pointer;"
+            style="padding: 8px 16px; border-radius: 7px; color: var(--text-secondary); background: var(--bg-card); border: 1px solid var(--border-color); font-size: 0.84rem; font-weight: 600; cursor: pointer;"
           >
             Annuler
           </button>
@@ -2902,7 +2987,7 @@
             type="button"
             disabled={!isSplitValid}
             onclick={validerVentilation}
-            style="padding: 8px 18px; font-weight: 700; border: none; border-radius: 7px; font-size: 0.84rem; cursor: {isSplitValid ? 'pointer' : 'not-allowed'}; background: {isSplitValid ? '#7c3aed' : 'rgba(255, 255, 255, 0.08)'}; color: {isSplitValid ? '#ffffff' : '#64748b'}; box-shadow: {isSplitValid ? '0 4px 14px rgba(124, 58, 237, 0.35)' : 'none'};"
+            style="padding: 8px 18px; font-weight: 700; border: none; border-radius: 7px; font-size: 0.84rem; cursor: {isSplitValid ? 'pointer' : 'not-allowed'}; background: {isSplitValid ? '#7c3aed' : 'var(--bg-subtle)'}; color: {isSplitValid ? '#ffffff' : 'var(--text-muted)'}; box-shadow: {isSplitValid ? '0 4px 14px rgba(124, 58, 237, 0.35)' : 'none'};"
           >
             Valider la ventilation
           </button>
@@ -2970,8 +3055,9 @@
           {@const sug = getSuggestionForTx(selectedTxForCategorization)}
           {#if sug}
             <div style="margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: rgba(79, 70, 229, 0.08); border: 1px solid rgba(79, 70, 229, 0.22); padding: 7px 11px; border-radius: 10px;">
-              <div style="font-size: 0.8rem;">
+              <div style="font-size: 0.8rem; min-width: 0;">
                 <span style="color: var(--text-muted); font-weight: 600;">Suggestion : </span>
+                <span class="tito-num" style="display: inline-block; margin: 0 5px 0 3px; padding: 1px 7px; border-radius: 8px; background: rgba(79, 70, 229, 0.14); color: var(--color-primary); font-weight: 800; font-size: 0.76rem;">{sug?.compte}</span>
                 <strong style="color: var(--text-main);">{sug?.label}</strong>
               </div>
               <button 
@@ -3217,8 +3303,8 @@
         <button 
           type="button" 
           onclick={() => showCategorizeModal = false} 
-          style="padding: 8px 16px; border-radius: 7px; color: #cbd5e1 !important; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease;"
-          onmouseenter={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.1)'; e.currentTarget.style.color = '#ffffff'; }}
+          style="padding: 8px 16px; border-radius: 7px; color: var(--text-secondary) !important; background: var(--bg-card); border: 1px solid var(--border-color); font-size: 0.84rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease;"
+          onmouseenter={(e) => { e.currentTarget.style.background = 'var(--bg-subtle)'; e.currentTarget.style.color = 'var(--text-main)'; }}
           onmouseleave={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)'; e.currentTarget.style.color = '#cbd5e1'; }}
         >
           Annuler
@@ -4177,6 +4263,34 @@
     gap: 10px;
     width: 100%;
     box-sizing: border-box;
+  }
+
+  .categorized-split-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--text-secondary);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .categorized-split-filter:hover {
+    border-color: var(--border-hover);
+    color: var(--text-main);
+  }
+
+  .categorized-split-filter.active {
+    background: rgba(139, 92, 246, 0.12);
+    border-color: rgba(139, 92, 246, 0.4);
+    color: #7c3aed;
+    box-shadow: var(--neu-inset);
   }
   .categorized-filter-item {
     display: flex;

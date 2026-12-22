@@ -64,10 +64,11 @@ export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId
     const cleanInfo = Categorizer.extraireMotClePropre(tx.info || '');
     const sens = tx.debit > 0 ? 'D' : 'C';
     const groupKey = `${cleanLib}|${cleanInfo}|${sens}`;
-    if (!groups.has(groupKey)) {
+    const existingGroup = groups.get(groupKey);
+    if (!existingGroup) {
       groups.set(groupKey, { rep: tx, members: [tx] });
     } else {
-      groups.get(groupKey).members.push(tx);
+      existingGroup.members.push(tx);
     }
   }
 
@@ -106,7 +107,7 @@ export async function analyzeUnknownWithAI(unknownTxs, model, planList, entityId
 
     if (Array.isArray(data?.results)) {
       const allowedCodes = new Set(compactPlan.map((p) => p.compte));
-      const byRepId = new Map(data.results.map((r) => [String(r.id), r]));
+      const byRepId = new Map(data.results.map((/** @type {any} */ r) => [String(r.id), r]));
       // Propager chaque résultat à toutes les opérations du même groupe + validation plan/signe !
       for (const { rep, members } of chunk) {
         const repRes = byRepId.get(String(rep.id));

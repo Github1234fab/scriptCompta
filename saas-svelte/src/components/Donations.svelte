@@ -15,8 +15,10 @@
   let montant = $state('');
 
   let showCerfaModal = $state(false);
+  /** @type {any | null} */
   let activeDonor = $state(null);
 
+  /** @param {any} e */
   function handleSubmit(e) {
     e.preventDefault();
     if (!nom || !montant) return;
@@ -68,6 +70,7 @@
     showToast('Don enregistré ! Reçu fiscal prêt dans le tableau.');
   }
 
+  /** @param {any} d */
   function openCerfaModal(d) {
     activeDonor = d;
     showCerfaModal = true;
@@ -81,8 +84,9 @@
   function confirmerEnregistrementRecu() {
     if (!requirePremium("L'enregistrement du reçu fiscal Cerfa")) return;
     if (activeDonor) {
+      const donorId = activeDonor.id;
       const list = $donors.map(d => {
-        if (d.id === activeDonor.id) {
+        if (d.id === donorId) {
           return { ...d, recuGenere: true };
         }
         return d;

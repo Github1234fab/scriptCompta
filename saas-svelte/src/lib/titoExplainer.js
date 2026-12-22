@@ -232,7 +232,9 @@ export function getTitoRowExplanation(tx, entityModel = 'micro', suggestion = nu
   const model = entityModel || 'micro';
   const compte = String(suggestion?.compte || (tx?.compteAttribué !== '699' ? tx?.compteAttribué : '') || '');
   const baseKey = compte.slice(0, 4) in TITO_ACCOUNT_KNOWLEDGE ? compte.slice(0, 4) : compte.slice(0, 3);
-  const entry = TITO_ACCOUNT_KNOWLEDGE[baseKey];
+  /** @type {Record<string, any>} */
+  const knowledgeIndex = TITO_ACCOUNT_KNOWLEDGE;
+  const entry = knowledgeIndex[baseKey];
 
   const isCertain =
     tx?.statut === 'attribue' ||

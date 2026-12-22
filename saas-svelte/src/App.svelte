@@ -31,6 +31,7 @@
   import HelpGuideModal from './components/HelpGuideModal.svelte';
   import CguModal from './components/CguModal.svelte';
   import DeleteStructureModal from './components/DeleteStructureModal.svelte';
+  import ConfirmDialog from './components/ConfirmDialog.svelte';
   import TitoChatDrawer from './components/TitoChatDrawer.svelte';
   import VideoTutorialDrawer from './components/VideoTutorialDrawer.svelte';
   import Header from './components/Header.svelte';
@@ -50,6 +51,16 @@
   let entityModelInput = $state('all');
 
   let isFirstLaunch = $derived($entities.length === 0);
+
+  // Type du toast (retour d'action) : succès ✓, erreur/alerte, ou information
+  let toastKind = $derived.by(() => {
+    const m = String($toastMessage || '');
+    if (/^\s*✓/.test(m)) return 'success';
+    if (/(erreur|impossible|pas de connexion|échou|refus|invalide|atteinte|bloqu|non reconnu|vide|introuvable)/i.test(m)) {
+      return 'error';
+    }
+    return 'info';
+  });
 
   // Synchronisation utilisateur Firestore
   $effect(() => {
@@ -174,32 +185,38 @@
   let popoverLeft = $state(0);
   let popoverAbove = $state(false);
 
-  let tourSteps = $derived([
+  let tourSteps = $derived(([
     {
-      targetId: 'menu-dashboard',
+      targetId: 'tour-dashboard',
       view: 'dashboard',
-      title: '1. Accueil · Panorama instantané',
+      title: 'Accueil · Panorama instantané',
       text: "Votre tableau de bord en direct. Suivez votre solde de trésorerie au centime près et visualisez en un clin d'œil le résultat de votre exercice (excédent ou déficit)."
     },
     {
-      targetId: 'menu-categorize',
+      targetId: 'tour-categorize',
       view: 'categorize',
-      title: '2. Libellés & Attribution',
-      text: "Importez vos relevés bancaires en CSV. ScriptCompta classe automatiquement vos opérations dans les bons comptes comptables et mémorise vos choix dans un dictionnaire intelligent."
+      title: 'Import & Attribution',
+      text: "Importez vos relevés bancaires en CSV. Tito classe automatiquement vos opérations dans les bons comptes comptables et mémorise vos choix dans des règles apprises."
+    },
+    {
+      targetId: 'tour-operations',
+      view: 'operations',
+      title: 'Vos opérations classées',
+      text: "Retrouvez ici toutes vos opérations déjà classées : filtrez par compte, recherchez, modifiez un compte ou ventilez une opération sur plusieurs comptes."
     },
     ...(accountingModel === 'asso' ? [{
-      targetId: 'menu-activity',
+      targetId: 'tour-activity',
       view: 'activity',
-      title: '3. Gestion des recettes',
+      title: 'Gestion des recettes',
       text: "Pilotez vos adhésions, cotisations et forfaits : visualisez les encaissements sous les comptes 756/706 ou importez votre propre fichier CSV pour le suivi des paiements."
     }] : []),
     {
-      targetId: 'menu-books',
+      targetId: 'tour-books',
       view: 'books',
-      title: `${accountingModel === 'asso' ? '4' : '3'}. Vos Obligations comptables`,
+      title: 'Vos Obligations comptables',
       text: "Tous vos registres légaux (Grand Livre, Livre-Journal, Balance et Fichier FEC normé DGFiP) sont générés automatiquement, prêts pour votre expert-comptable ou l'AG."
     }
-  ]);
+  ]).map((step, index) => ({ ...step, title: `${index + 1}. ${step.title}` })));
 
   // Count pending transactions
   let pendingTxBadgeCount = $derived($transactions.filter(
@@ -315,6 +332,10 @@
     document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
 
     if (!target) {
+      // Cible introuvable (ex. écran masqué) : on centre l'infobulle pour que le guide reste utilisable
+      popoverLeft = Math.max(16, Math.round((window.innerWidth - 340) / 2));
+      popoverTop = window.scrollY + 120;
+      popoverAbove = false;
       return;
     }
 
@@ -448,11 +469,16 @@
 {#if $toastMessage}
   <div 
     class="toast-floating-container" 
-    style="position: fixed; bottom: 28px; right: 28px; z-index: 9999999; animation: slideUpToast 0.25s cubic-bezier(0.16, 1, 0.3, 1);"
+    style="position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 9999999; max-width: min(560px, calc(100vw - 32px)); animation: toastFadeIn 0.22s ease-out;"
   >
     <div 
-      style="background: #0f172a; color: #ffffff; padding: 14px 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.15); display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 0.92rem; max-width: 480px;"
+      style="background: #0f172a; color: #ffffff; padding: 14px 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); border: 1px solid {toastKind === 'error' ? 'rgba(251, 191, 36, 0.5)' : toastKind === 'success' ? 'rgba(52, 211, 153, 0.5)' : 'rgba(255,255,255,0.15)'}; display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 0.92rem; max-width: 480px;"
     >
+      <i
+        class="fa-solid {toastKind === 'success' ? 'fa-circle-check' : toastKind === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info'}"
+        style="font-size: 1.05rem; flex-shrink: 0; color: {toastKind === 'success' ? '#34d399' : toastKind === 'error' ? '#fbbf24' : '#93c5fd'};"
+        aria-hidden="true"
+      ></i>
       <div style="flex: 1; line-height: 1.4;">{$toastMessage}</div>
       <button 
         type="button" 
@@ -519,6 +545,7 @@
 {/if}
 
 <DeleteStructureModal />
+<ConfirmDialog />
 <HelpGuideModal {startTour} />
 <CguModal />
 <TitoCompanion />
@@ -526,6 +553,11 @@
 <style>
   .tito-screen-transition {
     animation: titoScreenEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes toastFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
   .view-loading {

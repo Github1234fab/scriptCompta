@@ -1,7 +1,7 @@
 <script>
   /**
    * Custom Tito 3D-clay SVG mood faces — unified warm honey-clay character.
-   * @type {'happy' | 'ugh' | 'okay' | 'cry' | 'proud'}
+   * @type {{ mood?: 'happy' | 'ugh' | 'okay' | 'cry' | 'proud', size?: number }}
    */
   let { mood = 'happy', size = 32 } = $props();
 </script>

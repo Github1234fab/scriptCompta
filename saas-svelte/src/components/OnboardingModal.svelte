@@ -15,6 +15,7 @@
   let siretInput = $state('');
   let isPendingRegistration = $state(false);
   let isVerifyingSiret = $state(false);
+  /** @type {{ valid: boolean, error?: string, company?: any } | null} */
   let siretVerificationResult = $state(null);
   let siretBlockReason = $state('');
   let selectedModel = $state('micro');
@@ -62,7 +63,7 @@
       isVerifyingSiret = true;
 
       // 1. Contrôle anti-abus d'unicité Firestore
-      const availability = await checkSiretTrialAvailability(cleaned, $currentUser?.uid, $isPremium);
+      const availability = await checkSiretTrialAvailability(cleaned, $currentUser?.uid || '', $isPremium);
       if (!availability.allowed) {
         isVerifyingSiret = false;
         siretBlockReason = availability.reason || "Ce numéro SIRET a déjà bénéficié d'un essai gratuit.";
@@ -93,6 +94,13 @@
     e.preventDefault();
     if (!nameInput.trim()) return;
 
+    // Formule gratuite : une seule structure autorisée
+    if (!$isPremium && $entities.length >= 1) {
+      showToast('Votre formule gratuite inclut une seule structure. Passez en formule Illimitée pour en ajouter une autre.');
+      showUpgradeModal.set(true);
+      return;
+    }
+
     const cleanedSiret = cleanSiret(siretInput);
 
     // Validation du SIRET si l'utilisateur l'a renseigné
@@ -114,7 +122,7 @@
         }
       }
 
-      const availability = await checkSiretTrialAvailability(cleanedSiret, $currentUser?.uid, $isPremium);
+      const availability = await checkSiretTrialAvailability(cleanedSiret, $currentUser?.uid || '', $isPremium);
       if (!availability.allowed) {
         siretBlockReason = availability.reason || "Ce SIRET a déjà bénéficié d'un essai gratuit.";
         showToast(siretBlockReason);

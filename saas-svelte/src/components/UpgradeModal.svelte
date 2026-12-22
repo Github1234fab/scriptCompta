@@ -161,13 +161,27 @@
     color: #38bdf8;
     background: rgba(56, 189, 248, 0.12);
     border: 1px solid rgba(56, 189, 248, 0.25);
-    padding: 3px 10px;
-    border-radius: 9999px;
-    margin-top: 6px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    margin-top: 8px;
     font-weight: 600;
     display: inline-flex;
-    align-items: center;
-    gap: 6px;
+    align-items: flex-start;
+    gap: 8px;
+    max-width: 100%;
+    text-align: left;
+    line-height: 1.35;
+    box-sizing: border-box;
+  }
+
+  .split-payment-hint i {
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .split-payment-hint span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .perks-box {

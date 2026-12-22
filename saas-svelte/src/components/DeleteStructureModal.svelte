@@ -11,7 +11,15 @@
   let confirmInput = $state('');
   let isDeleting = $state(false);
 
-  let target = $derived($structureToDelete);
+  // Robustesse : accepte un id (texte) ou l'objet structure complet
+  let target = $derived.by(() => {
+    const t = $structureToDelete;
+    if (!t) return null;
+    if (typeof t === 'string') {
+      return $entities.find((/** @type {any} */ e) => e.id === t) || { id: t, name: 'Structure', model: '' };
+    }
+    return t;
+  });
   let modelObj = $derived(target ? (MANAGEMENT_MODELS[target.model] || MANAGEMENT_MODELS.micro) : null);
   let isConfirmValid = $derived(confirmInput.trim().toUpperCase() === 'SUPPRIMER');
 
@@ -414,5 +422,95 @@
     opacity: 0.4;
     cursor: not-allowed;
     box-shadow: none;
+  }
+
+  /* ── Thème clair : la modale était conçue en couleurs sombres en dur ── */
+  :root[data-theme="light"] .modal-backdrop {
+    background: rgba(15, 23, 42, 0.45);
+  }
+
+  :root[data-theme="light"] .modal-card {
+    background: #ffffff;
+    border-color: rgba(239, 68, 68, 0.35);
+    box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35), 0 0 35px rgba(239, 68, 68, 0.08);
+    color: #0f172a;
+  }
+
+  :root[data-theme="light"] .modal-header {
+    border-bottom-color: rgba(15, 23, 42, 0.08);
+  }
+
+  :root[data-theme="light"] .modal-title {
+    color: #0f172a;
+  }
+
+  :root[data-theme="light"] .btn-close {
+    color: #64748b;
+  }
+
+  :root[data-theme="light"] .btn-close:hover {
+    background: rgba(15, 23, 42, 0.06);
+    color: #0f172a;
+  }
+
+  :root[data-theme="light"] .target-card {
+    background: #f8fafc;
+    border-color: rgba(15, 23, 42, 0.08);
+  }
+
+  :root[data-theme="light"] .target-name {
+    color: #0f172a;
+  }
+
+  :root[data-theme="light"] .target-id {
+    color: #64748b;
+  }
+
+  :root[data-theme="light"] .target-badge {
+    color: #0369a1;
+    background: rgba(14, 165, 233, 0.12);
+    border-color: rgba(14, 165, 233, 0.3);
+  }
+
+  :root[data-theme="light"] .warning-box {
+    background: rgba(239, 68, 68, 0.06);
+    border-color: rgba(239, 68, 68, 0.25);
+  }
+
+  :root[data-theme="light"] .warning-title {
+    color: #b91c1c;
+  }
+
+  :root[data-theme="light"] .warning-list {
+    color: #334155;
+  }
+
+  :root[data-theme="light"] .confirm-label {
+    color: #475569;
+  }
+
+  :root[data-theme="light"] .confirm-label strong {
+    color: #dc2626;
+  }
+
+  :root[data-theme="light"] .confirm-input {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.15);
+    color: #0f172a;
+  }
+
+  :root[data-theme="light"] .modal-footer {
+    background: #f8fafc;
+    border-top-color: rgba(15, 23, 42, 0.08);
+  }
+
+  :root[data-theme="light"] .btn-cancel {
+    border-color: rgba(15, 23, 42, 0.14);
+    color: #334155;
+  }
+
+  :root[data-theme="light"] .btn-cancel:hover:not(:disabled) {
+    background: rgba(15, 23, 42, 0.05);
+    color: #0f172a;
   }
 </style>

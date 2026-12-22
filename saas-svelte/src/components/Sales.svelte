@@ -1,5 +1,5 @@
 <script>
-  import { activeEntityId, entities, transactions, planComptable, updateTransactions, showToast, formatDateFr } from '../lib/store.js';
+  import { activeEntityId, entities, transactions, planComptable, updateTransactions, showToast, formatDateFr, askConfirm } from '../lib/store.js';
 
   let editingAccountRowId = $state('');
 
@@ -384,9 +384,16 @@
   }
 
   /** @param {string} id */
-  function deleteSession(id) {
+  async function deleteSession(id) {
     const s = sessions.find((x) => x.id === id);
-    if (!s || !confirm(`Supprimer « ${s.name} » et toutes ses lignes ?`)) return;
+    if (!s) return;
+    const ok = await askConfirm({
+      title: 'Supprimer ce dossier ?',
+      message: `Le dossier « ${s.name} » et toutes ses lignes seront supprimés.`,
+      confirmLabel: 'Supprimer le dossier',
+      cancelLabel: 'Garder'
+    });
+    if (!ok) return;
     const next = sessions.filter((x) => x.id !== id);
     sessions = next;
     saveSessions($activeEntityId, next);
@@ -795,7 +802,8 @@
         return;
       }
 
-      const { lines: finalWitness, aggregated, originalCount } = aggregateWitnessIfLarge(imported, 30);
+      // Rapprochement ligne par ligne : on n'agrège qu'au-delà de 500 lignes (protection mémoire/UI)
+      const { lines: finalWitness, aggregated, originalCount } = aggregateWitnessIfLarge(imported, 500);
       const autoBankLines =
         activeSession.lines.length === 0 ? getBankSalesForEntity() : activeSession.lines;
 

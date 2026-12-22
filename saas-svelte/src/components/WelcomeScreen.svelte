@@ -87,6 +87,13 @@
     e.preventDefault();
     if (!nameInput.trim() || !selectedModel) return;
 
+    // Formule gratuite : une seule structure autorisée
+    if (!$isPremium && $entities.length >= 1) {
+      showToast('Votre formule gratuite inclut une seule structure. Passez en formule Illimitée pour en ajouter une autre.');
+      showUpgradeModal.set(true);
+      return;
+    }
+
     const cleanedSiret = cleanSiret(siretInput);
 
     // Validation du SIRET si l'utilisateur l'a renseigné

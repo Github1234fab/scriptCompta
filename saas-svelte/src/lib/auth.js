@@ -31,6 +31,7 @@ const cachedUser = (() => {
 export const currentUser = writable(cachedUser);
 export const authInitialized = writable(false);
 export const authLoading = writable(false);
+/** @type {import('svelte/store').Writable<string | null>} */
 export const authError = writable(null);
 
 onAuthStateChanged(
@@ -175,7 +176,11 @@ function getFriendlyErrorMessage(err) {
     case 'auth/invalid-email':
       return 'L’adresse e-mail saisie n’est pas valide.';
     case 'auth/weak-password':
-      return 'Le mot de passe doit comporter au moins 6 caractères.';
+      return 'Le mot de passe doit comporter au moins 8 caractères, avec majuscule, minuscule, chiffre et symbole.';
+    case 'auth/network-request-failed':
+      return 'Pas de connexion internet. Vérifiez votre réseau puis réessayez.';
+    case 'auth/internal-error':
+      return 'Le service de connexion est momentanément indisponible. Réessayez dans un instant.';
     case 'auth/user-not-found':
     case 'auth/wrong-password':
     case 'auth/invalid-credential':

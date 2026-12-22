@@ -25,6 +25,8 @@ export const FREE_TIER_MAX_TRANSACTIONS = 60;
 export const userProfile = writable({
   plan: 'free', // 'free' | 'premium'
   role: 'user', // 'user' | 'admin'
+  email: '',
+  isPaid: false,
   subscriptionStatus: 'inactive',
   structuresCount: 0
 });
@@ -61,6 +63,7 @@ export const showCguModal = writable(false);
 export const showDeleteStructureModal = writable(false);
 export const structureToDelete = writable(null); // { id: string, name: string, model: string }
 
+/** @param {any} structure */
 export function openDeleteStructureModal(structure) {
   structureToDelete.set(structure);
   showDeleteStructureModal.set(true);
@@ -125,6 +128,7 @@ export function setAppTheme(t) {
 
 // État global du copilote pédagogique "Demander à Tito" (accessible sur tous les écrans)
 export const showTitoChatDrawer = writable(false);
+/** @type {import('svelte/store').Writable<any>} */
 export const focusedChatTx = writable(null);
 export const titoChatMessages = writable([
   {
@@ -185,6 +189,11 @@ export const toastMessage = writable('');
 export const activeTxId = writable(null); // Active transaction in categorization panel
 
 // Helper sécurisé pour la lecture LocalStorage
+/**
+ * @param {string} key
+ * @param {any} [fallback]
+ * @returns {any}
+ */
 export function safeGetJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -198,6 +207,8 @@ export function safeGetJson(key, fallback) {
 }
 
 // Helper pour formater une date au format français JJ/MM/AAAA
+/** @param {any} dateVal
+ * @returns {string} */
 export function formatDateFr(dateVal) {
   if (!dateVal) return '';
   const str = String(dateVal).trim();
@@ -219,6 +230,8 @@ export function formatDateFr(dateVal) {
 /**
  * Nettoie et sécurise les transactions pour éliminer toute corruption d'importation
  * (ex: date de carte bancaire '040926' ou '110926' parsée en crédit, ou débits/crédits simultanés).
+ * @param {any} txList
+ * @returns {any[]}
  */
 export function sanitizeTransactions(txList) {
   if (!Array.isArray(txList)) return [];
@@ -263,6 +276,7 @@ export function sanitizeTransactions(txList) {
 }
 
 // Entities (Multi-structure)
+/** @type {any[]} */
 const DEFAULT_ENTITIES = [];
 
 const savedEntities = safeGetJson('saas_compta_entities', null);
@@ -382,22 +396,31 @@ export const MANAGEMENT_MODELS = {
 };
 
 // Entity-specific states
+/** @type {import('svelte/store').Writable<any[]>} */
 export const transactions = writable([]);
 export const initialBankBalance = writable(0);
 export const closingMonth = writable(12);
 export const fiscalStartDate = writable('');
 export const fiscalEndDate = writable('');
+/** @type {import('svelte/store').Writable<any[]>} */
 export const planComptable = writable([]);
+/** @type {import('svelte/store').Writable<any[]>} */
 export const rules = writable([]);
+/** @type {import('svelte/store').Writable<any[]>} */
 export const members = writable([]);
+/** @type {import('svelte/store').Writable<any[]>} */
 export const products = writable([]);
+/** @type {import('svelte/store').Writable<any[]>} */
 export const donors = writable([]);
+/** @type {import('svelte/store').Writable<any[]>} */
 export const bills = writable([]);
 
 // Variable globale pour gérer l'abonnement Firestore unique de la structure active
+/** @type {null | (() => void)} */
 let currentStructureUnsub = null;
 
 // Explicit load function
+/** @param {string} entityId */
 export function loadEntityData(entityId) {
   if (!entityId || entityId === 'undefined') return;
 
@@ -536,6 +559,12 @@ export function loadEntityData(entityId) {
 loadEntityData(get(activeEntityId));
 
 // Persistance permanente des métadonnées CSV (Local + Firestore)
+/**
+ * @param {string} entId
+ * @param {any} headers
+ * @param {string} [fileName]
+ * @param {string} [rawText]
+ */
 export function saveCsvMetadata(entId, headers, fileName = '', rawText = '') {
   if (!entId) return;
   if (Array.isArray(headers) && headers.length > 0) {
@@ -575,6 +604,7 @@ export function clearAllLocalComptaData() {
 }
 
 // Nettoyage ciblé du cache LocalStorage lié à une entité spécifique
+/** @param {string} entityId */
 export function clearEntityLocalData(entityId) {
   if (!entityId) return;
   try {
@@ -592,6 +622,7 @@ export function clearEntityLocalData(entityId) {
 }
 
 // Suppression complète d'une entité (Firestore + LocalStorage + Stores)
+/** @param {string} entityId */
 export async function deleteEntity(entityId) {
   if (!entityId) return false;
   
@@ -654,12 +685,16 @@ export function resetAllStores() {
   fiscalEndDate.set('');
   userProfile.set({
     plan: 'free',
+    role: 'user',
+    email: '',
+    isPaid: false,
     subscriptionStatus: 'inactive',
     structuresCount: 0
   });
 }
 
 // Explicit update functions that also persist to LocalStorage
+/** @param {string} id */
 export function updateActiveEntityId(id) {
   if (!id) {
     activeEntityId.set('');
@@ -671,11 +706,13 @@ export function updateActiveEntityId(id) {
   loadEntityData(id);
 }
 
+/** @param {any} val */
 export function updateEntities(val) {
   entities.set(val);
   localStorage.setItem('saas_compta_entities', JSON.stringify(val));
 }
 
+/** @param {any[]} val */
 export function updateTransactions(val) {
   const entId = get(activeEntityId);
   if (!entId) return;
@@ -695,6 +732,7 @@ export function updateTransactions(val) {
   }
 }
 
+/** @param {any} val */
 export function updateInitialBankBalance(val) {
   const num = typeof val === 'number' ? val : (parseFloat(String(val).replace(/\s/g, '').replace(',', '.')) || 0);
   initialBankBalance.set(num);
@@ -714,6 +752,7 @@ export function updateInitialBankBalance(val) {
   }
 }
 
+/** @param {any} val */
 export function updateClosingMonth(val) {
   closingMonth.set(val);
   const entId = get(activeEntityId);
@@ -724,6 +763,10 @@ export function updateClosingMonth(val) {
   }
 }
 
+/**
+ * @param {any} startVal
+ * @param {any} endVal
+ */
 export function updateFiscalPeriod(startVal, endVal) {
   fiscalStartDate.set(startVal || '');
   fiscalEndDate.set(endVal || '');
@@ -739,6 +782,7 @@ export function updateFiscalPeriod(startVal, endVal) {
   }
 }
 
+/** @param {any[]} val */
 export function updatePlanComptable(val) {
   planComptable.set(val);
   const entId = get(activeEntityId);
@@ -749,6 +793,7 @@ export function updatePlanComptable(val) {
   }
 }
 
+/** @param {any[]} val */
 export function updateRules(val) {
   rules.set(val);
   const entId = get(activeEntityId);
@@ -759,6 +804,7 @@ export function updateRules(val) {
   }
 }
 
+/** @param {any[]} val */
 export function updateMembers(val) {
   members.set(val);
   const entId = get(activeEntityId);
@@ -769,6 +815,7 @@ export function updateMembers(val) {
   }
 }
 
+/** @param {any[]} val */
 export function updateProducts(val) {
   products.set(val);
   const entId = get(activeEntityId);
@@ -779,6 +826,7 @@ export function updateProducts(val) {
   }
 }
 
+/** @param {any[]} val */
 export function updateDonors(val) {
   donors.set(val);
   const entId = get(activeEntityId);
@@ -789,6 +837,7 @@ export function updateDonors(val) {
   }
 }
 
+/** @param {any[]} val */
 export function updateBills(val) {
   bills.set(val);
   const entId = get(activeEntityId);
@@ -800,13 +849,40 @@ export function updateBills(val) {
 }
 
 // Notification / Toast flottant temporaire
+/** @type {null | ReturnType<typeof setTimeout>} */
 let toastTimer = null;
+/** @param {string} message */
 export function showToast(message) {
   toastMessage.set(message);
   if (toastTimer) clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastMessage.set('');
-  }, 3500);
+  }, 5000);
+}
+
+// Boîte de confirmation in-app (remplace window.confirm, illisible et non stylé)
+/**
+ * @typedef {{ title: string, message: string, confirmLabel: string, cancelLabel: string, danger: boolean, resolve: (confirmed: boolean) => void }} ConfirmDialogState
+ */
+/** @type {import('svelte/store').Writable<ConfirmDialogState | null>} */
+export const confirmDialog = writable(null);
+
+/**
+ * Demande une confirmation à l'utilisateur (boîte centrée).
+ * @param {{ title: string, message: string, confirmLabel?: string, cancelLabel?: string, danger?: boolean }} options
+ * @returns {Promise<boolean>}
+ */
+export function askConfirm(options) {
+  return new Promise((resolve) => {
+    confirmDialog.set({
+      title: options?.title || 'Confirmer',
+      message: options?.message || '',
+      confirmLabel: options?.confirmLabel || 'Confirmer',
+      cancelLabel: options?.cancelLabel || 'Annuler',
+      danger: options?.danger !== false,
+      resolve
+    });
+  });
 }
 
 // Assainissement proactif au démarrage de toutes les structures stockées dans le cache

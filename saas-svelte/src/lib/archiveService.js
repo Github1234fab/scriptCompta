@@ -18,6 +18,10 @@ const crcTable = (() => {
   return table;
 })();
 
+/**
+ * @param {Uint8Array} bytes
+ * @returns {number}
+ */
 function crc32(bytes) {
   let crc = -1;
   for (let i = 0; i < bytes.length; i++) {
@@ -107,7 +111,7 @@ export function buildZipBlob(files) {
   ev.setUint32(16, cdOffset, true);    // Offset of central dir
   ev.setUint16(20, 0, true);           // Comment length
 
-  return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+  return new Blob(/** @type {BlobPart[]} */ ([...localParts, ...centralParts, eocd]), { type: 'application/zip' });
 }
 
 /**

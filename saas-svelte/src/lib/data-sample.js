@@ -100,9 +100,9 @@ export const DEMO_CSV_DATA = `Date;Libelle;Montant
 02/09/2026;ABONNEMENT INTERNET ORANGE;-34,99`;
 
 export const GLOSSARY_DATA = [
-  { term: 'Compte 706', def: 'Honoraires et prestations de services' },
-  { term: 'Compte 707', def: 'Ventes de marchandises physiques' },
-  { term: 'Compte 756', def: 'Cotisations des adhérents' },
-  { term: 'Compte 606', def: 'Achats de fournitures et petits équipements' },
-  { term: 'Compte 613', def: 'Loyers et locations de salles' }
+  { term: 'Compte 706', trad: 'ce que vous encaissez pour votre travail', def: 'Honoraires et prestations de services' },
+  { term: 'Compte 707', trad: 'ce que vous encaissez en vendant des objets', def: 'Ventes de marchandises physiques' },
+  { term: 'Compte 756', trad: 'l\u2019argent que les adhérents versent pour leur adhésion', def: 'Cotisations des adhérents' },
+  { term: 'Compte 606', trad: 'ce que vous achetez pour faire tourner la structure (papier, petit matériel…)', def: 'Achats de fournitures et petits équipements' },
+  { term: 'Compte 613', trad: 'ce que vous payez pour louer un local ou une salle', def: 'Loyers et locations de salles' }
 ];
