@@ -6,7 +6,6 @@
     entities,
     transactions,
     initialBankBalance,
-    titoGuideEnabled,
     categorizeSearchJump,
     titoLiveStatus,
     activeGestionSubTab,
@@ -197,20 +196,11 @@
     }
   });
 
-  let manualOpen = $state(false);
-
-  // Guide actif : la bulle suit la logique par écran. Guide coupé : seul l'avatar (notifications) reste, ouvert à la demande.
   let isBubbleOpen = $derived(
-    $titoGuideEnabled
-      ? (isMobile ? mobileOpenForView === contextKey : dismissedForView !== contextKey)
-      : manualOpen
+    isMobile ? mobileOpenForView === contextKey : dismissedForView !== contextKey
   );
 
   function toggleBubble() {
-    if (!$titoGuideEnabled) {
-      manualOpen = !manualOpen;
-      return;
-    }
     if (isMobile) {
       mobileOpenForView = isBubbleOpen ? '' : contextKey;
     } else {
@@ -219,10 +209,6 @@
   }
 
   function closeBubble() {
-    if (!$titoGuideEnabled) {
-      manualOpen = false;
-      return;
-    }
     if (isMobile) {
       mobileOpenForView = '';
     } else {
@@ -411,18 +397,17 @@
   });
 </script>
 
-{#if $titoGuideEnabled || unreadCount > 0 || hasAlert}
-  <aside class="tito-companion" aria-label="Guide Tito">
+<aside class="tito-companion" aria-label="Guide Tito">
     {#if isBubbleOpen}
       <div class="tito-bubble" class:is-large={notifOpen} style="opacity: {panelOpacity};">
         <div class="tito-bubble-head">
           <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-            <span class="tito-bubble-role">Tito · {$titoGuideEnabled ? 'guide & notifications' : 'notifications'}</span>
+            <span class="tito-bubble-role">Tito · guide & notifications</span>
             <span class="tito-bubble-title">
               {#if $titoLiveStatus?.busy}
                 <i class="fa-solid fa-circle-notch fa-spin" style="margin-right: 6px; color: var(--color-accent, #4f46e5);"></i>
               {/if}
-              {$titoLiveStatus?.title || ($titoGuideEnabled ? guide.title : 'Notifications Tito')}
+              {$titoLiveStatus?.title || guide.title}
             </span>
           </div>
           <div class="tito-bubble-tools">
@@ -505,9 +490,7 @@
           </div>
         {/if}
 
-        {#if $titoGuideEnabled}
-          <p class="tito-bubble-text">{$titoLiveStatus?.text || guide.text}</p>
-        {/if}
+        <p class="tito-bubble-text">{$titoLiveStatus?.text || guide.text}</p>
 
         {#if (guide.hasDiag && showDeepDiag) || ($activeView === 'categorize' && showDuplicatesList)}
           <div class="tito-diag-box">
@@ -560,7 +543,6 @@
           </div>
         {/if}
 
-        {#if $titoGuideEnabled}
         <div class="tito-bubble-foot">
           {#if guide.hasDiag}
             <button
@@ -593,7 +575,6 @@
             </button>
           {/if}
         </div>
-        {/if}
       </div>
     {/if}
 
@@ -616,7 +597,6 @@
       {/if}
     </button>
   </aside>
-{/if}
 
 <style>
   .tito-companion {

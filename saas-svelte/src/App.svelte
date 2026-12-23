@@ -512,7 +512,9 @@
 <ConfirmDialog />
 <HelpGuideModal {startTour} />
 <CguModal />
-<TitoCompanion />
+{#if $currentUser && !isFirstLaunch}
+  <TitoCompanion />
+{/if}
 
 <style>
   .tito-screen-transition {

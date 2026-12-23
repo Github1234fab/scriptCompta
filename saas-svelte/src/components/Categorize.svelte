@@ -1834,18 +1834,55 @@
   // Helper to find similar pending transactions sharing vendor / label words
   /** @param {any} targetTx */
   function trouverOpérationsSimilaires(targetTx) {
-    if (!targetTx || !targetTx.libelle || isBatchOperation(targetTx)) return [];
+    if (!targetTx || !targetTx.libelle) return [];
+    const norm = (/** @type {any} */ v) => Categorizer.normaliserTexte(v || '');
     const sameSense = (/** @type {any} */ t) => (t.debit > 0) === (targetTx.debit > 0);
-    const kw = Categorizer.normaliserTexte(targetTx.libelle).split(' ')[0];
+    const targetNorm = norm(targetTx.libelle);
+
+    // Opérations « lot » (remises groupées : REMISE, BATCH, PAYOUT…) : on propose les autres lots
+    // de même libellé, même si les montants diffèrent, pour les valider tous d'un coup.
+    if (isBatchOperation(targetTx)) {
+      return currentStructureTx.filter(
+        (t) => t.id !== targetTx.id && sameSense(t) && isBatchOperation(t) && norm(t.libelle) === targetNorm
+      );
+    }
+
     // Recherche dans TOUTES les opérations de la structure (classées ou non),
     // pour que la suggestion « même libellé » fonctionne aussi depuis l'onglet Opérations.
-    if (!kw || kw.length < 3 || ['VIR', 'PRLV', 'SEPA', 'CHEQUE', 'PAIEMENT', 'CARTES'].includes(kw)) {
-      const words = Categorizer.normaliserTexte(targetTx.libelle).split(' ').filter(w => w.length >= 3 && !['VIR', 'PRLV', 'SEPA', 'CHEQUE', 'PAIEMENT', 'CARTES'].includes(w));
+    const stop = ['VIR', 'PRLV', 'SEPA', 'CHEQUE', 'PAIEMENT', 'CARTES'];
+    const kw = targetNorm.split(' ')[0];
+    if (!kw || kw.length < 3 || stop.includes(kw)) {
+      const words = targetNorm.split(' ').filter((w) => w.length >= 3 && !stop.includes(w));
       if (words.length === 0) return [];
       const coreWord = words[0];
-      return currentStructureTx.filter(t => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && Categorizer.normaliserTexte(t.libelle).includes(coreWord));
+      return currentStructureTx.filter(
+        (t) => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && norm(t.libelle).includes(coreWord)
+      );
     }
-    return currentStructureTx.filter(t => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && Categorizer.normaliserTexte(t.libelle).includes(kw));
+    return currentStructureTx.filter(
+      (t) => t.id !== targetTx.id && sameSense(t) && !isBatchOperation(t) && norm(t.libelle).includes(kw)
+    );
+  }
+
+  /**
+   * Supprime une opération de la comptabilité Tito (doublon, ligne erronée…).
+   * Le relevé bancaire d'origine n'est pas modifié ; l'action est annulable.
+   * @param {any} tx
+   */
+  async function supprimerOperation(tx) {
+    if (!tx) return;
+    const montant = Number(tx.debit || tx.credit || 0).toFixed(2).replace('.', ',');
+    const ok = await askConfirm({
+      title: 'Supprimer cette opération ?',
+      message: `« ${cleanTransactionLibelle(tx.libelle, tx)} » du ${formatDateFr(tx.date)} (${tx.debit > 0 ? '− ' : '+ '}${montant} €).\nElle sera retirée de votre comptabilité Tito (votre relevé bancaire d'origine n'est pas modifié).`,
+      confirmLabel: 'Supprimer',
+      cancelLabel: 'Annuler',
+      danger: true
+    });
+    if (!ok) return;
+    lastStateTransactions = JSON.parse(JSON.stringify($transactions));
+    updateTransactions($transactions.filter((t) => t.id !== tx.id));
+    showToast('✓ Opération supprimée de Tito.');
   }
 
   // Validate single row with similar transactions detection modal
@@ -2279,7 +2316,7 @@
                     <span class="tx-op-sep" aria-hidden="true"></span>
 
                     <span class="tx-op-date">{formatDateFr(tx.date)}</span>
-                    <span class="tx-op-title">
+                    <span class="tx-op-title" title={cleanTransactionLibelle(tx.rawLibelle || tx.libelle, tx)}>
                       {cleanTransactionLibelle(tx.rawLibelle || tx.libelle, tx)}
                     </span>
                     {#if tx.info && (tx.concatApplied || tx.libelle.includes(' — '))}
@@ -2400,6 +2437,17 @@
                   >
                     <i class="fa-solid fa-map" style="color: var(--color-accent);"></i>
                     <span>Carte des comptes</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="neu-action-pill"
+                    onclick={() => supprimerOperation(tx)}
+                    title="Supprimer cette opération de Tito (doublon, erreur…)"
+                    style="color: #ef4444;"
+                  >
+                    <i class="fa-solid fa-trash-can" style="font-size: 0.66rem;"></i>
+                    <span>Supprimer</span>
                   </button>
                 </div>
               </div>
@@ -2570,7 +2618,7 @@
                     <span class="tx-op-sep" aria-hidden="true"></span>
 
                     <span class="tx-op-date">{formatDateFr(tx.date)}</span>
-                    <span class="tx-op-title">
+                    <span class="tx-op-title" title={cleanTransactionLibelle(tx.rawLibelle || tx.libelle, tx)}>
                       {cleanTransactionLibelle(tx.rawLibelle || tx.libelle, tx)}
                     </span>
                     {#if tx.info && (tx.concatApplied || tx.libelle.includes(' — '))}
@@ -2633,6 +2681,17 @@
                   >
                     <i class="fa-solid fa-map" style="color: var(--color-accent);"></i>
                     <span>Carte des comptes</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="neu-action-pill"
+                    onclick={() => supprimerOperation(tx)}
+                    title="Supprimer cette opération de Tito (doublon, erreur…)"
+                    style="color: #ef4444;"
+                  >
+                    <i class="fa-solid fa-trash-can" style="font-size: 0.66rem;"></i>
+                    <span>Supprimer</span>
                   </button>
                 </div>
               </div>
@@ -5300,10 +5359,13 @@
     padding: 4px 11px;
     border-radius: 999px;
     letter-spacing: 0;
-    /* Libellés bancaires longs ou sans espace : on autorise la coupure pour ne jamais déborder */
+    /* Libellé long : tronqué sur une ligne avec « … » (texte complet au survol).
+       Si l'écran est très étroit, le libellé continue de pouvoir se couper. */
     max-width: 100%;
-    overflow-wrap: anywhere;
-    word-break: break-word;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .tx-op-tag {

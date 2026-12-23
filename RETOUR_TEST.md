@@ -1,54 +1,29 @@
-# Recette & Retours de test — Tito
+# Retours de test et points d'amélioration
 
-- **Statut global :** En cours de recette
-- **Périmètre testé :** Auth, multi-structures, import CSV, rapprochement, URSSAF, exports, responsive
-
----
-
-## Validé (OK)
-
-- [x] **Compte & session :** Création, déconnexion et reconnexion fonctionnelles.
-- [x] **Multi-structures :** 6 types de structures, bascule de l'une à l'autre OK, cloisonnement des données OK.
-- [x] **Limite gratuit :** Les imports de 200 lignes sont bien rejetés (limite 60 lignes).
-- [x] **Encodage :** Accents, `ç`, `œ` et apostrophes acceptés.
-- [x] **Couleurs relevés :** Montants positifs en vert, négatifs en rouge.
-- [x] **CSV vide :** Bien détecté et géré.
-- [x] **Catégorisation :** Validation de proposition, changement de compte et création de règle OK.
-- [x] **URSSAF :** Les taux modifient bien les vumètres et les calculs.
-- [x] **Passage illimité :** Fonctionnel.
-
----
-
-## Bugs, limites & points à vérifier
-
-- [ ] **Mot de passe oublié :** L'envoi fonctionne, mais l'intitulé du mail n'est pas bon *(à vérifier sur capture)*.
-- [ ] **Suppression de structure (juridique / UX) :** Suppression OK, mais vérifier la capture et le cadre légal (obligation de conservation des pièces/exports ? Si oui, afficher un avertissement invitant à télécharger les exports avant suppression).
-- [ ] **Libellés longs :** Reconnus, mais le traitement/affichage est long.
-- [ ] **Doublons & notifications (modale Tito) :** Les doublons sont signalés dans la modale Tito, qui sert aussi aux conseils généraux et au compteur d'opérations à classer (ex. tableau de bord). Risque : si l'utilisateur ferme la modale, il perd des infos critiques.
-  - *Piste retenue :* ajouter une icône/dôme d'aide (`?`) par écran pour les conseils statiques ; garder la modale Tito pour les alertes/notifications interactives en temps réel avec un avertissement explicite avant fermeture.
-- [ ] **Création de structures :** Impossible de créer deux structures *(à investiguer : règle métier voulue ou bug/quota ?)*.
-- [ ] **Imports de caisse (Association) :** À vérifier sur captures.
-- [ ] **Exports (`Voir`) :** L'aperçu fonctionne, mais critères d'évaluation du test à préciser (quoi contrôler exactement ?).
-- [ ] **Responsive (Inspecteur) :** Reprendre le CSS sur **320px** et **375px**.
-
----
-
-## Point 17 (vide)
-
-- [ ] *À compléter.*
+1. **Doublon détecté par la modale (bouton point d’exclamation) :** On peut accéder au doublon en cliquant sur l’opération dans la modale, génial ! Mais une fois l’accès au doublon, on ne peut pas en supprimer un des deux (sauf erreur de ma part bien sûr).
+2. **Guide dans le header :** Le comportement du guide est foireux, mais ça ne sert à rien de s'épancher plus sur le problème. On peut supprimer le guide en haut dans le header, il ne sert à rien à part polluer la vue et surcharger cognitivement le user.
+3. **Suppression de structure :** C'est OK. Seul petit bémol, on voit l'identifiant : `Identifiant : entity_1795696258767`. Est-ce qu’on laisse ça affiché ou on le masque ?
+4. **Déconnexion de compte :** La modale Tito reste active après la déconnexion.
+5. **Formulaire nouvelle structure :** OK.
+6. **Affichage :** Libellé long, non réduit.
+7. **Réflexion (Onboarding) :** L’écran d’onboarding propose 4 cards, mais on a 6 onglets. Que penses-tu de proposer 2 cartes de plus : **Opérations** et **Exports** ?
+8. **Import de relevés bancaires :** La validation d’une opération du lot à vérifier, qui est similaire à une autre concernant le libellé mais qui n’a pas le même montant, doit aboutir à la suggestion des autres opérations qui ont le même libellé, pour pouvoir valider toutes les opérations d’un coup au même compte. Mais ça ne fonctionne pas ?
+9. **Icône Documents :** On a une icône de balance pour les documents, mettons une icône de document, ce sera plus clair.
+10. **Problème d’export (URSSAF & Livre de recettes/dépenses) :** Problème d’export sur le récapitulatif pour ma déclaration URSSAF. La colonne de montant a des artefacts sur les chiffres. Même problème sur le livre de recettes et dépenses pour la profession libérale.
 
 ---
 
 ## Réponses & suite donnée (22/12/2026)
 
-| Point | Statut | Détail |
-|---|---|---|
-| **Mot de passe oublié** (nom « Tito » dans le mail) | ✅ corrigé côté code + ⚙️ réglages console | `auth.languageCode = 'fr'` ajouté (`src/lib/firebase.js`). Le nom affiché vient de `%APP_NAME%` = **nom public** du projet (champ séparé) ; s'il est vide, Firebase met l'**ID du projet** (`scriptcompta-a3a27`). Deux leviers, sans renommer le projet : (1) renseigner le **nom public** = `Tito` (crayon à côté du nom du projet) ; (2) personnaliser le modèle **dans la case de langue utilisée** (français, car le code demande `fr`) en écrivant « Tito » en dur et sans `%APP_NAME%`. Si le mail reçu est encore le texte par défaut, c'est que la case éditée n'est pas celle envoyée. |
-| **Suppression de structure** | ✅ fait | Encart ambré dans la modale : obligation de conservation 10 ans (art. L. 123-22 C. com., L. 102 B LPF) + bouton **« Ouvrir "Mes documents" pour les télécharger »** (bascule sur la structure et ouvre l'onglet). |
-| **Libellés longs** | ✅ première passe | CSS : coupure autorisée des libellés (`overflow-wrap: anywhere`) sur les cartes « À classer », les puces et le statut Tito. À revérifier avec `releve-libelles-longs.csv`. |
-| **Doublons & notifications Tito** | ✅ fait (nouvelle ergonomie) | Le **toast bleu est supprimé** : tout s'affiche dans le **panneau Tito** en pastilles colorées (succès/erreur/attention/info, heure, « x »). Badge sur l'avatar (nb non lues, ou « ! » si doublons), panneau **semi-ouvert / grand**, **curseur d'opacité** mémorisé pour travailler panneau ouvert, « Ne plus afficher » retiré (le guide se coupe depuis le bandeau du haut). `showToast(msg, type)` accepte un type optionnel. |
-| **Création de 2 structures** | ℹ️ règle voulue | C'est la règle **formule gratuite = 1 structure** (illimité = plusieurs). Amélioration : le blocage + fenêtre « Illimité » s'affichent maintenant **avant** d'ouvrir le formulaire (menu « Nouvelle structure » et sélecteur du tableau de bord). |
-| **Imports de caisse (Association)** | ℹ️ à confirmer | L'onglet Gestion → Ventes existe bien pour Association (`EspaceAsso.svelte` importe `Sales`) et pour Micro. Si la capture montre un souci, préciser l'écran. |
-| **Exports « Voir » — critères** | ✅ fait | Checklist ajoutée au cahier de tests (§ 6.8, après les tests 8.x) : titre, colonnes, totaux, formats, période, cas vide, fermeture. |
-| **Responsive 320 / 375 px** | 🟠 première passe | Règles ajoutées pour les cartes « À classer » (`@media (max-width: 480px)` : padding, retour à la ligne, montant, boutons) + garde-fou anti-débordement. Reste à reprendre écran par écran (import, opérations, gestion, tableaux de bord). |
-| **Point 17** | — | Vide : rien à traiter. |
+| # | Point | Statut | Détail |
+|---|---|---|---|
+| 1 | Doublon : supprimer un des deux | ✅ fait | Nouveau bouton **« Supprimer »** (corbeille rouge) sur chaque carte « À classer » et « Opérations », avec confirmation. Le relevé bancaire d’origine n’est pas modifié ; l’action est **annulable** via « Annuler la dernière action ». |
+| 2 | Guide dans le header | ✅ fait | Le bouton ON/OFF du guide est **retiré du header** (imports nettoyés). Tito reste actif en permanence : panneau = guide + notifications. |
+| 3 | Identifiant dans la modale de suppression | ✅ fait | La ligne `Identifiant : entity_…` est **masquée** (et son style supprimé). |
+| 4 | Tito reste après déconnexion | ✅ fait | `<TitoCompanion />` n’est plus rendu que si l’utilisateur est connecté et hors premier lancement. |
+| 5 | Formulaire nouvelle structure | ✔️ | Rien à corriger. |
+| 6 | Libellé long non réduit | ✅ fait | Le libellé est **tronqué sur 1 ligne avec « … »** dans les cartes (À classer + Opérations) ; texte complet au survol (`title`). |
+| 7 | Onboarding : 4 → 6 cartes | ✅ fait (5 cartes) | Ajout de la carte **« Opérations classées »** ; « Mes documents » devient **« Documents & exports »**. Les 6 onglets = Accueil (le hub lui-même) + 5 tuiles. Grille adaptée (desktop auto-fit, mobile 2×3). |
+| 8 | Similaires sur les lots (montants différents) | ✅ fait | `trouverOpérationsSimilaires` accepte désormais les **opérations « lot »** : valider une REMISE/BATCH propose les autres lots de **même libellé** (montants différents compris) pour tout valider au même compte en un clic. |
+| 9 | Icône Documents | ✅ fait | `fa-scale-balanced` → **`fa-file-lines`** dans le menu latéral et la barre du bas. |
+| 10 | Artefacts sur les montants (URSSAF, livre recettes/dépenses) | ✅ fait (à confirmer) | Tous les exports « humains » passent au **format français** : **virgule décimale**, zéros « 0,00 », **BOM UTF-8** (accents et € corrects dans Excel), montants du récap URSSAF sans « EUR » collé (unités dans le libellé). Le **FEC** garde son format technique (point décimal). ⚠️ Si les artefacts persistent, envoyer une capture de la cellule concernée. |

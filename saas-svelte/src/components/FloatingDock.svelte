@@ -96,7 +96,7 @@
     onclick={() => switchView('books')}
     title="Documents"
   >
-    <span class="dock-icon"><i class="fa-solid fa-scale-balanced"></i></span>
+    <span class="dock-icon"><i class="fa-solid fa-file-lines"></i></span>
     <span class="dock-label-wrap"><span class="dock-label">Documents</span></span>
   </button>
 

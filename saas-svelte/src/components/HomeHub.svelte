@@ -46,7 +46,15 @@
       <div class="hub-tile-label">Importer un relevé CSV</div>
     </button>
 
-    <!-- 3. GESTION -->
+    <!-- 3. OPÉRATIONS CLASSÉES -->
+    <button type="button" class="hub-tile" onclick={() => goTo('operations')}>
+      <div class="hub-tile-icon" style="color: #8b5cf6;">
+        <i class="fa-solid fa-list-check"></i>
+      </div>
+      <div class="hub-tile-label">Opérations classées</div>
+    </button>
+
+    <!-- 4. GESTION -->
     <button
       type="button"
       class="hub-tile"
@@ -58,12 +66,12 @@
       <div class="hub-tile-label">Gérer les opérations</div>
     </button>
 
-    <!-- 4. MES DOCUMENTS -->
+    <!-- 5. DOCUMENTS & EXPORTS -->
     <button type="button" class="hub-tile" onclick={() => goTo('books')}>
       <div class="hub-tile-icon" style="color: #0ea5e9;">
         <i class="fa-solid fa-file-shield"></i>
       </div>
-      <div class="hub-tile-label">Mes documents</div>
+      <div class="hub-tile-label">Documents &amp; exports</div>
     </button>
   </div>
 </div>
@@ -94,7 +102,7 @@
   .hub-tiles-grid {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
     gap: 22px;
   }
 
@@ -168,7 +176,7 @@
     .hub-tiles-grid {
       flex: 1;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
       gap: 14px;
     }
     .hub-tile {

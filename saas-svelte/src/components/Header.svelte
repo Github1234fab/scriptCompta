@@ -16,9 +16,7 @@
     setAppTheme,
     toggleMobileSidebar,
     updateActiveEntityId,
-    openDeleteStructureModal,
-    titoGuideEnabled,
-    toggleTitoGuide
+    openDeleteStructureModal
   } from '../lib/store.js';
   import { currentUser, logoutUser, sendResetPassword } from '../lib/auth.js';
   import { deferredInstallPrompt, isAppInstalled, isIosSafari } from '../lib/pwa.js';
@@ -259,17 +257,6 @@
       </button>
     {/if}
 
-    <!-- Bouton ON/OFF Guide Tito (juste à côté du thème clair/sombre) -->
-    <button
-      type="button"
-      onclick={toggleTitoGuide}
-      title={$titoGuideEnabled ? 'Masquer le guide Tito' : 'Afficher le guide Tito'}
-      aria-label={$titoGuideEnabled ? 'Masquer le guide Tito' : 'Afficher le guide Tito'}
-      aria-pressed={$titoGuideEnabled}
-      style="display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; overflow: hidden; border-radius: 50%; border: 2px solid {$titoGuideEnabled ? '#6366f1' : 'var(--border-color)'}; background: var(--bg-card); cursor: pointer; transition: all 0.16s ease; opacity: {$titoGuideEnabled ? '1' : '0.45'}; filter: {$titoGuideEnabled ? 'none' : 'grayscale(1)'};"
-    >
-      <img src="/tito-avatar.jpg" alt="Guide Tito" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
-    </button>
 
     <!-- Sélecteur Thème Clair / Sombre direct en 1 clic (Icônes universelles) -->
     <div 

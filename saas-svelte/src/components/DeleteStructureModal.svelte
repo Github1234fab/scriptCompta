@@ -115,9 +115,6 @@
           <div class="target-name">
             {target.name}
           </div>
-          <div class="target-id">
-            Identifiant : {target.id}
-          </div>
         </div>
 
         <div class="warning-box">
@@ -336,13 +333,6 @@
     font-size: 1.05rem;
     font-weight: 800;
     color: #ffffff;
-  }
-
-  .target-id {
-    font-size: 0.72rem;
-    color: #64748b;
-    margin-top: 2px;
-    font-family: monospace;
   }
 
   .warning-box {
@@ -572,10 +562,6 @@
 
   :root[data-theme="light"] .target-name {
     color: #0f172a;
-  }
-
-  :root[data-theme="light"] .target-id {
-    color: #64748b;
   }
 
   :root[data-theme="light"] .target-badge {

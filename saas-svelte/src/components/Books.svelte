@@ -737,16 +737,9 @@
     if (!requirePremium("L'export du Livre des Recettes")) return;
     let csv = "N° Ordre;Date;Référence;Client / Origine;Nature;Mode Règlement;Montant Encaissé (€)\n";
     recettesMicro.forEach(r => {
-      csv += `${r.numeroOrdre};${new Date(r.date).toLocaleDateString('fr-FR')};"${r.reference}";"${r.client.replace(/"/g, '""')}";"${r.nature}";"${r.modePaiement}";${r.montant.toFixed(2)}\n`;
+      csv += `${r.numeroOrdre};${new Date(r.date).toLocaleDateString('fr-FR')};"${r.reference}";"${r.client.replace(/"/g, '""')}";"${r.nature}";"${r.modePaiement}";${r.montant.toFixed(2).replace('.', ',')}\n`;
     });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `LIVRE_RECETTES_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadTextFile(`LIVRE_RECETTES_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Livre des Recettes (Format officiel Urssaf) téléchargé !');
   }
 
@@ -754,16 +747,9 @@
     if (!requirePremium("L'export du Registre des Achats")) return;
     let csv = "N° Ordre;Date;Fournisseur / Tiers;Nature Dépense;Mode Règlement;Montant Payé (€)\n";
     achatsMicro.forEach(a => {
-      csv += `${a.numeroOrdre};${new Date(a.date).toLocaleDateString('fr-FR')};"${a.fournisseur.replace(/"/g, '""')}";"${a.nature}";"${a.modePaiement}";${a.montant.toFixed(2)}\n`;
+      csv += `${a.numeroOrdre};${new Date(a.date).toLocaleDateString('fr-FR')};"${a.fournisseur.replace(/"/g, '""')}";"${a.nature}";"${a.modePaiement}";${a.montant.toFixed(2).replace('.', ',')}\n`;
     });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `REGISTRE_ACHATS_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadTextFile(`REGISTRE_ACHATS_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Registre des Achats téléchargé !');
   }
 
@@ -778,32 +764,25 @@
       csv += "Mois;Libelle;Chiffre d'Affaires Encaisse (EUR);Taux Cotisations;Cotisations Urssaf (EUR);Statut\n";
       caMensuel.forEach(m => {
         const cotis = m.ca * microRate;
-        csv += `${m.code};${m.label};${m.ca.toFixed(2)};${microRatePct}%;${cotis.toFixed(2)};${m.ca > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
+        csv += `${m.code};${m.label};${m.ca.toFixed(2).replace('.', ',')};${microRatePct}%;${cotis.toFixed(2).replace('.', ',')};${m.ca > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
       });
     } else {
       csv += "Trimestre;Periode;Chiffre d'Affaires Encaisse (EUR);Taux Cotisations;Cotisations Urssaf (EUR);Statut\n";
-      csv += `T1;Janvier - Mars;${caTrimestriel.T1.toFixed(2)};${microRatePct}%;${(caTrimestriel.T1 * microRate).toFixed(2)};${caTrimestriel.T1 > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
-      csv += `T2;Avril - Juin;${caTrimestriel.T2.toFixed(2)};${microRatePct}%;${(caTrimestriel.T2 * microRate).toFixed(2)};${caTrimestriel.T2 > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
-      csv += `T3;Juillet - Septembre;${caTrimestriel.T3.toFixed(2)};${microRatePct}%;${(caTrimestriel.T3 * microRate).toFixed(2)};${caTrimestriel.T3 > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
-      csv += `T4;Octobre - Decembre;${caTrimestriel.T4.toFixed(2)};${microRatePct}%;${(caTrimestriel.T4 * microRate).toFixed(2)};${caTrimestriel.T4 > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
+      csv += `T1;Janvier - Mars;${caTrimestriel.T1.toFixed(2).replace('.', ',')};${microRatePct}%;${(caTrimestriel.T1 * microRate).toFixed(2).replace('.', ',')};${caTrimestriel.T1 > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
+      csv += `T2;Avril - Juin;${caTrimestriel.T2.toFixed(2).replace('.', ',')};${microRatePct}%;${(caTrimestriel.T2 * microRate).toFixed(2).replace('.', ',')};${caTrimestriel.T2 > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
+      csv += `T3;Juillet - Septembre;${caTrimestriel.T3.toFixed(2).replace('.', ',')};${microRatePct}%;${(caTrimestriel.T3 * microRate).toFixed(2).replace('.', ',')};${caTrimestriel.T3 > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
+      csv += `T4;Octobre - Decembre;${caTrimestriel.T4.toFixed(2).replace('.', ',')};${microRatePct}%;${(caTrimestriel.T4 * microRate).toFixed(2).replace('.', ',')};${caTrimestriel.T4 > 0 ? 'Pret a declarer' : '0 EUR'}\n`;
     }
 
-    csv += `TOTAL;;${totalRecettesMicro.toFixed(2)};${microRatePct}%;${(totalRecettesMicro * microRate).toFixed(2)};\n\n`;
+    csv += `TOTAL;;${totalRecettesMicro.toFixed(2).replace('.', ',')};${microRatePct}%;${(totalRecettesMicro * microRate).toFixed(2).replace('.', ',')};\n\n`;
     csv += "SYNTHESE TRESORERIE ANNUELLE\n";
-    csv += `Chiffre d'Affaires total encaisse (ce que je vends);${totalRecettesMicro.toFixed(2)} EUR\n`;
-    csv += `Depenses d'activite decaissees (achats et frais);${totalAchatsMicro.toFixed(2)} EUR\n`;
-    csv += `Reste avant Urssaf (CA moins depenses);${(totalRecettesMicro - totalAchatsMicro).toFixed(2)} EUR\n`;
-    csv += `Cotisations Urssaf (${microRatePct}% du CA);${(totalRecettesMicro * microRate).toFixed(2)} EUR\n`;
-    csv += `Revenu net disponible en poche;${(totalRecettesMicro - (totalRecettesMicro * microRate) - totalAchatsMicro).toFixed(2)} EUR\n`;
+    csv += `Chiffre d'Affaires total encaisse (ce que je vends) (EUR);${totalRecettesMicro.toFixed(2).replace('.', ',')}\n`;
+    csv += `Depenses d'activite decaissees (achats et frais) (EUR);${totalAchatsMicro.toFixed(2).replace('.', ',')}\n`;
+    csv += `Reste avant Urssaf (CA moins depenses) (EUR);${(totalRecettesMicro - totalAchatsMicro).toFixed(2).replace('.', ',')}\n`;
+    csv += `Cotisations Urssaf (${microRatePct}% du CA) (EUR);${(totalRecettesMicro * microRate).toFixed(2).replace('.', ',')}\n`;
+    csv += `Revenu net disponible en poche (EUR);${(totalRecettesMicro - (totalRecettesMicro * microRate) - totalAchatsMicro).toFixed(2).replace('.', ',')}\n`;
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `DECLARATION_URSSAF_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadTextFile(`DECLARATION_URSSAF_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Relevé pour Déclaration Urssaf téléchargé !');
   }
 
@@ -815,24 +794,17 @@
       const libelle = `"${(tx.libelle || '').replace(/"/g, '""')}"`;
       const cat = `"${(Categorizer.obtenirLibelleCompte(tx.compteAttribué) || '').replace(/"/g, '""')}"`;
       const type = tx.credit > 0 ? 'RECETTE' : 'DÉPENSE';
-      const montantSigne = tx.credit > 0 ? `+${tx.credit.toFixed(2)}` : `-${tx.debit.toFixed(2)}`;
-      const recette = tx.credit > 0 ? tx.credit.toFixed(2) : '0.00';
-      const depense = tx.debit > 0 ? tx.debit.toFixed(2) : '0.00';
+      const montantSigne = tx.credit > 0 ? `+${tx.credit.toFixed(2).replace('.', ',')}` : `-${tx.debit.toFixed(2).replace('.', ',')}`;
+      const recette = tx.credit > 0 ? tx.credit.toFixed(2).replace('.', ',') : '0,00';
+      const depense = tx.debit > 0 ? tx.debit.toFixed(2).replace('.', ',') : '0,00';
       csv += `${dateStr};${libelle};${tx.compteAttribué};${cat};${type};${montantSigne};${recette};${depense}\n`;
     });
-    csv += `;;;TOTAL RECETTES;;+${totalRecettes.toFixed(2)};${totalRecettes.toFixed(2)};0.00\n`;
-    csv += `;;;TOTAL DÉPENSES;;-${totalDepenses.toFixed(2)};0.00;${totalDepenses.toFixed(2)}\n`;
-    csv += `;;;SOLDE NET;;${soldeNet >= 0 ? '+' : ''}${soldeNet.toFixed(2)};;;\n`;
+    csv += `;;;TOTAL RECETTES;;+${totalRecettes.toFixed(2).replace('.', ',')};${totalRecettes.toFixed(2).replace('.', ',')};0.00\n`;
+    csv += `;;;TOTAL DÉPENSES;;-${totalDepenses.toFixed(2).replace('.', ',')};0.00;${totalDepenses.toFixed(2).replace('.', ',')}\n`;
+    csv += `;;;SOLDE NET;;${soldeNet >= 0 ? '+' : ''}${soldeNet.toFixed(2).replace('.', ',')};;;\n`;
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
     const prefix = accountingModel === 'bnc' ? 'LIVRE_RECETTES_DEPENSES_BNC' : (accountingModel === 'sci' ? 'REGISTRE_RECETTES_DEPENSES_SCI' : 'LIVRE_RECETTES_DEPENSES');
-    link.download = `${prefix}_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadTextFile(`${prefix}_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Livre des Recettes et Dépenses téléchargé avec succès.');
   }
 
@@ -852,19 +824,12 @@
     journalEntries.forEach(e => {
       const desc = `"${(e.description || '').replace(/"/g, '""')}"`;
       const lib = `"${(e.libelleCompte || '').replace(/"/g, '""')}"`;
-      const deb = e.debit ? e.debit.toFixed(2) : '0.00';
-      const cre = e.credit ? e.credit.toFixed(2) : '0.00';
+      const deb = e.debit ? e.debit.toFixed(2).replace('.', ',') : '0,00';
+      const cre = e.credit ? e.credit.toFixed(2).replace('.', ',') : '0,00';
       csv += `${e.date};${e.piece};${e.compte};${lib};${desc};${deb};${cre}\n`;
     });
-    csv += `;;;TOTAL GÉNÉRAL;;${totalJournalDebit.toFixed(2)};${totalJournalCredit.toFixed(2)}\n`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `LIVRE_JOURNAL_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    csv += `;;;TOTAL GÉNÉRAL;;${totalJournalDebit.toFixed(2).replace('.', ',')};${totalJournalCredit.toFixed(2).replace('.', ',')}\n`;
+    downloadTextFile(`LIVRE_JOURNAL_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Livre-journal téléchargé avec succès.');
   }
 
@@ -875,19 +840,12 @@
       const nom = `"${(acc.nom || '').replace(/"/g, '""')}"`;
       acc.operations.forEach((/** @type {any} */ op) => {
         const lib = `"${(op.libelle || '').replace(/"/g, '""')}"`;
-        const deb = op.debit ? op.debit.toFixed(2) : '0.00';
-        const cre = op.credit ? op.credit.toFixed(2) : '0.00';
-        csv += `${acc.compte};${nom};${new Date(op.date).toLocaleDateString('fr-FR')};${lib};${deb};${cre};${op.solde.toFixed(2)}\n`;
+        const deb = op.debit ? op.debit.toFixed(2).replace('.', ',') : '0,00';
+        const cre = op.credit ? op.credit.toFixed(2).replace('.', ',') : '0,00';
+        csv += `${acc.compte};${nom};${new Date(op.date).toLocaleDateString('fr-FR')};${lib};${deb};${cre};${op.solde.toFixed(2).replace('.', ',')}\n`;
       });
     });
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `GRAND_LIVRE_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadTextFile(`GRAND_LIVRE_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Grand-livre téléchargé avec succès.');
   }
 
@@ -896,21 +854,14 @@
     let csv = "Numéro Compte;Intitulé du Compte;Total Débit (€);Total Crédit (€);Solde Débiteur (€);Solde Créditeur (€)\n";
     balanceRows.forEach(b => {
       const nom = `"${(b.nom || '').replace(/"/g, '""')}"`;
-      const deb = b.debit ? b.debit.toFixed(2) : '0.00';
-      const cre = b.credit ? b.credit.toFixed(2) : '0.00';
-      const sDeb = b.soldeDebiteur ? b.soldeDebiteur.toFixed(2) : '0.00';
-      const sCre = b.soldeCrediteur ? b.soldeCrediteur.toFixed(2) : '0.00';
+      const deb = b.debit ? b.debit.toFixed(2).replace('.', ',') : '0,00';
+      const cre = b.credit ? b.credit.toFixed(2).replace('.', ',') : '0,00';
+      const sDeb = b.soldeDebiteur ? b.soldeDebiteur.toFixed(2).replace('.', ',') : '0,00';
+      const sCre = b.soldeCrediteur ? b.soldeCrediteur.toFixed(2).replace('.', ',') : '0,00';
       csv += `${b.compte};${nom};${deb};${cre};${sDeb};${sCre}\n`;
     });
-    csv += `TOTAL;TOTAL GÉNÉRAL;${totalBalanceDebit.toFixed(2)};${totalBalanceCredit.toFixed(2)};${totalBalanceSoldeDebiteur.toFixed(2)};${totalBalanceSoldeCrediteur.toFixed(2)}\n`;
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `BALANCE_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    csv += `TOTAL;TOTAL GÉNÉRAL;${totalBalanceDebit.toFixed(2).replace('.', ',')};${totalBalanceCredit.toFixed(2).replace('.', ',')};${totalBalanceSoldeDebiteur.toFixed(2).replace('.', ',')};${totalBalanceSoldeCrediteur.toFixed(2).replace('.', ',')}\n`;
+    downloadTextFile(`BALANCE_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Balance générale téléchargée avec succès.');
   }
 
@@ -919,26 +870,19 @@
     let csv = "Section;Numéro Compte;Rubrique / Intitulé;Montant Net (€)\n";
     csv += "--- ACTIF ---\n";
     bilanData.actifs.forEach(a => {
-      csv += `ACTIF;${a.compte};"${(a.nom || '').replace(/"/g, '""')}";${a.valeur.toFixed(2)}\n`;
+      csv += `ACTIF;${a.compte};"${(a.nom || '').replace(/"/g, '""')}";${a.valeur.toFixed(2).replace('.', ',')}\n`;
     });
-    csv += `TOTAL ACTIF;;TOTAL DE L'ACTIF;${bilanData.totalActif.toFixed(2)}\n\n`;
+    csv += `TOTAL ACTIF;;TOTAL DE L'ACTIF;${bilanData.totalActif.toFixed(2).replace('.', ',')}\n\n`;
 
     csv += "--- PASSIF & FONDS PROPRES ---\n";
     bilanData.passifs.forEach(p => {
-      csv += `PASSIF;${p.compte};"${(p.nom || '').replace(/"/g, '""')}";${p.valeur.toFixed(2)}\n`;
+      csv += `PASSIF;${p.compte};"${(p.nom || '').replace(/"/g, '""')}";${p.valeur.toFixed(2).replace('.', ',')}\n`;
     });
     const labelResultat = accountingModel === 'asso' ? "Résultat net (Excédent / Déficit de l'exercice)" : "Résultat net (Bénéfice / Perte)";
-    csv += `PASSIF;120/129;"${labelResultat}";${bilanData.excedent.toFixed(2)}\n`;
-    csv += `TOTAL PASSIF;;TOTAL DU PASSIF;${bilanData.totalPassif.toFixed(2)}\n`;
+    csv += `PASSIF;120/129;"${labelResultat}";${bilanData.excedent.toFixed(2).replace('.', ',')}\n`;
+    csv += `TOTAL PASSIF;;TOTAL DU PASSIF;${bilanData.totalPassif.toFixed(2).replace('.', ',')}\n`;
 
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `BILAN_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadTextFile(`BILAN_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast(accountingModel === 'asso'
       ? "Bilan associatif exporté. Le PV d'AG type est disponible dans « PV d'assemblée générale »."
       : 'Bilan et compte de résultat exportés avec succès.');
@@ -1068,12 +1012,12 @@
     let csv = `COMPTE DE RÉSULTAT;${csvField(activeEntity?.name)};Exercice;${csvField(period)}\n`;
     csv += 'Rubrique;Compte;Intitulé;Montant (€)\n';
     csv += '--- PRODUITS ---\n';
-    compteResultatData.produits.forEach(p => { csv += `PRODUIT;${p.compte};${csvField(p.libelle)};${p.montant.toFixed(2)}\n`; });
-    csv += `TOTAL PRODUITS;;;${compteResultatData.totalProduits.toFixed(2)}\n\n`;
+    compteResultatData.produits.forEach(p => { csv += `PRODUIT;${p.compte};${csvField(p.libelle)};${p.montant.toFixed(2).replace('.', ',')}\n`; });
+    csv += `TOTAL PRODUITS;;;${compteResultatData.totalProduits.toFixed(2).replace('.', ',')}\n\n`;
     csv += '--- CHARGES ---\n';
-    compteResultatData.charges.forEach(c => { csv += `CHARGE;${c.compte};${csvField(c.libelle)};${c.montant.toFixed(2)}\n`; });
-    csv += `TOTAL CHARGES;;;${compteResultatData.totalCharges.toFixed(2)}\n\n`;
-    csv += `RÉSULTAT DE L'EXERCICE;;;${compteResultatData.resultat.toFixed(2)}\n`;
+    compteResultatData.charges.forEach(c => { csv += `CHARGE;${c.compte};${csvField(c.libelle)};${c.montant.toFixed(2).replace('.', ',')}\n`; });
+    csv += `TOTAL CHARGES;;;${compteResultatData.totalCharges.toFixed(2).replace('.', ',')}\n\n`;
+    csv += `RÉSULTAT DE L'EXERCICE;;;${compteResultatData.resultat.toFixed(2).replace('.', ',')}\n`;
     downloadTextFile(`COMPTE_RESULTAT_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Compte de résultat exporté avec succès.');
   }
@@ -1083,9 +1027,9 @@
     let csv = `REGISTRE DES IMMOBILISATIONS;${csvField(activeEntity?.name)};Exercice;${csvField(formatPeriodLabel(localStartDate, localEndDate))}\n`;
     csv += 'Date;Libellé;Compte;Intitulé du compte;Valeur d’acquisition (€);Amortissement cumulé (€);Valeur nette comptable (€)\n';
     immobilisationsData.forEach(i => {
-      csv += `${new Date(i.date).toLocaleDateString('fr-FR')};${csvField(i.libelle)};${i.compte};${csvField(i.libelleCompte)};${i.montant.toFixed(2)};;\n`;
+      csv += `${new Date(i.date).toLocaleDateString('fr-FR')};${csvField(i.libelle)};${i.compte};${csvField(i.libelleCompte)};${i.montant.toFixed(2).replace('.', ',')};;\n`;
     });
-    csv += `;;;TOTAL IMMOBILISATIONS BRUTES;${totalImmobilisations.toFixed(2)};;\n`;
+    csv += `;;;TOTAL IMMOBILISATIONS BRUTES;${totalImmobilisations.toFixed(2).replace('.', ',')};;\n`;
     csv += ';;;Colonnes Amortissement cumulé et Valeur nette comptable à compléter avec votre expert-comptable.;;\n';
     downloadTextFile(`REGISTRE_IMMOBILISATIONS_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Registre des immobilisations exporté.');
@@ -1106,14 +1050,14 @@
       : 'Document de travail à recopier dans la déclaration 2035-SD.\n\n';
     csv += 'Rubrique;Compte;Intitulé;Montant (€)\n';
     csv += `--- ${prodLabel} ---\n`;
-    compteResultatData.produits.forEach(p => { csv += `RECETTE;${p.compte};${csvField(p.libelle)};${p.montant.toFixed(2)}\n`; });
-    csv += `TOTAL RECETTES;;;${compteResultatData.totalProduits.toFixed(2)}\n\n`;
+    compteResultatData.produits.forEach(p => { csv += `RECETTE;${p.compte};${csvField(p.libelle)};${p.montant.toFixed(2).replace('.', ',')}\n`; });
+    csv += `TOTAL RECETTES;;;${compteResultatData.totalProduits.toFixed(2).replace('.', ',')}\n\n`;
     csv += `--- ${chargeLabel} ---\n`;
-    compteResultatData.charges.forEach(c => { csv += `DÉPENSE;${c.compte};${csvField(c.libelle)};${c.montant.toFixed(2)}\n`; });
-    csv += `TOTAL DÉPENSES;;;${compteResultatData.totalCharges.toFixed(2)}\n\n`;
+    compteResultatData.charges.forEach(c => { csv += `DÉPENSE;${c.compte};${csvField(c.libelle)};${c.montant.toFixed(2).replace('.', ',')}\n`; });
+    csv += `TOTAL DÉPENSES;;;${compteResultatData.totalCharges.toFixed(2).replace('.', ',')}\n\n`;
     csv += is2072
-      ? `RÉSULTAT FONCIER AVANT QUOTE-PART;;;${compteResultatData.resultat.toFixed(2)}\n`
-      : `BÉNÉFICE (ou perte) BNC;;;${compteResultatData.resultat.toFixed(2)}\n`;
+      ? `RÉSULTAT FONCIER AVANT QUOTE-PART;;;${compteResultatData.resultat.toFixed(2).replace('.', ',')}\n`
+      : `BÉNÉFICE (ou perte) BNC;;;${compteResultatData.resultat.toFixed(2).replace('.', ',')}\n`;
     return csv;
   }
 
@@ -1143,9 +1087,9 @@
     let csv = `BUDGET PRÉVISIONNEL;${csvField(activeEntity?.name)};Proposition par reconduction — à voter en AG\n`;
     csv += 'Compte;Intitulé;Réalisé N (€);Budget N+1 proposé (€);Écart (€)\n';
     budgetRows.forEach(r => {
-      csv += `${r.compte};${csvField(r.libelle)};${r.realise.toFixed(2)};${r.propose.toFixed(2)};${(r.propose - r.realise).toFixed(2)}\n`;
+      csv += `${r.compte};${csvField(r.libelle)};${r.realise.toFixed(2).replace('.', ',')};${r.propose.toFixed(2).replace('.', ',')};${(r.propose - r.realise).toFixed(2).replace('.', ',')}\n`;
     });
-    csv += `TOTAL;;${compteResultatData.totalCharges.toFixed(2)};${totalBudgetPropose.toFixed(2)};${(totalBudgetPropose - compteResultatData.totalCharges).toFixed(2)}\n`;
+    csv += `TOTAL;;${compteResultatData.totalCharges.toFixed(2).replace('.', ',')};${totalBudgetPropose.toFixed(2).replace('.', ',')};${(totalBudgetPropose - compteResultatData.totalCharges).toFixed(2).replace('.', ',')}\n`;
     downloadTextFile(`BUDGET_PREVISIONNEL_${fileSlug(activeEntity?.name)}_${exerciseSuffix()}.csv`, csv);
     showToast('Budget prévisionnel exporté.');
   }

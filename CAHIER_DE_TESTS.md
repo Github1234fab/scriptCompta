@@ -143,7 +143,7 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 3.10 | J'importe le fichier aux libellés très longs | Rien ne dépasse de l'écran (ordinateur, mobile, mode sombre) | 🟡 |
 | 3.11 | Je coupe internet pendant l'import | Un message d'erreur, et pas un import à moitié fait | 🟡 |
 
-### 6.4 Classer les opérations (9 tests)
+### 6.4 Classer les opérations (11 tests)
 
 | N° | Ce que je fais | Ce que je dois voir | Importance |
 |---|---|---|---|
@@ -156,6 +156,8 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 4.7 | Je clique sur « Faire confiance à Tito et tout valider » | Toutes les opérations reconnues sont validées, un message confirme | 🟠 |
 | 4.8 | Je clique sur « Annuler » | La dernière action est annulée | 🟡 |
 | 4.9 | J'ouvre « À classer » lorsqu'il n'y a rien | Un message clair, pas de zone vide | 🟡 |
+| 4.10 | Je supprime une opération (icône corbeille sur la carte) | Une confirmation est demandée ; l'opération disparaît ; « Annuler la dernière action » la remet | 🟠 |
+| 4.11 | Je valide une opération d'un « lot » (ex. REMISE EUROPRELEVEMENT) parmi d'autres lots du même libellé mais de montants différents | La fenêtre « opérations similaires » propose les autres lots ; je peux tout valider au même compte en un clic | 🟠 |
 
 ### 6.5 Onglet Opérations (6 tests)
 
