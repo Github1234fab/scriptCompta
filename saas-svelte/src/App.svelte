@@ -5,7 +5,6 @@
     activeEntityId, 
     entities, 
     transactions, 
-    toastMessage, 
     showToast,
     updateActiveEntityId,
     updateEntities,
@@ -51,16 +50,6 @@
   let entityModelInput = $state('all');
 
   let isFirstLaunch = $derived($entities.length === 0);
-
-  // Type du toast (retour d'action) : succès ✓, erreur/alerte, ou information
-  let toastKind = $derived.by(() => {
-    const m = String($toastMessage || '');
-    if (/^\s*✓/.test(m)) return 'success';
-    if (/(erreur|impossible|pas de connexion|échou|refus|invalide|atteinte|bloqu|non reconnu|vide|introuvable)/i.test(m)) {
-      return 'error';
-    }
-    return 'info';
-  });
 
   // Synchronisation utilisateur Firestore
   $effect(() => {
@@ -465,32 +454,7 @@
   </div>
 {/if}
 
-<!-- TOAST NOTIFICATION FLOTTANTE (Non intrusive) -->
-{#if $toastMessage}
-  <div 
-    class="toast-floating-container" 
-    style="position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 9999999; max-width: min(560px, calc(100vw - 32px)); animation: toastFadeIn 0.22s ease-out;"
-  >
-    <div 
-      style="background: #0f172a; color: #ffffff; padding: 14px 20px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); border: 1px solid {toastKind === 'error' ? 'rgba(251, 191, 36, 0.5)' : toastKind === 'success' ? 'rgba(52, 211, 153, 0.5)' : 'rgba(255,255,255,0.15)'}; display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 0.92rem; max-width: 480px;"
-    >
-      <i
-        class="fa-solid {toastKind === 'success' ? 'fa-circle-check' : toastKind === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info'}"
-        style="font-size: 1.05rem; flex-shrink: 0; color: {toastKind === 'success' ? '#34d399' : toastKind === 'error' ? '#fbbf24' : '#93c5fd'};"
-        aria-hidden="true"
-      ></i>
-      <div style="flex: 1; line-height: 1.4;">{$toastMessage}</div>
-      <button 
-        type="button" 
-        onclick={() => $toastMessage = ''}
-        style="background: transparent; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; padding: 0 4px; display: flex; align-items: center;"
-        title="Fermer"
-      >
-        &times;
-      </button>
-    </div>
-  </div>
-{/if}
+<!-- Les notifications (ex-toast) sont désormais affichées dans le panneau Tito (TitoCompanion). -->
 
 <!-- MODAL : ONBOARDING "QUE GÉREZ-VOUS ?" (Création ou ajout de structure) -->
 {#if $currentUser && !isFirstLaunch}
@@ -553,11 +517,6 @@
 <style>
   .tito-screen-transition {
     animation: titoScreenEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  @keyframes toastFadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
   }
 
   .view-loading {

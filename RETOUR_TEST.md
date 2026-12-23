@@ -1,65 +1,54 @@
-# Retours de tests & Liste des correctifs (TITO)
+# Recette & Retours de test — Tito
 
-> Statut au 21 décembre 2026 — build validé (0 warning).
-
-## 🎨 UI / UX & Mode Clair
-- [x] Revoir l’UI de la modale de suppression en mode clair.
-  → thème clair ajouté (`DeleteStructureModal`).
-- [x] Enlever la diffusion des ronds en couleurs ? Revoir l’UI des bleus dans **gestion micro**.
-  → halos extérieurs des dômes supprimés (ombres internes conservées) ; chiffres des dômes de régime réduits pour respirer.
-- [x] La modale de ventilation est en mode sombre quand on est en mode clair.
-  → couleurs en dur remplacées par les variables de thème (ventilation + modale d’attribution).
-- [x] Mauvais fichier bien reconnu, mais l’affichage dans le coin en bas à droite est furtif. Peut-être déplacer la modale au centre de l’écran.
-  → toast centré en bas, 5 s, icône succès/alerte/info.
-- [x] **Validation d'une opération :** […] il faut trouver un système pour que la validation soit plus factuelle pour l'utilisateur.
-  → toast détaillé : `✓ « libellé » classée au compte 606 — Fournitures` (et `✓ N opérations classées au compte …`).
-- [x] Il n’y a pas de bouton **« annuler »** ?!
-  → bouton « Annuler la dernière action » (libellé explicite), déjà présent mais peu visible.
-
-## 🐛 Bugs fonctionnels
-- [x] La suppression d’une structure ne fonctionne pas.
-  → `Header.svelte` passait l’id au lieu de l’objet structure à la modale.
-- [x] Le blocage à 60 écritures ne fonctionne pas.
-  → pas un bug : les comptes de test étaient premium/admin. La limite fonctionne (confirmé).
-- [x] En compte gratuit, la création de la deuxième structure est malheureusement possible.
-  → contrôle ajouté (1 structure max en gratuit) dans `OnboardingModal` + `WelcomeScreen`.
-- [x] **Onglet "Opération" :** la modification d’un compte n’entraîne pas la suggestion de faire pareil sur les autres opérations qui ont le même libellé (ça fonctionne pourtant dans l’onglet **« importer csv »**).
-  → la recherche des opérations similaires porte désormais sur toutes les opérations de la structure (classées ou non).
-- [x] **Mot de passe oublié** est manquant, rien ne s’affiche.
-  → lien « Mot de passe oublié ? » ajouté sur l’écran de connexion (envoi de l’e-mail + confirmation).
-- [x] Problème d’importation du fichier caisse/facture : le fichier est reconnu globalement, pas ligne par ligne.
-  → agrégation automatique repoussée de 30 à 500 lignes (rapprochement ligne par ligne en dessous).
-- [x] **Micro (CA à 226 805,81) :** pas d’alerte, voyant vumètre en vert. Dans *Obligations*, les voyants sont bien en rouge.
-  → bandeau d’alerte seuils (dès 80 %) sur le tableau de bord + jauge « CA Encaissé » qui passe en ambre/rouge.
-
-## 🤖 Modales & Suggestions TITO
-- [x] La modale de TITO doit confirmer la suppression et toutes les actions menées par l'utilisateur.
-  → rôles séparés : **toast** = retour d’action, **boîte de confirmation** (`ConfirmDialog`) pour les suppressions, **bulle Tito** = guide de l’écran.
-- [x] Les modales TITO ne correspondent pas toujours à ce qui se passe (problème déjà cité).
-  → message dédié pour l’écran Opérations, titre « Import & attribution » aligné sur l’écran, bouton d’action masqué quand il pointe vers l’écran courant, textes de guide condensés (1 phrase par écran).
-- [x] Dans la modale **« attribuer un compte comptable »**, dans la suggestion TITO, on doit voir le **numéro de compte suggéré**, pas seulement la catégorie.
-  → étiquette du code compte ajoutée dans la suggestion.
-
-## 🌐 Réseau & Hors connexion
-- [x] Hors connexion : affichage de `Firebase: Error (auth/network-request-failed)`.
-  → message convivial (« Pas de connexion internet… ») sur l’écran de connexion.
-- [x] Internet coupé lors d'un import : `failed to fetch` s’affiche.
-  → erreurs réseau de l’analyse IA traduites en message lisible.
-
-## ✨ Onboarding & Nouvelles fonctionnalités
-- [x] La visite guidée n’existe pas, il faut la créer.
-  → cibles du tour corrigées (`tour-dashboard`, `tour-categorize`, `tour-operations`, `tour-activity`, `tour-books`), étape Opérations ajoutée, repli si cible absente.
-- [x] **Question produit :** Onboarding sur Tito, modale qui demande la création de compte. Est-ce qu’on la maintient pour le test gratuit ?
-  → **oui** : c’est le seul endroit où l’on choisit le type de structure (6 profils + SIRET).
-- [x] Prévoir une feature pour retrouver les opérations ventilées et les modifier si besoin.
-  → filtre « Ventilées (N) » dans l’onglet Opérations + « Modifier la ventilation » (ré-ouvre le groupe prérempli et le remplace à la validation).
-
-## ✅ Validé / OK
-- [x] **Créer un compte :** même adresse bien prise en compte, mot de passe bien pris en compte avec check de ce qui manque.
+- **Statut global :** En cours de recette
+- **Périmètre testé :** Auth, multi-structures, import CSV, rapprochement, URSSAF, exports, responsive
 
 ---
 
-## 📌 Rôles des messages (décision)
-- **Toast bleu foncé** (centré en bas, ~5 s, icône ✅/⚠️/ℹ️) = retour d’action (confirmation, erreur, conséquence).
-- **Boîte de confirmation** (centrée, bouton rouge) = actions destructives (vider un relevé, supprimer un import/dossier, réinitialiser les adhérents, supprimer une structure).
-- **Bulle Tito** (avatar, chip « Tito · guide de l’écran ») = guide contextuel : 1 phrase + 1 action suivante + diagnostic.
+## Validé (OK)
+
+- [x] **Compte & session :** Création, déconnexion et reconnexion fonctionnelles.
+- [x] **Multi-structures :** 6 types de structures, bascule de l'une à l'autre OK, cloisonnement des données OK.
+- [x] **Limite gratuit :** Les imports de 200 lignes sont bien rejetés (limite 60 lignes).
+- [x] **Encodage :** Accents, `ç`, `œ` et apostrophes acceptés.
+- [x] **Couleurs relevés :** Montants positifs en vert, négatifs en rouge.
+- [x] **CSV vide :** Bien détecté et géré.
+- [x] **Catégorisation :** Validation de proposition, changement de compte et création de règle OK.
+- [x] **URSSAF :** Les taux modifient bien les vumètres et les calculs.
+- [x] **Passage illimité :** Fonctionnel.
+
+---
+
+## Bugs, limites & points à vérifier
+
+- [ ] **Mot de passe oublié :** L'envoi fonctionne, mais l'intitulé du mail n'est pas bon *(à vérifier sur capture)*.
+- [ ] **Suppression de structure (juridique / UX) :** Suppression OK, mais vérifier la capture et le cadre légal (obligation de conservation des pièces/exports ? Si oui, afficher un avertissement invitant à télécharger les exports avant suppression).
+- [ ] **Libellés longs :** Reconnus, mais le traitement/affichage est long.
+- [ ] **Doublons & notifications (modale Tito) :** Les doublons sont signalés dans la modale Tito, qui sert aussi aux conseils généraux et au compteur d'opérations à classer (ex. tableau de bord). Risque : si l'utilisateur ferme la modale, il perd des infos critiques.
+  - *Piste retenue :* ajouter une icône/dôme d'aide (`?`) par écran pour les conseils statiques ; garder la modale Tito pour les alertes/notifications interactives en temps réel avec un avertissement explicite avant fermeture.
+- [ ] **Création de structures :** Impossible de créer deux structures *(à investiguer : règle métier voulue ou bug/quota ?)*.
+- [ ] **Imports de caisse (Association) :** À vérifier sur captures.
+- [ ] **Exports (`Voir`) :** L'aperçu fonctionne, mais critères d'évaluation du test à préciser (quoi contrôler exactement ?).
+- [ ] **Responsive (Inspecteur) :** Reprendre le CSS sur **320px** et **375px**.
+
+---
+
+## Point 17 (vide)
+
+- [ ] *À compléter.*
+
+---
+
+## Réponses & suite donnée (22/12/2026)
+
+| Point | Statut | Détail |
+|---|---|---|
+| **Mot de passe oublié** (nom « Tito » dans le mail) | ✅ corrigé côté code + ⚙️ réglages console | `auth.languageCode = 'fr'` ajouté (`src/lib/firebase.js`). Le nom affiché vient de `%APP_NAME%` = **nom public** du projet (champ séparé) ; s'il est vide, Firebase met l'**ID du projet** (`scriptcompta-a3a27`). Deux leviers, sans renommer le projet : (1) renseigner le **nom public** = `Tito` (crayon à côté du nom du projet) ; (2) personnaliser le modèle **dans la case de langue utilisée** (français, car le code demande `fr`) en écrivant « Tito » en dur et sans `%APP_NAME%`. Si le mail reçu est encore le texte par défaut, c'est que la case éditée n'est pas celle envoyée. |
+| **Suppression de structure** | ✅ fait | Encart ambré dans la modale : obligation de conservation 10 ans (art. L. 123-22 C. com., L. 102 B LPF) + bouton **« Ouvrir "Mes documents" pour les télécharger »** (bascule sur la structure et ouvre l'onglet). |
+| **Libellés longs** | ✅ première passe | CSS : coupure autorisée des libellés (`overflow-wrap: anywhere`) sur les cartes « À classer », les puces et le statut Tito. À revérifier avec `releve-libelles-longs.csv`. |
+| **Doublons & notifications Tito** | ✅ fait (nouvelle ergonomie) | Le **toast bleu est supprimé** : tout s'affiche dans le **panneau Tito** en pastilles colorées (succès/erreur/attention/info, heure, « x »). Badge sur l'avatar (nb non lues, ou « ! » si doublons), panneau **semi-ouvert / grand**, **curseur d'opacité** mémorisé pour travailler panneau ouvert, « Ne plus afficher » retiré (le guide se coupe depuis le bandeau du haut). `showToast(msg, type)` accepte un type optionnel. |
+| **Création de 2 structures** | ℹ️ règle voulue | C'est la règle **formule gratuite = 1 structure** (illimité = plusieurs). Amélioration : le blocage + fenêtre « Illimité » s'affichent maintenant **avant** d'ouvrir le formulaire (menu « Nouvelle structure » et sélecteur du tableau de bord). |
+| **Imports de caisse (Association)** | ℹ️ à confirmer | L'onglet Gestion → Ventes existe bien pour Association (`EspaceAsso.svelte` importe `Sales`) et pour Micro. Si la capture montre un souci, préciser l'écran. |
+| **Exports « Voir » — critères** | ✅ fait | Checklist ajoutée au cahier de tests (§ 6.8, après les tests 8.x) : titre, colonnes, totaux, formats, période, cas vide, fermeture. |
+| **Responsive 320 / 375 px** | 🟠 première passe | Règles ajoutées pour les cartes « À classer » (`@media (max-width: 480px)` : padding, retour à la ligne, montant, boutons) + garde-fou anti-débordement. Reste à reprendre écran par écran (import, opérations, gestion, tableaux de bord). |
+| **Point 17** | — | Vide : rien à traiter. |

@@ -32,7 +32,7 @@ Refonte UX/UI (Soft Neumorphism) et structuration produit de **Tito**, applicati
 - **Indicateurs de statut / sélecteurs tactiles** : **boutons dômes ronds lumineux** (`48×48px`, bezel creusé + dôme glossy vert / ambre / indigo / rouge).
 - **Modales** : aucune ombre blanche `--neu-raised` sur fond sombre.
 - **Pas de blocs imbriqués inutiles** : un bloc = une fonction claire.
-- **Deux canaux de message distincts** : le **toast** (bandeau bleu foncé, centré en bas, ~5 s, icône succès/alerte/info) = **retour d'action** (confirmation, erreur, conséquence d'une action) ; la **bulle Tito** (avatar en bas à droite, chip « Tito · guide de l'écran ») = **guide contextuel** de l'écran courant (explication + une action suivante + diagnostic). Ne jamais utiliser la bulle Tito pour confirmer ou alerter sur une action technique.
+- **Un seul canal de message : Tito** (plus de toast flottant). Tous les retours d'action (`showToast(msg)`) arrivent dans le **panneau Tito** (avatar en bas à droite) sous forme de **pastilles colorées** (succès vert / erreur rouge / attention ambre / info indigo, avec l'heure et un « x » pour masquer). Le panneau porte le chip « Tito · guide & notifications », un **badge sur l'avatar** (nombre de non-lues, ou « ! » s'il y a une alerte doublons) et **2 tailles** : semi-ouvert (4 dernières notifications + résumé de l'écran) et **grand** (bouton agrandir). Un **curseur d'opacité** (icône goutte) permet de laisser le panneau ouvert en travaillant (réglage mémorisé dans `localStorage`, clé `tito_panel_opacity`). Les **confirmations destructives** restent dans `ConfirmDialog` (boîte centrée) ; `showToast(message, type)` accepte un type optionnel pour forcer la couleur.
 - **Implémentation des dômes** : définis **une seule fois** dans `saas-svelte/src/app.css` (`.tito-dome-pads`, `.tito-dome-item`, `.tito-dome-bezel`, `.tito-dome-cap`, `.tito-dome-val`, `.tito-dome-label`, `.tito-dome-sub` + états `.is-ok`, `.is-warn`, `.is-danger`, `.is-on`). Aucun composant ne doit redéfinir de CSS de dôme ; l'espacement se règle via `--dome-gap`.
 
 ---
@@ -82,10 +82,10 @@ Refonte UX/UI (Soft Neumorphism) et structuration produit de **Tito**, applicati
    - 4 blocs distincts : Bilan KPIs réactif par dossier → Classeur de ventes (filtre année + recherche) → Rapprochement caisse / factures → Opérations du dossier (zone *Ajouter*, bouton *Valider*, export CSV).
    - Filtrage des lignes négatives/débit à l'import du fichier caisse/factures.
    - Restreint uniquement à **Association**, **Société / TPE** et **Micro-entreprise**.
-3. **Espace Micro & Obligations (`EspaceMicro.svelte`, `Books.svelte`, `DashboardMicro.svelte`)**
+3. **Espace Micro & Mes documents (`EspaceMicro.svelte`, `Books.svelte`, `DashboardMicro.svelte`)**
    - Suppression des onglets redondants (`Livre des recettes`, `Registre des achats`, `Déclaration URSSAF`) dans Gestion Micro.
    - Sélecteur de régime Micro en **3 dômes tactiles** synchronisé avec les seuils.
-   - Bloc statut Micro dans **Mes obligations** : CA encaissé en gras noir + **2 dômes de seuils** (Franchise TVA / Plafond statut : vert `< 80%`, ambre `80–99%`, rouge `≥ 100%`).
+   - Bloc statut Micro dans **Mes documents** : CA encaissé en gras noir + **2 dômes de seuils** (Franchise TVA / Plafond statut : vert `< 80%`, ambre `80–99%`, rouge `≥ 100%`).
    - **Régime micro unifié** : `microActivity` est la source unique (écrite aussi en miroir dans `microRegime`) ; le calcul rapide `HealthStrip` (CA − Frais − URSSAF = Net) recalcule l'URSSAF au taux du régime actif (12,3 % / 21,2 % / 25,8 %).
 4. **Tableaux de bord (`DashboardAsso.svelte`, `DashboardTPE.svelte`)**
    - Remplacement des jauges en arc par **2 dômes tactiles cliquables** (**Classement** + **Cotisations** / **Justification**) centrés au niveau de `HealthStrip`.

@@ -13,7 +13,9 @@
     updateTransactions,
     showToast,
     loadEntityData,
-    showCreateEntityModal
+    showCreateEntityModal,
+    isPremium,
+    showUpgradeModal
   } from '../lib/store.js';
   import { CSVParser } from '../lib/parser.js';
   import { Categorizer } from '../lib/categorizer.js';
@@ -102,8 +104,13 @@
     const target = /** @type {HTMLSelectElement} */ (e.target);
     const val = target.value;
     if (val === 'create_new') {
-      showCreateEntityModal.set(true);
       target.value = $activeEntityId;
+      if (!$isPremium && $entities.length >= 1) {
+        showToast('Votre formule gratuite inclut une seule structure. Passez en formule Illimité pour en ajouter une autre.');
+        showUpgradeModal.set(true);
+      } else {
+        showCreateEntityModal.set(true);
+      }
     } else {
       updateActiveEntityId(val);
       const found = $entities.find((/** @type {any} */ ent) => ent.id === val);

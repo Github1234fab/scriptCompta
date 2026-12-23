@@ -185,8 +185,14 @@ export function closeMobileSidebar() {
 
 // Visual states
 export const activeView = writable('home');
-export const toastMessage = writable('');
 export const activeTxId = writable(null); // Active transaction in categorization panel
+
+// Notifications Tito : remplacent l'ancien toast flottant (tout s'affiche dans le panneau Tito).
+/**
+ * @typedef {{ id: string, text: string, type: 'success' | 'error' | 'warning' | 'info', ts: number, read: boolean }} TitoNotification
+ */
+/** @type {import('svelte/store').Writable<TitoNotification[]>} */
+export const titoNotifications = writable([]);
 
 // Helper sécurisé pour la lecture LocalStorage
 /**
@@ -848,16 +854,54 @@ export function updateBills(val) {
   }
 }
 
-// Notification / Toast flottant temporaire
-/** @type {null | ReturnType<typeof setTimeout>} */
-let toastTimer = null;
-/** @param {string} message */
-export function showToast(message) {
-  toastMessage.set(message);
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastMessage.set('');
-  }, 5000);
+// Notifications Tito (ex-toast) — affichées en pastilles dans le panneau Tito
+let notificationSeq = 0;
+
+/**
+ * Devine le type d'une notification à partir de son texte (succès / erreur / attention / info).
+ * @param {string} text
+ * @returns {'success' | 'error' | 'warning' | 'info'}
+ */
+function inferNotificationType(text) {
+  const t = String(text || '').toLowerCase();
+  if (/(erreur|impossible|pas de connexion|échou|echou|refus|invalide|introuvable|indisponible|hors ligne|réservé|reserve)/.test(t)) return 'error';
+  if (/(attention|sera supprim|irréversible|irreversible|seuil|il reste|reste \d|limite|doublon|vérifi|verifi)/.test(t)) return 'warning';
+  if (/^\s*✓/.test(text) || /(succès|succes|télécharg|telecharg|export|enregistr|créé|cree|configur|activ|valid|copi|génér|gener|supprim|mis à jour|synchron|import|class|ajust|modifi|bienvenue|envoyé|envoye)/.test(t)) return 'success';
+  return 'info';
+}
+
+/**
+ * Publie une notification dans le panneau Tito (remplace l'ancien toast flottant).
+ * @param {string} message
+ * @param {'success' | 'error' | 'warning' | 'info'} [type]
+ */
+export function showToast(message, type) {
+  const text = String(message ?? '').trim();
+  if (!text) return;
+  const kind = type || inferNotificationType(text);
+  titoNotifications.update((list) => {
+    const now = Date.now();
+    const last = list[0];
+    // Doublon immédiat (double-clic, double appel) : on ne répète pas
+    if (last && last.text === text && now - last.ts < 4000) return list;
+    /** @type {TitoNotification} */
+    const notif = { id: `n-${now}-${++notificationSeq}`, text, type: kind, ts: now, read: false };
+    return [notif, ...list].slice(0, 30);
+  });
+}
+
+/** Marque toutes les notifications Tito comme lues (à l'ouverture du panneau). */
+export function markTitoNotificationsRead() {
+  titoNotifications.update((list) => (list.some((n) => !n.read) ? list.map((n) => ({ ...n, read: true })) : list));
+}
+
+/** @param {string} id */
+export function dismissTitoNotification(id) {
+  titoNotifications.update((list) => list.filter((n) => n.id !== id));
+}
+
+export function clearTitoNotifications() {
+  titoNotifications.set([]);
 }
 
 // Boîte de confirmation in-app (remplace window.confirm, illisible et non stylé)

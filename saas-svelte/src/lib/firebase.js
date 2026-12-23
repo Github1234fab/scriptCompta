@@ -14,3 +14,8 @@ const firebaseConfig = {
 export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+// E-mails envoyés par Firebase Auth (réinitialisation de mot de passe…) en français.
+// L'objet et le texte exacts se personnalisent dans la console Firebase :
+// Authentication → Modèles → Réinitialisation du mot de passe.
+auth.languageCode = 'fr';

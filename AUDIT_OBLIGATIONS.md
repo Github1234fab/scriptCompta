@@ -252,6 +252,12 @@ Le `CAHIER_DE_TESTS.md` (§ 7.5 et pièges § 10) exige des montants identiques 
 ### Nouveaux exports (tous en CSV, sauf PV en TXT)
 `COMPTE_RESULTAT_*`, `REGISTRE_IMMOBILISATIONS_*`, `DECLARATION_2035_*`, `DECLARATION_2072_*`, `ANNEXE_*`, `BUDGET_PREVISIONNEL_*`, `PV_AG_*.txt` — plus les exports existants dont les noms de fichiers suivent désormais l'exercice.
 
+### Positionnement & CGU (22/12/2026)
+- **Disclaimer** ajouté en tête de « Mes documents » : « Documents préparatoires établis à partir de vos écritures validées. Tito ne délivre ni attestation ni certification : vous restez responsable de vos déclarations. »
+- **CGU (CguModal)** : bloc « Positionnement légal » complété (« ni conseil fiscal personnalisé ni télétransmission de déclarations officielles ») ; article 1 mis à jour (liste réelle des documents/états générés) ; article 3 reformulé sans référence contestée (suppression de « L. 123-28 du Code de commerce » pour le livre des recettes micro, FEC → « au format DGFiP prévu par l'Art. L. 47 A-1 du LPF »), mention « documents préparatoires » et « l'Utilisateur demeure seul responsable de ses déclarations officielles ».
+- **Badges micro** : « ART. 286 CGI » et « ART. 286 TER CGI » retirés (carte livre des recettes → « OBLIGATOIRE · À CONSERVER 10 ANS » ; registre des achats → « OBLIGATOIRE SI VENTE DE MARCHANDISES · À CONSERVER 10 ANS ») en attendant la confirmation de l'article exact par un expert-comptable (un seul endroit à modifier : `src/lib/obligations.js`).
+- **Toast FEC** : « FEC conforme DGFiP » → « FEC au format DGFiP (18 colonnes) ».
+
 ### Ce qui reste à faire (hors périmètre de cette passe)
 - **Quittances de loyer (SCI)** et **suivi des subventions (Cerfa 15059, asso)** : fonctionnalités à part entière, non implémentées.
 - **Liasse fiscale** et **déclarations de TVA** : cartes de renvoi uniquement (pas de génération EDI).

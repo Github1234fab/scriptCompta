@@ -5300,6 +5300,10 @@
     padding: 4px 11px;
     border-radius: 999px;
     letter-spacing: 0;
+    /* Libellés bancaires longs ou sans espace : on autorise la coupure pour ne jamais déborder */
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   .tx-op-tag {
@@ -5309,6 +5313,8 @@
     background: var(--neu-well);
     padding: 3px 9px;
     border-radius: 999px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 
   .tx-op-tag.accent {
@@ -5379,6 +5385,8 @@
     font-size: 0.98rem;
     font-weight: 800;
     letter-spacing: -0.015em;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .tito-status-indicator.needs-you .tito-status-text {
@@ -5551,5 +5559,82 @@
 
   .tx-ai-clarify-btn:hover:not(:disabled) {
     transform: translateY(-1px);
+  }
+
+  /* ============================================================
+     Très petits écrans (320 – 480 px) : cartes « À classer »
+     Aucun débordement horizontal, même avec des libellés longs
+     ou sans espace (fichier releve-libelles-longs.csv).
+     ============================================================ */
+  @media (max-width: 480px) {
+    .tx-op-card {
+      padding: 12px 12px;
+      border-radius: 14px;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    .tx-op-top {
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .tx-op-left {
+      gap: 6px;
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .tito-status-indicator {
+      width: 100%;
+      min-width: 0;
+      align-items: flex-start;
+    }
+
+    .tito-status-text {
+      font-size: 0.84rem;
+      line-height: 1.35;
+      flex: 1;
+    }
+
+    .tx-op-date {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+    }
+
+    .tx-op-title {
+      font-size: 0.74rem;
+      padding: 4px 9px;
+    }
+
+    .tx-op-sep {
+      display: none;
+    }
+
+    .tx-op-right {
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .tx-op-amount {
+      font-size: 0.98rem;
+    }
+
+    .tx-op-actions {
+      gap: 6px;
+    }
+
+    .tx-op-actions .neu-action-pill,
+    .tx-op-actions button {
+      padding: 6px 11px;
+      font-size: 0.72rem;
+    }
+
+    .categorize-table-section,
+    .categorize-table-inner {
+      max-width: 100%;
+      overflow-x: hidden;
+      box-sizing: border-box;
+    }
   }
 </style>

@@ -7,10 +7,13 @@
     transactions,
     initialBankBalance,
     titoGuideEnabled,
-    toggleTitoGuide,
     categorizeSearchJump,
     titoLiveStatus,
-    activeGestionSubTab
+    activeGestionSubTab,
+    titoNotifications,
+    markTitoNotificationsRead,
+    dismissTitoNotification,
+    clearTitoNotifications
   } from '../lib/store.js';
   import { Categorizer } from '../lib/categorizer.js';
 
@@ -19,6 +22,26 @@
   let isMobile = $state(typeof window !== 'undefined' ? window.innerWidth <= 768 : false);
   let showDeepDiag = $state(false);
   let showDuplicatesList = $state(false);
+  let notifOpen = $state(false); // Panneau Tito agrandi (sinon semi-ouvert)
+  let showOpacitySlider = $state(false);
+  const OPACITY_KEY = 'tito_panel_opacity';
+  let panelOpacity = $state((() => {
+    try {
+      const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(OPACITY_KEY) : null;
+      const v = raw ? parseFloat(raw) : 1;
+      return Number.isFinite(v) ? Math.min(1, Math.max(0.35, v)) : 1;
+    } catch {
+      return 1;
+    }
+  })());
+
+  $effect(() => {
+    try {
+      localStorage.setItem(OPACITY_KEY, String(panelOpacity));
+    } catch {
+      /* stockage indisponible : l'opacité reste pour la session */
+    }
+  });
 
   onMount(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -110,6 +133,31 @@
     return { recettes, charges, resultat, banque, topLabel, topAmt, topPct, duplicateCount, duplicates, tvaPct };
   });
 
+  // Notifications (ex-toast) : tout arrive ici, en pastilles colorées
+  let notifications = $derived($titoNotifications);
+  let unreadCount = $derived(notifications.filter((n) => !n.read).length);
+  let hasAlert = $derived(insights.duplicateCount > 0);
+
+  /** @param {string} t */
+  function notifIcon(t) {
+    return t === 'success'
+      ? 'fa-circle-check'
+      : t === 'error'
+        ? 'fa-circle-exclamation'
+        : t === 'warning'
+          ? 'fa-triangle-exclamation'
+          : 'fa-circle-info';
+  }
+
+  /** @param {number} ts */
+  function notifTime(ts) {
+    try {
+      return new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  }
+
   /** @param {{ date: string, label: string, amount: number }} dup */
   function jumpToDuplicate(dup) {
     const cleanWord = dup.label.trim().split(/\s+/).slice(0, 2).join(' ');
@@ -142,11 +190,20 @@
     }
   });
 
+  let manualOpen = $state(false);
+
+  // Guide actif : la bulle suit la logique par écran. Guide coupé : seul l'avatar (notifications) reste, ouvert à la demande.
   let isBubbleOpen = $derived(
-    isMobile ? mobileOpenForView === contextKey : dismissedForView !== contextKey
+    $titoGuideEnabled
+      ? (isMobile ? mobileOpenForView === contextKey : dismissedForView !== contextKey)
+      : manualOpen
   );
 
   function toggleBubble() {
+    if (!$titoGuideEnabled) {
+      manualOpen = !manualOpen;
+      return;
+    }
     if (isMobile) {
       mobileOpenForView = isBubbleOpen ? '' : contextKey;
     } else {
@@ -155,12 +212,23 @@
   }
 
   function closeBubble() {
+    if (!$titoGuideEnabled) {
+      manualOpen = false;
+      return;
+    }
     if (isMobile) {
       mobileOpenForView = '';
     } else {
       dismissedForView = contextKey;
     }
   }
+
+  // À l'ouverture du panneau, les notifications sont considérées comme lues
+  $effect(() => {
+    if (isBubbleOpen && unreadCount > 0) {
+      markTitoNotificationsRead();
+    }
+  });
 
   let guide = $derived.by(() => {
     const view = $activeView;
@@ -336,32 +404,102 @@
   });
 </script>
 
-{#if $titoGuideEnabled}
+{#if $titoGuideEnabled || unreadCount > 0 || hasAlert}
   <aside class="tito-companion" aria-label="Guide Tito">
     {#if isBubbleOpen}
-      <div class="tito-bubble">
+      <div class="tito-bubble" class:is-large={notifOpen} style="opacity: {panelOpacity};">
         <div class="tito-bubble-head">
           <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0;">
-            <span class="tito-bubble-role">Tito · guide de l'écran</span>
+            <span class="tito-bubble-role">Tito · {$titoGuideEnabled ? 'guide & notifications' : 'notifications'}</span>
             <span class="tito-bubble-title">
               {#if $titoLiveStatus?.busy}
                 <i class="fa-solid fa-circle-notch fa-spin" style="margin-right: 6px; color: var(--color-accent, #4f46e5);"></i>
               {/if}
-              {$titoLiveStatus?.title || guide.title}
+              {$titoLiveStatus?.title || ($titoGuideEnabled ? guide.title : 'Notifications Tito')}
             </span>
           </div>
-          <button
-            type="button"
-            class="tito-bubble-close"
-            onclick={closeBubble}
-            title="Réduire la bulle"
-            aria-label="Réduire la bulle"
-          >
-            <i class="fa-solid fa-xmark"></i>
-          </button>
+          <div class="tito-bubble-tools">
+            <button
+              type="button"
+              class="tito-bubble-tool"
+              onclick={() => (showOpacitySlider = !showOpacitySlider)}
+              aria-pressed={showOpacitySlider}
+              title="Régler l'opacité du panneau"
+              aria-label="Régler l'opacité du panneau"
+            >
+              <i class="fa-solid fa-circle-half-stroke"></i>
+            </button>
+            <button
+              type="button"
+              class="tito-bubble-tool"
+              onclick={() => (notifOpen = !notifOpen)}
+              title={notifOpen ? 'Réduire le panneau' : 'Agrandir le panneau'}
+              aria-label={notifOpen ? 'Réduire le panneau' : 'Agrandir le panneau'}
+            >
+              <i class="fa-solid {notifOpen ? 'fa-compress' : 'fa-expand'}"></i>
+            </button>
+            <button
+              type="button"
+              class="tito-bubble-close"
+              onclick={closeBubble}
+              title="Réduire la bulle"
+              aria-label="Réduire la bulle"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
         </div>
 
-        <p class="tito-bubble-text">{$titoLiveStatus?.text || guide.text}</p>
+        {#if showOpacitySlider}
+          <div class="tito-opacity-row">
+            <i class="fa-solid fa-circle-half-stroke" aria-hidden="true"></i>
+            <input
+              type="range"
+              min="35"
+              max="100"
+              step="5"
+              value={Math.round(panelOpacity * 100)}
+              oninput={(e) => (panelOpacity = Number(e.currentTarget.value) / 100)}
+              aria-label="Opacité du panneau Tito"
+            />
+            <span class="tito-num">{Math.round(panelOpacity * 100)}%</span>
+          </div>
+        {/if}
+
+        {#if notifications.length > 0}
+          <div class="tito-notifs" class:is-large={notifOpen}>
+            {#each (notifOpen ? notifications : notifications.slice(0, 4)) as n (n.id)}
+              <div class="tito-notif {n.type}">
+                <i class="fa-solid {notifIcon(n.type)}" aria-hidden="true"></i>
+                <span class="tito-notif-text">{n.text}</span>
+                <span class="tito-notif-time">{notifTime(n.ts)}</span>
+                <button
+                  type="button"
+                  class="tito-notif-x"
+                  onclick={() => dismissTitoNotification(n.id)}
+                  title="Masquer cette notification"
+                  aria-label="Masquer cette notification"
+                >
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+            {/each}
+            {#if !notifOpen && notifications.length > 4}
+              <button type="button" class="tito-notif-more" onclick={() => (notifOpen = true)}>
+                Voir les {notifications.length} notifications
+              </button>
+            {/if}
+            {#if notifOpen && notifications.length > 1}
+              <button type="button" class="tito-notif-more" onclick={clearTitoNotifications}>
+                Tout effacer
+              </button>
+            {/if}
+          </div>
+        {/if}
+
+        {#if $titoGuideEnabled}
+          <p class="tito-bubble-text">{$titoLiveStatus?.text || guide.text}</p>
+        {/if}
 
         {#if (guide.hasDiag && showDeepDiag) || ($activeView === 'categorize' && showDuplicatesList)}
           <div class="tito-diag-box">
@@ -414,6 +552,7 @@
           </div>
         {/if}
 
+        {#if $titoGuideEnabled}
         <div class="tito-bubble-foot">
           {#if guide.hasDiag}
             <button
@@ -445,15 +584,8 @@
               <i class="fa-solid fa-arrow-right" style="font-size: 0.68rem;"></i>
             </button>
           {/if}
-          <button
-            type="button"
-            class="tito-bubble-mute"
-            onclick={toggleTitoGuide}
-            title="Vous pourrez réactiver le guide Tito à tout moment depuis le bandeau du haut"
-          >
-            Ne plus afficher
-          </button>
         </div>
+        {/if}
       </div>
     {/if}
 
@@ -465,12 +597,14 @@
       aria-label={isBubbleOpen ? 'Réduire le guide Tito' : 'Afficher le conseil de Tito'}
     >
       <img src="/tito-avatar.jpg" alt="Tito" class="tito-avatar-img" />
-      {#if !isBubbleOpen}
+      {#if !isBubbleOpen && (unreadCount > 0 || hasAlert)}
         <span
-          class="tito-avatar-dot"
-          class:is-alert={insights.duplicateCount > 0 || pendingCount > 0}
+          class="tito-avatar-badge"
+          class:is-alert={hasAlert || notifications.some((n) => !n.read && (n.type === 'error' || n.type === 'warning'))}
           aria-hidden="true"
-        ></span>
+        >
+          {#if unreadCount > 0}{unreadCount > 9 ? '9+' : unreadCount}{:else}!{/if}
+        </span>
       {/if}
     </button>
   </aside>
@@ -640,23 +774,163 @@
     transform: translateY(-1px);
   }
 
-  .tito-bubble-mute {
-    background: transparent;
-    border: none;
-    padding: 2px 0;
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    cursor: pointer;
-    margin-left: auto;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    opacity: 0.8;
+  /* Panneau agrandi (état « grand ») */
+  .tito-bubble.is-large {
+    width: 470px;
+    max-height: min(72vh, 640px);
+    overflow-y: auto;
   }
 
-  .tito-bubble-mute:hover {
-    opacity: 1;
+  .tito-bubble-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .tito-bubble-tool {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: var(--bg-container);
+    color: var(--text-muted);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.68rem;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .tito-bubble-tool:hover {
     color: var(--text-main);
+  }
+
+  .tito-bubble-tool[aria-pressed="true"] {
+    color: var(--color-accent);
+  }
+
+  /* Curseur d'opacité du panneau */
+  .tito-opacity-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .tito-opacity-row input[type="range"] {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--color-accent, #4f46e5);
+  }
+
+  /* Notifications (ex-toast) en pastilles colorées */
+  .tito-notifs {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+
+  .tito-notifs.is-large {
+    max-height: 320px;
+  }
+
+  .tito-notif {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.35;
+    border: 1px solid transparent;
+    background: var(--bg-container);
+    color: var(--text-main);
+  }
+
+  .tito-notif > i {
+    font-size: 0.72rem;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .tito-notif.success {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.3);
+    color: #047857;
+  }
+
+  .tito-notif.error {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: rgba(239, 68, 68, 0.32);
+    color: #b91c1c;
+  }
+
+  .tito-notif.warning {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.34);
+    color: #b45309;
+  }
+
+  .tito-notif.info {
+    background: rgba(99, 102, 241, 0.1);
+    border-color: rgba(99, 102, 241, 0.28);
+    color: #4338ca;
+  }
+
+  :global([data-theme="dark"]) .tito-notif.success { color: #6ee7b7; }
+  :global([data-theme="dark"]) .tito-notif.error { color: #fca5a5; }
+  :global([data-theme="dark"]) .tito-notif.warning { color: #fcd34d; }
+  :global([data-theme="dark"]) .tito-notif.info { color: #a5b4fc; }
+
+  .tito-notif-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .tito-notif-time {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    margin-top: 2px;
+    opacity: 0.85;
+  }
+
+  .tito-notif-x {
+    background: transparent;
+    border: none;
+    color: inherit;
+    opacity: 0.55;
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 0.66rem;
+    flex-shrink: 0;
+  }
+
+  .tito-notif-x:hover {
+    opacity: 1;
+  }
+
+  .tito-notif-more {
+    background: transparent;
+    border: none;
+    color: var(--color-accent);
+    font-family: var(--font-title);
+    font-weight: 700;
+    font-size: 0.72rem;
+    cursor: pointer;
+    padding: 2px 0;
+    text-align: left;
   }
 
   .tito-avatar-btn {
@@ -687,19 +961,28 @@
     display: block;
   }
 
-  .tito-avatar-dot {
+  /* Pastille de l'avatar : nombre de notifications non lues, ou « ! » s'il y a une alerte */
+  .tito-avatar-badge {
     position: absolute;
-    top: -1px;
-    right: -1px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    border-radius: 999px;
     background: var(--color-accent, #4f46e5);
+    color: #ffffff;
+    font-size: 0.66rem;
+    font-weight: 800;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 2px solid var(--bg-modal);
     box-shadow: 0 2px 6px rgba(79, 70, 229, 0.45);
   }
 
-  .tito-avatar-dot.is-alert {
+  .tito-avatar-badge.is-alert {
     background: #ef4444;
     box-shadow: 0 2px 6px rgba(239, 68, 68, 0.5);
   }

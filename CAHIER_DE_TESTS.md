@@ -31,7 +31,7 @@ Il te donne la liste des tests à faire **toi-même** avant d'inviter des testeu
 - Tous les tests marqués 🔴 **Bloquant** ont été faits et sont OK.
 - Il ne reste **aucun problème 🔴 Bloquant**.
 - Il reste **au plus 3 problèmes 🟠 Importants**, et pour chacun tu sais comment faire autrement en attendant.
-- Le parcours complet « créer un compte → importer un relevé → classer → tableau de bord → mes obligations → exporter » fonctionne sur **Chrome, Safari (ordinateur) et Safari (iPhone)**.
+- Le parcours complet « créer un compte → importer un relevé → classer → tableau de bord → mes documents → exporter » fonctionne sur **Chrome, Safari (ordinateur) et Safari (iPhone)**.
 - Aucun message d'erreur rouge dans la console du navigateur pendant les tests 🔴 (voir le lexique, §12).
 - Tu as écrit la liste des problèmes connus que tu acceptes de laisser pour la bêta.
 
@@ -40,7 +40,7 @@ Il te donne la liste des tests à faire **toi-même** avant d'inviter des testeu
 ## 4. Ce que tu testes — et ce que tu ne testes pas
 
 **À tester**
-Créer un compte et se connecter · Les premiers pas · Les 6 types de structure (Association, Micro, Société/TPE, BNC, SCI, Copropriété) · Importer un relevé · Classer les opérations · L'onglet Opérations · Gestion des ventes et rapprochement · Tableaux de bord · Mes obligations et les exports · Abonnement et limites · Aide et tutoriels · Installation sur l'écran d'accueil · Mode sombre · Mobile.
+Créer un compte et se connecter · Les premiers pas · Les 6 types de structure (Association, Micro, Société/TPE, BNC, SCI, Copropriété) · Importer un relevé · Classer les opérations · L'onglet Opérations · Gestion des ventes et rapprochement · Tableaux de bord · Mes documents et les exports · Abonnement et limites · Aide et tutoriels · Installation sur l'écran d'accueil · Mode sombre · Mobile.
 
 **À ne pas tester ici (plus tard ou à part)**
 Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus de 2 000 lignes) · l'accessibilité complète pour les personnes handicapées.
@@ -192,22 +192,54 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | N° | Ce que je fais | Ce que je dois voir | Importance |
 |---|---|---|---|
 | 7.1 | J'ouvre le tableau de bord sur les 6 types de structure | Chaque type a son tableau de bord adapté | 🔴 |
-| 7.2 | En Micro, je change de régime (12,3 % / 21,2 % / 25,8 %) | Les jauges, le calcul rapide (CA − Frais − URSSAF = Net) et « Mes obligations » se mettent à jour | 🔴 |
+| 7.2 | En Micro, je change de régime (12,4 % / 21,4 % / 25,8 %) | Les jauges, le calcul rapide (CA − Frais − URSSAF = Net), « Mes documents » et « Radar des échéances » affichent **tous le même taux et le même plafond** | 🔴 |
 | 7.3 | Je mets le chiffre d'affaires autour de 79 %, 80 %, 99 %, 100 % des seuils | La couleur du dôme est cohérente (vert, orange, rouge) | 🟠 |
 | 7.4 | Je clique sur les dômes de statut | Ça m'emmène au bon endroit | 🟡 |
-| 7.5 | Je compare les chiffres : tableau de bord, calcul rapide, obligations, export | Les montants sont identiques au centime | 🔴 |
+| 7.5 | Je compare les chiffres : tableau de bord, calcul rapide, « Mes documents », export | Les montants sont identiques au centime | 🔴 |
 | 7.6 | Je regarde les dernières écritures | Dates, libellés et montants corrects, pas de doublon | 🟠 |
 | 7.7 | J'ouvre un tableau de bord avec 0 € | Des zéros propres, jamais « NaN » | 🟠 |
 
-### 6.8 Mes obligations et documents (5 tests)
+### 6.8 Mes documents (16 tests)
+
+**Ce que chaque structure doit proposer** dans « Mes documents » :
+
+| Structure | Documents proposés |
+|---|---|
+| Micro-entreprise | Livre des recettes · Registre des achats (« obligatoire si vente de marchandises ») · Récapitulatif pour ma déclaration Urssaf |
+| Profession libérale (BNC) | Livre-journal recettes et dépenses · Registre des immobilisations · Synthèse 2035 · FEC |
+| Société / TPE | FEC · Livre-journal · Grand-livre · Balance · Bilan · Compte de résultat · Annexe · + 2 cartes de renvoi : **Liasse fiscale** et **TVA** (bouton « Ouvrir impots.gouv.fr ») |
+| SCI | Loyers & dépenses locatives · Synthèse 2072 · Approbation des comptes en AG |
+| Copropriété | Livre-journal · Grand-livre · Balance · Arrêté des comptes · Annexes · Budget prévisionnel |
+| Association | Livre-journal · Grand-livre · Balance · Bilan · Compte de résultat · Annexe · PV d'assemblée générale · FEC (option) |
 
 | N° | Ce que je fais | Ce que je dois voir | Importance |
 |---|---|---|---|
-| 8.1 | J'ouvre « Mes obligations » sur chaque type de structure | La liste des documents est pertinente | 🟠 |
-| 8.2 | En Micro, je regarde le bloc statut (CA + 2 dômes) | Les pourcentages, les seuils et les couleurs sont justes | 🟠 |
-| 8.3 | En compte gratuit, je clique sur un export | La fenêtre « Illimité » s'ouvre, aucun fichier n'est téléchargé | 🟠 |
-| 8.4 | En compte payant, je télécharge chaque document | Les fichiers ne sont pas vides ; titres, dates et montants sont corrects | 🔴 |
-| 8.5 | Je change les dates de début et de fin | Les documents et les totaux se recalculent sur la période | 🟠 |
+| 8.1 | J'ouvre « Mes documents » sur chacun des 6 types de structure | La liste correspond au tableau ci-dessus : **aucun FEC ni « Code de commerce » pour une SCI, une copropriété ou une association** ; aucun bilan pour une micro | 🟠 |
+| 8.2 | En Micro, je regarde le bloc statut (CA encaissé + 2 dômes) | Les pourcentages, les seuils et les couleurs sont justes | 🟠 |
+| 8.3 | Sur chaque document, je clique sur « Voir » | Le titre correspond au document cliqué et l'aperçu respecte la checklist ci-dessous | 🟠 |
+| 8.4 | Je lis la petite étiquette de chaque document (la référence légale) | Elle est cohérente avec la structure (ex. SCI : 2072-S ; association : ANC 2018-06 ; copropriété : loi 1965 / décret 67-223) | 🟡 |
+| 8.5 | Société / TPE : je clique sur « Ouvrir impots.gouv.fr » (liasse fiscale, TVA) | Un nouvel onglet s'ouvre sur impots.gouv.fr ; aucun fichier n'est fabriqué | 🟡 |
+| 8.6 | En compte gratuit, je clique sur « Exporter » | La fenêtre « Illimité » s'ouvre, aucun fichier n'est téléchargé | 🟠 |
+| 8.7 | En compte payant, je télécharge chaque document de chaque structure | Le fichier n'est pas vide ; les titres, dates et montants sont lisibles et justes | 🔴 |
+| 8.8 | J'ouvre le fichier **FEC** dans un tableur | **18 colonnes** avec l'en-tête officiel (`JournalCode` … `Debit` ; `Credit`), 2 lignes équilibrées par opération, aucun point-virgule en trop dans les libellés | 🔴 |
+| 8.9 | Je change l'exercice (ex. 2024) puis je télécharge un document | Le nom du fichier se termine par la date de clôture de l'exercice (`…_20241231.csv`) ; le FEC suit le modèle `123456789FEC20241231.csv` | 🟠 |
+| 8.10 | Je laisse 2 ou 3 opérations non classées sur la période | Un bandeau orange « N opérations encore à classer » apparaît, avec un bouton « Classer » | 🟠 |
+| 8.11 | Pendant ce temps, j'ouvre le FEC, le journal ou le livre des recettes | Les opérations non classées y figurent en **compte 471 « Opérations à classer (compte d'attente) »** | 🟠 |
+| 8.12 | Je classe ces opérations puis je rouvre les documents | Le bandeau disparaît, les lignes passent sur les bons comptes, les totaux sont cohérents | 🟠 |
+| 8.13 | Je clique sur « Archive complète (ZIP 10 ans) » | Un fichier ZIP se télécharge avec le FEC, les registres, l'historique bancaire et un fichier `LISEZ_MOI_ARCHIVE_LEGALE.txt` | 🟠 |
+| 8.14 | Je change les dates de début et de fin | Les documents, les totaux et les noms de fichiers se recalculent sur la période | 🟠 |
+| 8.15 | Je compare les montants : tableau de bord, calcul rapide, documents | Les montants sont identiques au centime (tenir compte du compte 471 s'il reste des opérations à classer) | 🔴 |
+| 8.16 | Association : j'ouvre « PV d'assemblée générale ». Micro : j'ouvre « Radar des échéances » | Le PV est lisible et son résultat correspond au bilan ; en micro, **taux et plafonds identiques** entre « Mes documents » et « Radar des échéances » | 🟡 |
+
+**Checklist de l'aperçu (« Voir ») — ce que tu contrôles exactement (pour 8.3 et 8.7)**
+
+1. **Le titre** affiché est bien celui du document cliqué (ex. « Livre-journal associatif », pas « Grand-livre »).
+2. **Les colonnes** attendues sont présentes (ex. journal : Date, N° Pièce, Compte, Libellé, Débit, Crédit ; livre des recettes : N° Ordre, Date, Référence, Client, Nature, Mode, Montant).
+3. **Les totaux** en bas de tableau = somme des lignes (au centime).
+4. **Les formats** : dates en JJ/MM/AAAA, montants avec 2 décimales et le signe correct (+ / −).
+5. **La période** choisie en haut est respectée : changer la date de début ou de fin change l'aperçu (et le nom du fichier exporté).
+6. **Le cas vide** : un document sans opération affiche un message clair — jamais de tableau cassé, de « NaN » ni de « undefined ».
+7. **Le « Voir » se referme** quand on reclique (« Masquer »), sans perdre la sélection.
 
 ### 6.9 Abonnement et limites (5 tests)
 
@@ -250,13 +282,50 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 12.4 | Je vérifie qu'aucune clé secrète n'est visible dans le code publié | Aucune clé privée (les clés Firebase publiques sont normales) | 🟠 |
 | 12.5 | Je vérifie qu'aucune vraie donnée n'a servi aux tests | Aucune donnée personnelle réelle | 🟠 |
 
+### 6.13 Notifications Tito — plus de toast (5 tests)
+
+| N° | Ce que je fais | Ce que je dois voir | Importance |
+|---|---|---|---|
+| 13.1 | Je valide une opération, un import ou un export | Une **pastille colorée** apparaît dans le panneau Tito (plus de bandeau bleu en bas de l'écran) | 🟠 |
+| 13.2 | Je ferme le panneau et je regarde l'avatar Tito | Le **badge** affiche le nombre de notifications non lues (ou « ! » s'il y a un doublon) ; il disparaît quand je rouvre le panneau | 🟠 |
+| 13.3 | J'ouvre le panneau puis je clique sur l'icône « agrandir » | Le panneau passe en grand et affiche toutes les notifications (avec « Tout effacer » et « Voir les N notifications ») | 🟡 |
+| 13.4 | Je clique sur l'icône goutte et je baisse le curseur d'opacité | Le panneau devient semi-transparent, on peut travailler derrière ; le réglage est conservé après rechargement de la page | 🟡 |
+| 13.5 | Je clique sur le « x » d'une pastille puis sur un bouton annulable | La pastille disparaît seule ; les autres restent ; une confirmation (boîte centrée) reste demandée pour les actions destructives | 🟡 |
+
 ---
 
 ## 7. Comment organiser tes tests (en 3 tours)
 
+> **Pour la bêta, le Tour 1 suffit** (≈ 21 tests, 2–3 h). Si tu as encore moins de temps, fais le **tour express** ci-dessous (26 tests en ≈ 1 h 30). Les Tours 2 et 3 peuvent se faire **en parallèle de la bêta**, sur les retours des testeurs.
+
+### Tour express — 1 h 30 (à faire en premier, en un seul passage)
+
+Tu ne testes pas « domaine par domaine » : tu suis **un seul parcours**, écran par écran, et chaque étape couvre plusieurs tests du §6.
+
+| Étape | Ce que tu fais en une fois | Tests couverts | Durée |
+|---|---|---|---|
+| 1. Compte | Créer un compte, se déconnecter, se reconnecter | 1.1, 1.4 | 5 min |
+| 2. Structures | Créer les 6 types, passer de l'une à l'autre, en supprimer une | 2.1, 2.4, 2.5, 2.6, 2.7 | 15 min |
+| 3. Import | Importer le fichier standard **deux fois de suite**, puis le fichier 200 lignes en compte gratuit | 3.1, 3.4, 3.8 | 10 min |
+| 4. Classer | Valider une proposition, changer un compte, créer une règle | 4.1, 4.2, 4.3, 4.5 | 10 min |
+| 5. Opérations | Vérifier l'étiquette compte, modifier un compte | 5.1, 5.5 | 5 min |
+| 6. Ventes | Sur **une seule** structure (Société/TPE) : dossier, vente, `caisse-1a1.csv`, valider | 6.3, 6.4, 6.5, 6.8 | 15 min |
+| 7. Chiffres | Comparer tableau de bord, calcul rapide et « Mes documents » ; changer le régime micro | 7.1, 7.2, 7.5 | 10 min |
+| 8. Mes documents | Ouvrir les 6 structures ; « Voir » sur un document ; exporter un document par structure ; ouvrir le FEC ; laisser 2 opérations à classer | 8.1, 8.3, 8.7, 8.8, 8.9, 8.10, 8.11, 8.13, 8.15 | 20 min |
+| 9. Limites | Compte gratuit : cliquer sur un export (fenêtre « Illimité ») ; compte payant : exporter | 8.6, 9.1 | 5 min |
+| 10. Finitions | Garder F12 (Console) ouvert pendant les étapes 3 à 8 ; un écran en 375 px | 11.4, 11.1 (sur 1 écran) | 5 min |
+
+**Total : 26 tests sur 100, en ≈ 1 h 30** (au lieu de 1 à 2 jours pour les 3 tours).
+
+**Les 4 raccourcis qui font gagner le plus de temps**
+- **Réutilise tes données** : une structure par type, un seul import, 2 règles — tu t'en sers pour tous les tests.
+- **Teste par écran, pas par domaine** : le tableau ci-dessus suit un seul parcours (import → classer → opérations → chiffres → documents).
+- **Échantillonne les structures** : 3 à fond (Micro, Association, Société/TPE) + les 3 autres en « fumée » (ouvrir l'écran, vérifier la liste des documents, exporter un document).
+- **Ne reteste en priorité que ce qui a changé** depuis tes derniers tests : « Mes documents » et ses exports, les taux micro, le nommage des fichiers, le compte 471, les libellés (renommage).
+
 ### Tour 1 — L'essentiel (2 à 3 heures)
 - **But** : vérifier que rien n'est cassé sur les bases.
-- **Tests** : 1.1, 1.4 ; 2.1, 2.4, 2.5, 2.6 ; 3.1, 3.8 ; 4.1, 4.2 ; 5.1 ; 6.4, 6.5, 6.8 ; 7.1, 7.2, 7.5 ; 8.4 ; 11.4.
+- **Tests** : 1.1, 1.4 ; 2.1, 2.4, 2.5, 2.6 ; 3.1, 3.8 ; 4.1, 4.2 ; 5.1 ; 6.4, 6.5, 6.8 ; 7.1, 7.2, 7.5 ; 8.1, 8.7, 8.8, 8.15 ; 11.4.
 - **Où** : Chrome sur ordinateur, thème clair, un compte gratuit et un compte payant.
 - **À la fin** : tous les tests 🔴 sont OK. Tout 🔴 trouvé est corrigé **avant** le tour 2.
 
@@ -270,6 +339,19 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 - **But** : verrouiller avant la bêta.
 - **Tests** : les 🟡, les cas d'erreur, le réseau coupé, puis **refaire tous les 🔴** après les corrections, et vérifier sur **le site en ligne**.
 - **À la fin** : liste des problèmes connus acceptés + décision **feu vert / feu rouge** + version figée (note la date ou le nom de la dernière modification dans git).
+
+### Ce que tu peux reporter après la bêta
+
+Les tests 🟡 (gênants mais non bloquants) et quelques cas limites — **sauf s'ils touchent l'argent, les données ou la sécurité**. Note-les dans « problèmes connus acceptés » et teste-les en parallèle de la bêta :
+
+- 1.7, 1.8 — messages de mot de passe, connexion hors ligne
+- 3.3, 3.10, 3.11 — accents, libellés très longs, coupure réseau pendant l'import
+- 4.8, 4.9 — bouton « Annuler », « À classer » quand il n'y a rien
+- 6.14 — dossier de vente vide
+- 8.4, 8.5, 8.16 — étiquettes légales, cartes de renvoi (liasse/TVA), PV et Radar
+- 10.2 à 10.4 — visite guidée, aide, vidéos, fenêtre de bienvenue
+- 11.2, 11.3, 11.5, 11.6, 11.7 — mode sombre fin, clavier, installation, hors ligne, performance
+- 12.2, 12.4, 12.5 — deux onglets, clés publiées, données réelles
 
 > Conseil : garde toujours le même ordre. Ainsi, tu compares ce qui est comparable d'un tour à l'autre.
 
@@ -308,8 +390,12 @@ Résultats possibles : `à faire` · `OK` · `KO` (problème trouvé) · `Bloqu�
 
 ## 10. Les pièges à surveiller chez Tito
 
-- **Le régime micro doit se voir partout** : quand tu changes de régime (12,3 % / 21,2 % / 25,8 %), les jauges, le calcul rapide « CA − Frais − URSSAF = Net » et « Mes obligations » doivent tous changer. (C'est déjà arrivé que ça ne suive pas.)
-- **Les chiffres doivent être les mêmes partout** : compare le tableau de bord, le calcul rapide, « Mes obligations » et l'export — au centime près.
+- **Le régime micro doit se voir partout** : quand tu changes de régime (12,4 % / 21,4 % / 25,8 %), les jauges, le calcul rapide « CA − Frais − URSSAF = Net », « Mes documents » et « Radar des échéances » doivent tous changer. (C'est déjà arrivé que ça ne suive pas.)
+- **Les bons documents pour la bonne structure** : une SCI ne doit jamais voir de FEC ni de « Code de commerce » ; une association non plus ; une micro ne doit pas voir de bilan ni de FEC. Si un document ne correspond pas à la structure, c'est un problème 🟠.
+- **Les opérations non classées** : elles ne doivent jamais disparaître des documents — elles apparaissent en compte d'attente **471** et un bandeau orange prévient combien il en reste.
+- **Le FEC** : ouvre-le de temps en temps dans un tableur. Il doit avoir **18 colonnes**, un en-tête officiel, des lignes équilibrées, et aucun libellé ne doit casser les colonnes.
+- **Le nom des fichiers** : il doit porter la date de clôture de l'exercice choisi, pas l'année du jour.
+- **Les chiffres doivent être les mêmes partout** : compare le tableau de bord, le calcul rapide, « Mes documents » et l'export — au centime près.
 - **Les arrondis et les signes** : + et −, virgule décimale, dates au format français.
 - **Les libellés très longs** et les caractères spéciaux (accents, apostrophes) dans les fichiers.
 - **Les actions qui effacent** : vider un relevé, supprimer une structure — une confirmation est-elle demandée ?

@@ -5,7 +5,11 @@
     closeDeleteStructureModal, 
     deleteEntity, 
     entities,
-    MANAGEMENT_MODELS 
+    MANAGEMENT_MODELS,
+    activeView,
+    activeEntityId,
+    updateActiveEntityId,
+    showToast
   } from '../lib/store.js';
 
   let confirmInput = $state('');
@@ -27,6 +31,18 @@
     if (isDeleting) return;
     confirmInput = '';
     closeDeleteStructureModal();
+  }
+
+  /** Ouvre « Mes documents » sur la structure à supprimer pour que l'utilisateur télécharge ses exports avant de perdre l'accès. */
+  function openDocsForTarget() {
+    if (!target) return;
+    if ($activeEntityId !== target.id) {
+      updateActiveEntityId(target.id);
+    }
+    activeView.set('books');
+    confirmInput = '';
+    closeDeleteStructureModal();
+    showToast("Téléchargez vos documents (ou l'archive ZIP) avant de supprimer la structure.");
   }
 
   async function handleConfirmDelete() {
@@ -115,6 +131,27 @@
             <li>Les règles d'imputation comptable apprises</li>
             <li>Le paramétrage du plan comptable et les écritures de clôture</li>
           </ul>
+        </div>
+
+        <div class="legal-box">
+          <div class="legal-title">
+            <i class="fa-solid fa-scale-balanced"></i>
+            <span>Avant de supprimer : conservez vos documents</span>
+          </div>
+          <p class="legal-text">
+            La loi vous impose de conserver vos pièces et documents comptables pendant <strong>10 ans</strong>
+            (art. L. 123-22 du Code de commerce, art. L. 102 B du LPF). Une fois la structure supprimée,
+            Tito ne pourra plus générer vos registres, votre FEC ni vos exports.
+          </p>
+          <button
+            type="button"
+            class="btn-legal"
+            onclick={openDocsForTarget}
+            disabled={isDeleting}
+          >
+            <i class="fa-solid fa-download"></i>
+            <span>Ouvrir « Mes documents » pour les télécharger</span>
+          </button>
         </div>
 
         <div class="confirm-field">
@@ -335,6 +372,81 @@
 
   .warning-list li {
     margin-bottom: 4px;
+  }
+
+  .legal-box {
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .legal-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #fbbf24;
+  }
+
+  .legal-text {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    color: #cbd5e1;
+  }
+
+  .btn-legal {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.14);
+    color: #fbbf24;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-legal:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fde68a;
+  }
+
+  .btn-legal:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  :root[data-theme="light"] .legal-box {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(180, 83, 9, 0.3);
+  }
+
+  :root[data-theme="light"] .legal-title {
+    color: #b45309;
+  }
+
+  :root[data-theme="light"] .legal-text {
+    color: #475569;
+  }
+
+  :root[data-theme="light"] .btn-legal {
+    color: #92400e;
+    border-color: rgba(180, 83, 9, 0.4);
+  }
+
+  :root[data-theme="light"] .btn-legal:hover:not(:disabled) {
+    background: rgba(245, 158, 11, 0.18);
+    color: #78350f;
   }
 
   .confirm-field {

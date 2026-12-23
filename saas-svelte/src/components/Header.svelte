@@ -214,6 +214,12 @@
               type="button"
               onclick={() => {
                 showOrgDropdown = false;
+                // Formule gratuite : une seule structure — on explique avant le formulaire
+                if (!$isPremium && $entities.length >= 1) {
+                  showToast('Votre formule gratuite inclut une seule structure. Passez en formule Illimité pour en ajouter une autre.');
+                  showUpgradeModal.set(true);
+                  return;
+                }
                 showCreateEntityModal.set(true);
               }}
               style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: none; background: transparent; color: var(--color-accent); font-family: var(--font-title); font-weight: 700; font-size: 0.82rem; cursor: pointer;"
