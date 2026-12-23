@@ -149,6 +149,13 @@
           : 'fa-circle-info';
   }
 
+  /** @param {Event} e */
+  function onOpacityInput(e) {
+    const input = /** @type {HTMLInputElement} */ (e.currentTarget);
+    const v = Number(input?.value || 100) / 100;
+    panelOpacity = Math.min(1, Math.max(0.35, v));
+  }
+
   /** @param {number} ts */
   function notifTime(ts) {
     try {
@@ -459,7 +466,7 @@
               max="100"
               step="5"
               value={Math.round(panelOpacity * 100)}
-              oninput={(e) => (panelOpacity = Number(e.currentTarget.value) / 100)}
+              oninput={onOpacityInput}
               aria-label="Opacité du panneau Tito"
             />
             <span class="tito-num">{Math.round(panelOpacity * 100)}%</span>
@@ -642,13 +649,14 @@
       0 0 0 1px rgba(255, 255, 255, 0.08);
   }
 
+  /* ⚠️ Ne pas mettre `opacity` dans le keyframe « to » : avec fill-mode: both,
+     il écraserait définitivement l'opacité réglée par l'utilisateur (style inline). */
   @keyframes titoBubbleIn {
     from {
       opacity: 0;
       transform: translateY(8px) scale(0.96);
     }
     to {
-      opacity: 1;
       transform: translateY(0) scale(1);
     }
   }
