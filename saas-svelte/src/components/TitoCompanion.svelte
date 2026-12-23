@@ -466,6 +466,7 @@
               max="100"
               step="5"
               value={Math.round(panelOpacity * 100)}
+              style="--pct: {Math.round(panelOpacity * 100)}%;"
               oninput={onOpacityInput}
               aria-label="Opacité du panneau Tito"
             />
@@ -823,17 +824,69 @@
   .tito-opacity-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 16px;
     margin-bottom: 10px;
     font-size: 0.72rem;
     font-weight: 700;
     color: var(--text-muted);
   }
 
+  /* Curseur d'opacité : piste et pouce maison pour que le pouce touche
+     exactement les bords à 35 % et à 100 % (le range natif est rentré de
+     la moitié de la largeur du pouce). */
   .tito-opacity-row input[type="range"] {
     flex: 1;
     min-width: 0;
-    accent-color: var(--color-accent, #4f46e5);
+    height: 20px;
+    margin: 0 -7px;
+    background: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .tito-opacity-row input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--color-accent, #4f46e5) 0%,
+      var(--color-accent, #4f46e5) var(--pct, 100%),
+      var(--bg-container) var(--pct, 100%),
+      var(--bg-container) 100%
+    );
+  }
+
+  .tito-opacity-row input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--color-accent, #4f46e5);
+    border: 2px solid var(--bg-modal);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+  }
+
+  .tito-opacity-row input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--bg-container);
+  }
+
+  .tito-opacity-row input[type="range"]::-moz-range-progress {
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-accent, #4f46e5);
+  }
+
+  .tito-opacity-row input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--bg-modal);
+    border-radius: 50%;
+    background: var(--color-accent, #4f46e5);
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
   }
 
   /* Notifications (ex-toast) en pastilles colorées */
