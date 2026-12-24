@@ -9,7 +9,12 @@
  * Événements à activer dans le dashboard Stripe (Développeurs → Webhooks) :
  *   checkout.session.completed, customer.subscription.created, customer.subscription.updated,
  *   customer.subscription.deleted, invoice.paid, invoice.payment_failed,
- *   charge.refunded, charge.dispute.created
+ *   charge.refunded, charge.refund.updated, refund.created, refund.updated,
+ *   charge.dispute.created
+ *
+ * Attention : les versions d'API Stripe récentes émettent le remboursement via l'objet `refund`
+ * (`charge.refund.updated`, `refund.created`, `refund.updated`) et plus via `charge.refunded` :
+ * les deux familles sont donc écoutées.
  *
  * Variables d'environnement Netlify : STRIPE_WEBHOOK_SECRET, FIREBASE_SERVICE_ACCOUNT.
  */
@@ -145,6 +150,17 @@ export async function handler(event) {
         const fullyRefunded = obj.refunded === true ||
           (typeof obj.amount === 'number' && typeof obj.amount_refunded === 'number' && obj.amount > 0 && obj.amount_refunded >= obj.amount);
         if (fullyRefunded) {
+          await revokeByStripeRefs(refs, 'refunded', 'paiement remboursé');
+        }
+        break;
+      }
+
+      // Remboursement (nouvelle API : événements sur l'objet Refund) → révocation dès que le remboursement aboutit
+      // (data.object = refund : { id: re_…, status: 'succeeded', customer: cus_…, charge: ch_… })
+      case 'charge.refund.updated':
+      case 'refund.created':
+      case 'refund.updated': {
+        if (String(obj.status || '') === 'succeeded') {
           await revokeByStripeRefs(refs, 'refunded', 'paiement remboursé');
         }
         break;
