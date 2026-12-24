@@ -1,13 +1,13 @@
 # Cahier de tests de Tito — version simple
 
-> Pour préparer la bêta. Document de travail, à adapter. Mis à jour le 21 décembre 2026.
+> Pour préparer la bêta. Document de travail, à adapter. Mis à jour le 24 décembre 2026.
 > Tu n'as pas besoin d'être technique : chaque test dit **ce que tu fais** et **ce que tu dois voir**.
 
 ---
 
-## 0. Ce qu'il reste à tester — version simple (mise à jour le 22/12/2026)
+## 0. Ce qu'il reste à tester — version simple (mise à jour le 24/12/2026)
 
-> Tout ce qui suit est **déjà corrigé** : il ne reste qu'à vérifier à l'écran. Les tests déjà validés dans tes retours (8.8, 8.9, 8.11, 8.12, 8.15) ne sont pas rappelés : inutile de les refaire.
+> Tout ce qui suit est **déjà corrigé** : il ne reste qu'à vérifier à l'écran. Les tests déjà validés dans tes retours (8.8, 8.9, 8.11, 8.12, 8.15) et la facturation Stripe validée en réel le 24/12/2026 (voir §1 bis) ne sont pas rappelés : inutile de les refaire.
 
 ### 1) À retester tout de suite (≈ 15 min)
 
@@ -18,9 +18,28 @@
 | 8.17 | « Voir » sur un document **FEC** | Aperçu dédié **18 colonnes** (JournalCode … Debit, Credit), tableau qui défile horizontalement |
 | 5.7 | Ouvrir l'onglet **Opérations** | Pastille dans l'en-tête : « 225 opérations » + « · N à classer » s'il en reste + « · N affichées » si un filtre ou une recherche est actif |
 | 10.5 | Accueil : compter les cartes, cliquer sur **Questions** | **6 cartes** ; « Questions » ouvre le chat Tito |
-| 9.6 | Ouvrir la modale « Débloquez la gestion illimitée » | **9,99 € / mois**, « Facturé en une seule fois **99,90 € / an TTC** (2 mois offerts) », CTA « Activer la formule Annuelle (99,90 € / an) », Klarna ~33,30 € en 3x / ~24,98 € en 4x |
 
-### 2) Encore ouverts (déjà signalés, à confirmer)
+### 1 bis) Facturation Stripe — **validé le 24/12/2026, ne pas refaire**
+
+| Ce qui a été testé en réel | Résultat |
+|---|---|
+| Paiement réel 99,90 € (lien Stripe) → page plein écran « Vérification de votre paiement… » puis « **Paiement confirmé — 99,90 € encaissés** » (texte seul, sans icône) → compte Illimité | ✅ OK |
+| Prix affichés : 9,99 € / mois, 99,90 € / an TTC, Klarna | ✅ OK |
+| Webhook Stripe (destination Tito, 9 événements) : `checkout.session.completed`, `invoice.paid`, `customer.subscription.created`, `charge.refunded` → **200 OK** | ✅ OK |
+| Remboursement dans Stripe → compte repassé en gratuit (`plan: "free"`, `subscriptionStatus: "refunded"`) | ✅ OK |
+
+### 2) Facturation Stripe — **reste à tester** (prochains jours, ≈ 5 min par test, un vrai paiement + remboursement à chaque fois)
+
+| N° | Ce que je fais, simplement | Ce que je dois voir |
+|---|---|---|
+| 9.8 | Je rembourse un paiement **sans rouvrir Tito** (je reste dans Stripe) | Stripe → Workbench → Webhooks → Tito → « Événements envoyés » : `charge.refund.updated` (et/ou `charge.refunded`) en **200 OK** → dans Firebase `users/{uid}` : `plan: "free"` |
+| 9.9 | Stripe → Abonnements → **Annuler l'abonnement** (sans rembourser) | `customer.subscription.deleted` en **200 OK** → compte en gratuit après rafraîchissement de Tito |
+| 9.10 | Je fais un **remboursement partiel** (ex. 10 € sur 99,90 €) | Le compte est révoqué aussi (choix simple : tout remboursement révoque l'accès) |
+| 9.11 | Sans avoir payé, j'ouvre `https://app.tito-gestion.com/?payment=success` (sans `session_id`) | Rien ne s'active : le compte reste gratuit |
+| 9.12 | Paiement **Klarna** puis remboursement | Paiement → Illimité ; remboursement → gratuit. Si Stripe n'envoie que `refund.updated` (Klarna) : cocher cet événement dans la destination Tito et me le dire (1 ligne de code) |
+| 9.13 | Impayé au renouvellement (facultatif, difficile à provoquer en réel) | `invoice.payment_failed` en 200 → `subscriptionStatus: "past_due"`, l'accès reste actif (tolérance) ; puis si l'abonnement finit `canceled`/`unpaid` → compte en gratuit |
+
+### 3) Encore ouverts (déjà signalés, à confirmer)
 
 | Point | Quoi vérifier |
 |---|---|
@@ -29,11 +48,11 @@
 | Responsive | Écrans Import, Opérations, Gestion, Tableaux de bord à 375 px et 320 px : rien ne dépasse |
 | Libellés longs | Fluidité des cartes avec un libellé très long (1 ligne + « … ») |
 
-### 3) Ensuite (quand tu peux, rien de bloquant)
+### 4) Ensuite (quand tu peux, rien de bloquant)
 
 - Refaire le **tour express** complet (§7) une dernière fois sur le **site en ligne** (Netlify), après publication.
 - Les tests **🟡** reportés après la bêta (liste au §7, « Ce que tu peux reporter après la bêta »).
-- **Avant d'encaisser de vrais paiements** : mettre le lien Stripe au nouveau tarif (99,90 € / an). Le prix affiché dans Tito ne change pas le montant débité par Stripe.
+- ✅ **Fait le 24/12/2026** : lien Stripe au nouveau tarif (99,90 € / an), redirection `?payment=success&session_id={CHECKOUT_SESSION_ID}`, paiement réel validé.
 
 ---
 
@@ -277,17 +296,23 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 6. **Le cas vide** : un document sans opération affiche un message clair — jamais de tableau cassé, de « NaN » ni de « undefined ».
 7. **Le « Voir » se referme** quand on reclique (« Masquer »), sans perdre la sélection.
 
-### 6.9 Abonnement et limites (7 tests)
+### 6.9 Abonnement et limites (13 tests)
 
 | N° | Ce que je fais | Ce que je dois voir | Importance |
 |---|---|---|---|
 | 9.1 | En compte gratuit, je dépasse 60 écritures | Ça bloque au bon moment, avec un message clair et la fenêtre « Illimité » | 🔴 |
 | 9.2 | J'ouvre puis je ferme la fenêtre « Illimité » | Elle est lisible et se ferme sans rien casser | 🟠 |
-| 9.3 | Je paie (ou simule) puis je reviens de Stripe : la page de confirmation doit proposer un bouton **« Retourner vers … »** qui ramène sur Tito avec `?payment=success` dans l'adresse | Le compte passe en Illimité, un message de succès s'affiche ; sans ce retour (page fermée), le plan n'est pas activé automatiquement | 🟠 |
+| 9.3 | Je paie sur Stripe puis je reviens sur Tito (lien de retour avec `session_id`) | Page plein écran « Vérification de votre paiement… » puis « **Paiement confirmé — 99,90 € encaissés** » (texte seul, sans icône) et bouton « Accéder à Tito » ; le compte passe en Illimité. Si je ne reviens pas sur le site, la confirmation arrive quand même par le webhook Stripe (voir 9.8) | ✅ validé le 24/12/2026 |
 | 9.4 | J'ouvre la fenêtre de résiliation | Le parcours est clair et le statut se met à jour | 🟡 |
 | 9.5 | Je me connecte avec mon compte administrateur | J'ai accès à tout (exports, plusieurs structures) | 🟡 |
 | 9.6 | J'ouvre la modale « Débloquez la gestion illimitée » (et le menu du compte dans le header) | Prix affiché : **9,99 € / mois**, « Facturé en une seule fois **99,90 € / an TTC** (2 mois offerts) » ; CTA « Activer la formule Annuelle (99,90 € / an) » ; mention Klarna ~33,30 € en 3x / ~24,98 € en 4x ; le menu du compte annonce 9,99 € | 🟠 |
-| 9.7 | Je fais un paiement réel puis je demande un **remboursement** dans Stripe (ou j'ouvre l'URL `/?payment=success` sans avoir payé) | Un remboursement révoque l'accès Illimité (retour en formule gratuite) ; ouvrir l'URL sans paiement réel n'active rien (vérification serveur + webhook Stripe) | 🔴 |
+| 9.7 | Je fais un paiement réel puis je demande un **remboursement** dans Stripe | Le remboursement révoque l'accès Illimité (retour en formule gratuite) même sans revenir sur Tito : webhook `charge.refunded` ou `charge.refund.updated` → 200 OK, puis `plan: "free"` et `subscriptionStatus: "refunded"` dans Firebase | ✅ validé le 24/12/2026 |
+| 9.8 | Je rembourse un paiement **sans rouvrir Tito** (je reste dans Stripe) | Stripe → Workbench → Webhooks → Tito → « Événements envoyés » : `charge.refund.updated` (et/ou `charge.refunded`) en **200 OK** ; puis dans Firebase `users/{uid}` : `plan: "free"`, `subscriptionStatus: "refunded"` — sans avoir ouvert le site | 🔴 |
+| 9.9 | Stripe → Abonnements → **Annuler l'abonnement** (sans rembourser) | `customer.subscription.deleted` en **200 OK** dans « Événements envoyés » ; après rafraîchissement de Tito, le compte est en formule gratuite | 🔴 |
+| 9.10 | Je fais un **remboursement partiel** (ex. 10 € sur 99,90 €) | Le compte est révoqué aussi (choix simple : tout remboursement révoque l'accès) — à confirmer que c'est le comportement voulu | 🟠 |
+| 9.11 | Sur un compte gratuit, j'ouvre `https://app.tito-gestion.com/?payment=success` (sans `session_id`) | Rien ne s'active : le compte reste gratuit (l'ancienne activation par la seule URL est supprimée) | 🔴 |
+| 9.12 | Paiement avec **Klarna** (si utilisé), puis remboursement | Le paiement active Illimité ; le remboursement révoque. Si Stripe n'envoie que `refund.updated` pour Klarna : cocher `refund.updated` dans la destination Tito et me le dire (1 ligne à ajouter dans le webhook) | 🟠 |
+| 9.13 | Carte **refusée** / impayé au renouvellement (difficile à provoquer en réel) | `invoice.payment_failed` en 200 → `subscriptionStatus: "past_due"`, l'accès reste actif (tolérance) ; puis si l'abonnement finit `canceled`/`unpaid` → compte en gratuit | 🟡 |
 
 ### 6.10 Accueil et aide (5 tests)
 
