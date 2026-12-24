@@ -689,6 +689,10 @@ export function resetAllStores() {
   closingMonth.set(9);
   fiscalStartDate.set('');
   fiscalEndDate.set('');
+  // Purge des états Tito à la déconnexion (notifications, statut live, recherche)
+  titoNotifications.set([]);
+  titoLiveStatus.set(null);
+  categorizeSearchJump.set('');
   userProfile.set({
     plan: 'free',
     role: 'user',

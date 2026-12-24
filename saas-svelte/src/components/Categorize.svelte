@@ -1842,9 +1842,18 @@
     // Opérations « lot » (remises groupées : REMISE, BATCH, PAYOUT…) : on propose les autres lots
     // de même libellé, même si les montants diffèrent, pour les valider tous d'un coup.
     if (isBatchOperation(targetTx)) {
-      return currentStructureTx.filter(
-        (t) => t.id !== targetTx.id && sameSense(t) && isBatchOperation(t) && norm(t.libelle) === targetNorm
-      );
+      // Le libellé importé peut porter des suffixes variables (référence, date, « | … »).
+      // On retient donc le mot distinctif : « EUROPRELEVEMENT » pour « REMISE EUROPRELEVEMENT ».
+      const generic = ['REM', 'CHQ', 'CB', 'CHEQUE', 'REMISE', 'BATCH', 'PAYOUT', 'LOT', 'GROUPE', 'GROUPES'];
+      const words = targetNorm.split(' ').filter((w) => w.length >= 3 && !generic.includes(w));
+      const coreWord = words[0] || '';
+      return currentStructureTx.filter((t) => {
+        if (t.id === targetTx.id || !sameSense(t) || !isBatchOperation(t)) return false;
+        const n = norm(t.libelle);
+        if (!n) return false;
+        if (n === targetNorm) return true;
+        return coreWord.length >= 3 && n.includes(coreWord);
+      });
     }
 
     // Recherche dans TOUTES les opérations de la structure (classées ou non),

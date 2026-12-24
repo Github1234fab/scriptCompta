@@ -71,7 +71,7 @@
       <div class="hub-tile-icon" style="color: #0ea5e9;">
         <i class="fa-solid fa-file-shield"></i>
       </div>
-      <div class="hub-tile-label">Documents &amp; exports</div>
+      <div class="hub-tile-label">Exporter les documents</div>
     </button>
   </div>
 </div>
