@@ -48,10 +48,52 @@
 
 ---
 
-## Tarif Illimité mis à jour (22/12/2026)
+## Tarif Illimité mis à jour — 9,99 € / mois, 99,90 € / an TTC (22/12/2026)
 
 | Point | Statut | Détail |
 |---|---|---|
-| Nouveau prix : 9,99 € / mois, facturé une fois 99,99 € / an TTC (2 mois offerts) | ✅ fait | Modale « Débloquez la gestion illimitée » : prix principal **9,99 € / mois**, ligne « Facturé en une seule fois **99,99 € / an TTC** (2 mois offerts)», CTA « Activer la formule Annuelle (**99,99 € / an**) », paiement fractionné Klarna recalculé (**~33,33 € en 3x**, **~25,00 € en 4x**). Header : menu du compte « Passer en illimité (9,99 €) » et info-bulle « 9,99 € / mois, facturé 99,99 € / an TTC ». |
-| ⚠️ À faire côté Stripe | ⏳ hors code | Le lien de paiement (`VITE_STRIPE_PAYMENT_LINK_ANNUAL` / `buy.stripe.com/9B65kC2UzaUM8GR7CzfjG00`) pointe vers un **prix configuré dans Stripe** : il faut y créer/mettre à jour le tarif **99,99 € / an** pour que le montant débité corresponde au prix affiché. |
-| Remarque arithmétique | ℹ️ | 9,99 € × 10 mois = 99,90 € : avec 99,99 €, la remise réelle vs 12 × 9,99 € (119,88 €) est de 19,89 €, soit très légèrement moins que « 2 mois offerts » (19,98 €). Aucun impact, c'est un choix d'affichage (prix rond psychologique). |
+| Nouveau prix : **9,99 € / mois**, facturé une fois **99,90 € / an TTC** (2 mois offerts) | ✅ fait | Modale « Débloquez la gestion illimitée » : prix principal **9,99 € / mois**, ligne « Facturé en une seule fois **99,90 € / an TTC** (2 mois offerts) », CTA « Activer la formule Annuelle (**99,90 € / an**) », paiement fractionné Klarna (**~33,30 € en 3x**, **~24,98 € en 4x**). Header : menu du compte « Passer en illimité (9,99 €) » et info-bulle « 9,99 € / mois, facturé 99,90 € / an TTC ». 99,90 € = 10 × 9,99 € → « 2 mois offerts » est exact. |
+| Côté Stripe : tarif 99,90 € / an + nouveau lien de paiement | ✅ fait | Nouveau tarif créé sur le produit « ScriptCompta Illimité » (99,90 EUR, récurrent, annuel) et **nouveau lien de paiement** branché dans le code : `VITE_STRIPE_PAYMENT_LINK_ANNUAL` dans `.env` et URL de repli de `UpgradeModal.svelte` = `https://buy.stripe.com/5kQeVcgLpfb22it2iffjG02`. ⚠️ À faire côté Netlify : mettre la même valeur dans les variables d'environnement du site (sinon l'ancien lien reste servi en ligne) ; et vérifier dans le nouveau lien que la **redirection après paiement** pointe sur l'app avec `?payment=success` (c'est ce paramètre qui active le plan Illimité au retour). Ancien tarif 69,90 € à archiver ; les abonnés existants restent sur leur ancien prix. |
+
+
+---
+
+## Paiement réel testé (22/12/2026) — réglages Stripe à finir
+
+| Point | Statut | Détail |
+|---|---|---|
+| Tarif facturé 99,90 € / an (Visa ••••2711) | ✔️ | Le vrai paiement passe bien à **99,90 €**, mention « scriptCompta » en haut à gauche, produit « ScriptCompta Illimité ». |
+| ❌ Pas de bouton « Retourner vers Tito » sur la page de confirmation | ⏳ à faire dans Stripe | Le lien de paiement n'a pas de redirection après paiement : le client reste bloqué sur la page Stripe. À régler dans le lien : **Après le paiement → Rediriger vers votre site web** → `https://<domaine-de-prod>/?payment=success` (le paramètre `payment=success` est celui que `App.svelte` attend pour activer le plan Illimité). Ajouter un message du type « Merci ! Vous allez être redirigé vers Tito ». |
+| ❌ Conséquence : le plan n'est pas activé sans retour | ⏳ | L'activation du plan Illimité se fait **uniquement** au retour sur `/?payment=success` (écriture Firestore `users/{uid}` : `plan: premium`, `subscriptionStatus: active`). Si le client ferme la page Stripe, il a payé mais reste en gratuit. Pour le paiement test : activer à la main dans la console Firebase (Authentication → uid de `ididem.contact@gmail.com` → Firestore `users/{uid}`), sauf si le compte est admin (`fabien.marceau@gmail.com`, `gralypho@gmail.com` = illimité d'office). **Recommandé** : webhook Stripe (`checkout.session.completed`) → fonction Netlify qui met à jour Firestore (supprime aussi la faille : n'importe qui peut ouvrir `/?payment=success` et s'activer Illimité sans payer). |
+| Nom affiché « scriptCompta » + relevé « GRALYPHO » | ⏳ à faire dans Stripe | Paramètres → Entreprise → **Détails publics** : nom public (ex. « Tito » ou « ScriptCompta »), logo (`saas-svelte/public/icon-512.png` (ou `tito-avatar.jpg`)) ; **Descripteur de relevé** : ex. `TITO` au lieu de `GRALYPHO`. |
+| Texte Klarna obsolète sur le lien | ⏳ à faire dans Stripe | Le lien affiche « Pour régler en 3x sans frais (~23 €/mois) » : au tarif 99,90 €, c'est **3 × 33,30 €** (ou 4 × 24,98 €). Mettre à jour la description du lien. |
+| Écart d'affichage « 8,33 €/mois » chez Stripe | ℹ️ | Stripe affiche le prix lissé (99,90 / 12 = 8,33 €/mois) ; Tito affiche le prix de référence 9,99 €/mois avec « 2 mois offerts » (10 × 9,99 = 99,90). Les deux sont justes, rien à corriger — à harmoniser seulement si tu préfères. |
+
+
+---
+
+## Faille « remboursement » → activation vérifiée côté serveur (22/12/2026)
+
+| Point | Statut | Détail |
+|---|---|---|
+| Un remboursement Stripe ne retirait pas l'accès Illimité | ✅ code fait (setup à finir) | Ajout d'un **webhook Stripe** (`netlify/functions/stripe-webhook.js`) : `charge.refunded` (remboursement total), `charge.dispute.created` (litige), `customer.subscription.deleted` / `updated` (résiliation, impayé) → **révocation immédiate** du plan (`plan: free`) dans Firestore. Les factures payées (`invoice.paid`) réactivent le plan. |
+| N'importe qui pouvait s'activer avec `/?payment=success` | ✅ code fait | Supprimé côté client. Nouveau : au retour, Tito appelle la fonction `netlify/functions/stripe-verify.js` avec `session_id` ; elle interroge l'API Stripe, vérifie que la session est payée et l'abonnement actif, puis écrit le plan dans Firestore (l'écriture ne se fait plus depuis le navigateur). |
+| Support Firestore côté serveur | ✅ | `netlify/lib/firestoreAdmin.js` (REST + compte de service, sans dépendance npm) : `users/{uid}` → `plan`, `subscriptionStatus`, `stripeCustomerId`, `stripeSubscriptionId`, `planSource`, `planUpdatedAt`, `planRevokedReason`. |
+| Modale : saut de ligne (annotation « Allez à la ligne ») | ✅ fait | Encart Klarna : « Paiement en 3x ou 4x sans frais via Klarna » puis retour à la ligne « (~33,30 € en 3x ou ~24,98 € en 4x) ». |
+
+### À configurer (dans cet ordre) pour que la facturation soit sûre
+
+1. **Firebase → Paramètres du projet → Comptes de service → Générer une nouvelle clé privée** → récupérer le JSON complet.
+2. **Netlify → Site configuration → Environment variables** (puis redéployer) :
+   - `STRIPE_SECRET_KEY` = clé secrète Stripe (`sk_live_…` ou clé restreinte avec lecture Checkout Sessions) ;
+   - `STRIPE_WEBHOOK_SECRET` = `whsec_…` (donné à l'étape 3) ;
+   - `FIREBASE_SERVICE_ACCOUNT` = le JSON de l'étape 1 **sur une seule ligne** (secret !).
+3. **Stripe → Développeurs → Webhooks → Ajouter un point de terminaison** :
+   - URL : `https://app.tito-gestion.com/.netlify/functions/stripe-webhook`
+   - Événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`
+   - Copier le **signing secret** → `STRIPE_WEBHOOK_SECRET`.
+4. **Stripe → Lien de paiement → Après le paiement** : URL de redirection (avec le `session_id`) :
+   `https://app.tito-gestion.com/?payment=success&session_id={CHECKOUT_SESSION_ID}`
+5. **Tester** : nouveau paiement → retour → toast « Illimité actif » ; puis remboursement Stripe (et **annuler l'abonnement**, un remboursement ne l'annule pas) → l'accès repasse en gratuit. Pour l'ancien paiement déjà remboursé : soit passer `users/{uid}` en `plan: free` dans la console Firebase, soit renvoyer l'événement `charge.refunded` depuis Stripe (Développeurs → Événements → Renvoyer).
+
+> Note : en local (`npm run dev`), les fonctions `/.netlify/functions/*` n'existent pas → tester la facturation sur le site déployé (ou avec `netlify dev`).

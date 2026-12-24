@@ -22,7 +22,6 @@
     closeMobileSidebar
   } from '../lib/store.js';
   import { currentUser } from '../lib/auth.js';
-  import { updateUserPlan } from '../lib/firestoreService.js';
 
   /** @type {{ switchView: (view: string) => void, handleResetDb: () => void, startTour?: () => void }} */
   let { switchView, handleResetDb, startTour } = $props();

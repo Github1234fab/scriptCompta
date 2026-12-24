@@ -18,7 +18,7 @@
 | 8.17 | « Voir » sur un document **FEC** | Aperçu dédié **18 colonnes** (JournalCode … Debit, Credit), tableau qui défile horizontalement |
 | 5.7 | Ouvrir l'onglet **Opérations** | Pastille dans l'en-tête : « 225 opérations » + « · N à classer » s'il en reste + « · N affichées » si un filtre ou une recherche est actif |
 | 10.5 | Accueil : compter les cartes, cliquer sur **Questions** | **6 cartes** ; « Questions » ouvre le chat Tito |
-| 9.6 | Ouvrir la modale « Débloquez la gestion illimitée » | **9,99 € / mois**, « Facturé en une seule fois **99,99 € / an TTC** (2 mois offerts) », CTA « Activer la formule Annuelle (99,99 € / an) », Klarna ~33,33 € en 3x / ~25,00 € en 4x |
+| 9.6 | Ouvrir la modale « Débloquez la gestion illimitée » | **9,99 € / mois**, « Facturé en une seule fois **99,90 € / an TTC** (2 mois offerts) », CTA « Activer la formule Annuelle (99,90 € / an) », Klarna ~33,30 € en 3x / ~24,98 € en 4x |
 
 ### 2) Encore ouverts (déjà signalés, à confirmer)
 
@@ -33,7 +33,7 @@
 
 - Refaire le **tour express** complet (§7) une dernière fois sur le **site en ligne** (Netlify), après publication.
 - Les tests **🟡** reportés après la bêta (liste au §7, « Ce que tu peux reporter après la bêta »).
-- **Avant d'encaisser de vrais paiements** : mettre le lien Stripe au nouveau tarif (99,99 € / an). Le prix affiché dans Tito ne change pas le montant débité par Stripe.
+- **Avant d'encaisser de vrais paiements** : mettre le lien Stripe au nouveau tarif (99,90 € / an). Le prix affiché dans Tito ne change pas le montant débité par Stripe.
 
 ---
 
@@ -277,16 +277,17 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 6. **Le cas vide** : un document sans opération affiche un message clair — jamais de tableau cassé, de « NaN » ni de « undefined ».
 7. **Le « Voir » se referme** quand on reclique (« Masquer »), sans perdre la sélection.
 
-### 6.9 Abonnement et limites (6 tests)
+### 6.9 Abonnement et limites (7 tests)
 
 | N° | Ce que je fais | Ce que je dois voir | Importance |
 |---|---|---|---|
 | 9.1 | En compte gratuit, je dépasse 60 écritures | Ça bloque au bon moment, avec un message clair et la fenêtre « Illimité » | 🔴 |
 | 9.2 | J'ouvre puis je ferme la fenêtre « Illimité » | Elle est lisible et se ferme sans rien casser | 🟠 |
-| 9.3 | Je reviens d'un paiement test (l'adresse contient `?payment=success`) | Le compte passe en payant, un message de succès s'affiche | 🟠 |
+| 9.3 | Je paie (ou simule) puis je reviens de Stripe : la page de confirmation doit proposer un bouton **« Retourner vers … »** qui ramène sur Tito avec `?payment=success` dans l'adresse | Le compte passe en Illimité, un message de succès s'affiche ; sans ce retour (page fermée), le plan n'est pas activé automatiquement | 🟠 |
 | 9.4 | J'ouvre la fenêtre de résiliation | Le parcours est clair et le statut se met à jour | 🟡 |
 | 9.5 | Je me connecte avec mon compte administrateur | J'ai accès à tout (exports, plusieurs structures) | 🟡 |
-| 9.6 | J'ouvre la modale « Débloquez la gestion illimitée » (et le menu du compte dans le header) | Prix affiché : **9,99 € / mois**, « Facturé en une seule fois **99,99 € / an TTC** (2 mois offerts) » ; CTA « Activer la formule Annuelle (99,99 € / an) » ; mention Klarna ~33,33 € en 3x / ~25,00 € en 4x ; le menu du compte annonce 9,99 € | 🟠 |
+| 9.6 | J'ouvre la modale « Débloquez la gestion illimitée » (et le menu du compte dans le header) | Prix affiché : **9,99 € / mois**, « Facturé en une seule fois **99,90 € / an TTC** (2 mois offerts) » ; CTA « Activer la formule Annuelle (99,90 € / an) » ; mention Klarna ~33,30 € en 3x / ~24,98 € en 4x ; le menu du compte annonce 9,99 € | 🟠 |
+| 9.7 | Je fais un paiement réel puis je demande un **remboursement** dans Stripe (ou j'ouvre l'URL `/?payment=success` sans avoir payé) | Un remboursement révoque l'accès Illimité (retour en formule gratuite) ; ouvrir l'URL sans paiement réel n'active rien (vérification serveur + webhook Stripe) | 🔴 |
 
 ### 6.10 Accueil et aide (5 tests)
 

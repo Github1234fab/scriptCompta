@@ -337,7 +337,7 @@
         <span class="price-details">Facturé en une seule fois <strong>99,90 € / an TTC</strong> (2 mois offerts)</span>
         <div class="split-payment-hint">
           <i class="fa-solid fa-credit-card"></i>
-          <span>Paiement en 3x ou 4x sans frais via Klarna (~33,30 € en 3x ou ~24,98 € en 4x)</span>
+          <span>Paiement en 3x ou 4x sans frais via Klarna<br />(~33,30 € en 3x ou ~24,98 € en 4x)</span>
         </div>
       </div>
 
