@@ -90,7 +90,7 @@
    - `FIREBASE_SERVICE_ACCOUNT` = le JSON de l'étape 1 **sur une seule ligne** (secret !).
 3. **Stripe → Développeurs → Webhooks → Ajouter un point de terminaison** :
    - URL : `https://app.tito-gestion.com/.netlify/functions/stripe-webhook`
-   - Événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`
+   - Événements (9) : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.refund.updated`, `charge.dispute.created`
    - Copier le **signing secret** → `STRIPE_WEBHOOK_SECRET`.
 4. **Stripe → Lien de paiement → Après le paiement** : URL de redirection (avec le `session_id`) :
    `https://app.tito-gestion.com/?payment=success&session_id={CHECKOUT_SESSION_ID}`
