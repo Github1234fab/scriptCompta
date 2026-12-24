@@ -90,21 +90,10 @@
    - `FIREBASE_SERVICE_ACCOUNT` = le JSON de l'étape 1 **sur une seule ligne** (secret !).
 3. **Stripe → Développeurs → Webhooks → Ajouter un point de terminaison** :
    - URL : `https://app.tito-gestion.com/.netlify/functions/stripe-webhook`
-   - Événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.refund.updated`, `refund.created`, `refund.updated`, `charge.dispute.created`
+   - Événements : `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`, `charge.dispute.created`
    - Copier le **signing secret** → `STRIPE_WEBHOOK_SECRET`.
 4. **Stripe → Lien de paiement → Après le paiement** : URL de redirection (avec le `session_id`) :
    `https://app.tito-gestion.com/?payment=success&session_id={CHECKOUT_SESSION_ID}`
-5. **Tester** : nouveau paiement → retour → toast « Illimité actif » ; puis remboursement Stripe (et **annuler l'abonnement**, un remboursement ne l'annule pas) → l'accès repasse en gratuit. Pour l'ancien paiement déjà remboursé : soit passer `users/{uid}` en `plan: free` dans la console Firebase, soit renvoyer l'événement de remboursement (`charge.refund.updated` / `charge.refunded`) depuis Stripe.
+5. **Tester** : nouveau paiement → retour → toast « Illimité actif » ; puis remboursement Stripe (et **annuler l'abonnement**, un remboursement ne l'annule pas) → l'accès repasse en gratuit. Pour l'ancien paiement déjà remboursé : soit passer `users/{uid}` en `plan: free` dans la console Firebase, soit renvoyer l'événement `charge.refunded` depuis Stripe (Développeurs → Événements → Renvoyer).
 
 > Note : en local (`npm run dev`), les fonctions `/.netlify/functions/*` n'existent pas → tester la facturation sur le site déployé (ou avec `netlify dev`).
-
-
----
-
-## Paiement réel validé de bout en bout (24/12/2026)
-
-- Retour Stripe → modale **« Paiement confirmé — 99,90 € encaissés »** → compte Illimité. ✅
-- Webhook Stripe (destination Tito) : `checkout.session.completed`, `invoice.paid`, `customer.subscription.created` → **200 OK**. ✅
-- **Remboursement** : l'API Stripe du compte émet `charge.refund.updated` + `refund.updated` (objet `refund`), et **pas** `charge.refunded` → la destination « Tito » ne recevait rien. Correctif : le webhook gère désormais `charge.refund.updated`, `refund.created` et `refund.updated` (`refund.status === 'succeeded'` → révocation par `stripeCustomerId`).
-- À faire dans Stripe : destination « Tito » → ajouter ces 3 événements (11 au total).
-- Reste à valider : remboursement + annulation d'abonnement → `charge.refund.updated` / `customer.subscription.deleted` en 200 → compte repassé en gratuit.
