@@ -44,3 +44,14 @@
 | 8.13 | Archive ZIP : CTA caché par la modale Tito | ✅ fait | Le bouton **« Archive complète (ZIP 10 ans) »** est déplacé **à gauche** sous la liste des documents. |
 | FEC — « Voir » | L'aperçu du FEC montrait le livre-journal (5 colonnes) | ✅ fait | Ajout d'un **aperçu FEC dédié aux 18 colonnes** (même constructeur `buildFecRows` que l'export → l'aperçu = le fichier), tableau défilable horizontalement, aperçu limité à 400 lignes à l'écran (l'export contient tout). Les Livres-journaux gardent leur aperçu. |
 | Suggestion | 6ᵉ carte « Questions » sur le hub d'accueil | ✅ fait | Nouvelle tuile **« Questions »** (icône bulle, rose) → ouvre le chat Tito. Le hub passe à **6 cartes**, la grille mobile 2×3 était déjà prévue. |
+
+
+---
+
+## Tarif Illimité mis à jour (22/12/2026)
+
+| Point | Statut | Détail |
+|---|---|---|
+| Nouveau prix : 9,99 € / mois, facturé une fois 99,99 € / an TTC (2 mois offerts) | ✅ fait | Modale « Débloquez la gestion illimitée » : prix principal **9,99 € / mois**, ligne « Facturé en une seule fois **99,99 € / an TTC** (2 mois offerts)», CTA « Activer la formule Annuelle (**99,99 € / an**) », paiement fractionné Klarna recalculé (**~33,33 € en 3x**, **~25,00 € en 4x**). Header : menu du compte « Passer en illimité (9,99 €) » et info-bulle « 9,99 € / mois, facturé 99,99 € / an TTC ». |
+| ⚠️ À faire côté Stripe | ⏳ hors code | Le lien de paiement (`VITE_STRIPE_PAYMENT_LINK_ANNUAL` / `buy.stripe.com/9B65kC2UzaUM8GR7CzfjG00`) pointe vers un **prix configuré dans Stripe** : il faut y créer/mettre à jour le tarif **99,99 € / an** pour que le montant débité corresponde au prix affiché. |
+| Remarque arithmétique | ℹ️ | 9,99 € × 10 mois = 99,90 € : avec 99,99 €, la remise réelle vs 12 × 9,99 € (119,88 €) est de 19,89 €, soit très légèrement moins que « 2 mois offerts » (19,98 €). Aucun impact, c'est un choix d'affichage (prix rond psychologique). |

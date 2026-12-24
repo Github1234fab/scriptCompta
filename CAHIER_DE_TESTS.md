@@ -5,6 +5,38 @@
 
 ---
 
+## 0. Ce qu'il reste à tester — version simple (mise à jour le 22/12/2026)
+
+> Tout ce qui suit est **déjà corrigé** : il ne reste qu'à vérifier à l'écran. Les tests déjà validés dans tes retours (8.8, 8.9, 8.11, 8.12, 8.15) ne sont pas rappelés : inutile de les refaire.
+
+### 1) À retester tout de suite (≈ 15 min)
+
+| N° | Ce que je fais | Ce que je dois voir |
+|---|---|---|
+| 8.10 | Onglet Import : laisser 2-3 opérations à classer, ouvrir « Mes documents » | Bandeau « N opérations encore à classer » avec un bouton **« Classer » orange** (icône étiquette) ; le clic mène à l'onglet « À classer » |
+| 8.13 | Bas de « Mes documents » | Le bouton **« Archive complète (ZIP 10 ans) »** est **à gauche**, visible (plus caché par le panneau Tito) |
+| 8.17 | « Voir » sur un document **FEC** | Aperçu dédié **18 colonnes** (JournalCode … Debit, Credit), tableau qui défile horizontalement |
+| 5.7 | Ouvrir l'onglet **Opérations** | Pastille dans l'en-tête : « 225 opérations » + « · N à classer » s'il en reste + « · N affichées » si un filtre ou une recherche est actif |
+| 10.5 | Accueil : compter les cartes, cliquer sur **Questions** | **6 cartes** ; « Questions » ouvre le chat Tito |
+| 9.6 | Ouvrir la modale « Débloquez la gestion illimitée » | **9,99 € / mois**, « Facturé en une seule fois **99,99 € / an TTC** (2 mois offerts) », CTA « Activer la formule Annuelle (99,99 € / an) », Klarna ~33,33 € en 3x / ~25,00 € en 4x |
+
+### 2) Encore ouverts (déjà signalés, à confirmer)
+
+| Point | Quoi vérifier |
+|---|---|
+| Exports Excel (URSSAF, livre recettes-dépenses) | Ouvrir dans Excel : plus d'artefacts sur les montants (format français, virgule, 0,00) |
+| Imports de caisse — Association | L'onglet « Ventes » fonctionne-t-il pour une association ? (sinon envoyer une capture) |
+| Responsive | Écrans Import, Opérations, Gestion, Tableaux de bord à 375 px et 320 px : rien ne dépasse |
+| Libellés longs | Fluidité des cartes avec un libellé très long (1 ligne + « … ») |
+
+### 3) Ensuite (quand tu peux, rien de bloquant)
+
+- Refaire le **tour express** complet (§7) une dernière fois sur le **site en ligne** (Netlify), après publication.
+- Les tests **🟡** reportés après la bêta (liste au §7, « Ce que tu peux reporter après la bêta »).
+- **Avant d'encaisser de vrais paiements** : mettre le lien Stripe au nouveau tarif (99,99 € / an). Le prix affiché dans Tito ne change pas le montant débité par Stripe.
+
+---
+
 ## 1. À quoi sert ce document
 
 Il te donne la liste des tests à faire **toi-même** avant d'inviter des testeurs, pour :
@@ -245,7 +277,7 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 6. **Le cas vide** : un document sans opération affiche un message clair — jamais de tableau cassé, de « NaN » ni de « undefined ».
 7. **Le « Voir » se referme** quand on reclique (« Masquer »), sans perdre la sélection.
 
-### 6.9 Abonnement et limites (5 tests)
+### 6.9 Abonnement et limites (6 tests)
 
 | N° | Ce que je fais | Ce que je dois voir | Importance |
 |---|---|---|---|
@@ -254,6 +286,7 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 9.3 | Je reviens d'un paiement test (l'adresse contient `?payment=success`) | Le compte passe en payant, un message de succès s'affiche | 🟠 |
 | 9.4 | J'ouvre la fenêtre de résiliation | Le parcours est clair et le statut se met à jour | 🟡 |
 | 9.5 | Je me connecte avec mon compte administrateur | J'ai accès à tout (exports, plusieurs structures) | 🟡 |
+| 9.6 | J'ouvre la modale « Débloquez la gestion illimitée » (et le menu du compte dans le header) | Prix affiché : **9,99 € / mois**, « Facturé en une seule fois **99,99 € / an TTC** (2 mois offerts) » ; CTA « Activer la formule Annuelle (99,99 € / an) » ; mention Klarna ~33,33 € en 3x / ~25,00 € en 4x ; le menu du compte annonce 9,99 € | 🟠 |
 
 ### 6.10 Accueil et aide (5 tests)
 

@@ -331,13 +331,13 @@
       <!-- Encadré Prix Unique avec fort ancrage mensuel -->
       <div class="price-highlight-box">
         <div class="price-row">
-          <span class="price-main">5,82 €</span>
+          <span class="price-main">9,99 €</span>
           <span class="price-sub">/ mois</span>
         </div>
-        <span class="price-details">Facturé en une seule fois <strong>69,90 € / an TTC</strong> (2 mois offerts)</span>
+        <span class="price-details">Facturé en une seule fois <strong>99,99 € / an TTC</strong> (2 mois offerts)</span>
         <div class="split-payment-hint">
           <i class="fa-solid fa-credit-card"></i>
-          <span>Paiement en 3x ou 4x sans frais via Klarna (~23 € en 3x ou ~17,50 € en 4x)</span>
+          <span>Paiement en 3x ou 4x sans frais via Klarna (~33,33 € en 3x ou ~25,00 € en 4x)</span>
         </div>
       </div>
 
@@ -366,7 +366,7 @@
         class="upgrade-cta-btn"
         onclick={handleStartSubscription}
       >
-        <span>Activer la formule Annuelle (69,90 € / an)</span>
+        <span>Activer la formule Annuelle (99,99 € / an)</span>
         <i class="fa-solid fa-arrow-right" style="font-size: 0.85rem;"></i>
       </button>
 
