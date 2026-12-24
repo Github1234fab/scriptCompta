@@ -23,7 +23,7 @@
   import { saveEntityData } from '../lib/firestoreService.js';
   import { cleanSiret, formatSiretDisplay, verifySiretApi, registerSiretUsage } from '../lib/siretService.js';
   import { getObligationDocs } from '../lib/obligations.js';
-  import { buildFecCsv, downloadTextFile, csvField, fileSlug } from '../lib/exportDocs.js';
+  import { buildFecCsv, buildFecRows, FEC_COLUMNS, downloadTextFile, csvField, fileSlug } from '../lib/exportDocs.js';
   import { getMicroActivity, formatRatePct } from '../lib/microRates.js';
   import { downloadCompleteArchive } from '../lib/archiveService.js';
 
@@ -894,6 +894,9 @@
   // 2072, immobilisations, annexe, budget prévisionnel, PV d'AG)
   // ====================================================================
 
+  /** Lignes du FEC (18 colonnes) pour l'aperçu — même constructeur que l'export. */
+  let fecPreviewRows = $derived(buildFecRows(sortedTxList, (code) => Categorizer.obtenirLibelleCompte(code)));
+
   /** Produits (7x) et charges (6x) détaillés par compte. */
   let compteResultatData = $derived((() => {
     /** @type {Record<string, { libelle: string, montant: number }>} */
@@ -1450,7 +1453,7 @@
       </div>
     {/each}
 
-    <div style="display: flex; justify-content: flex-end; margin-top: 2px;">
+    <div style="display: flex; justify-content: flex-start; margin-top: 2px;">
       <button
         type="button"
         onclick={exportArchiveZip}
@@ -1866,7 +1869,45 @@
 {/if}
 
 {:else}
-{#if activeViewKey === 'compte_resultat' || activeViewKey === 'declaration_2035' || activeViewKey === 'declaration_2072'}
+{#if activeViewKey === 'fec'}
+  <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card); border-radius: 12px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px;">
+      <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">
+        Aperçu du fichier FEC — 18 colonnes (norme DGFiP). Les colonnes facultatives restent présentes (vides).
+      </span>
+      <span style="font-size: 0.78rem; color: var(--text-muted); font-weight: 700;">
+        {fecPreviewRows.length} ligne{fecPreviewRows.length > 1 ? 's' : ''}
+      </span>
+    </div>
+    <div class="table-container" style="overflow-x: auto;">
+      <table class="custom-table" style="width: max-content; min-width: 100%; font-size: 0.72rem;">
+        <thead>
+          <tr>
+            {#each FEC_COLUMNS as col}
+              <th style="white-space: nowrap;">{col}</th>
+            {/each}
+          </tr>
+        </thead>
+        <tbody>
+          {#each fecPreviewRows.slice(0, 400) as row}
+            <tr>
+              {#each row as cell}
+                <td style="white-space: nowrap;">{cell}</td>
+              {/each}
+            </tr>
+          {:else}
+            <tr><td colspan="18" style="color: var(--text-muted);">Aucune écriture sur la période.</td></tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+    {#if fecPreviewRows.length > 400}
+      <p style="font-size: 0.78rem; color: var(--text-muted); margin: 10px 0 0 0;">Aperçu limité à 400 lignes ; l'export contient toutes les écritures.</p>
+    {/if}
+  </div>
+{/if}
+
+{#if activeViewKey === 'compte_resultat'  || activeViewKey === 'declaration_2035' || activeViewKey === 'declaration_2072'}
   <div class="card" style="padding: 20px 24px; border: none; background: var(--bg-card); border-radius: 12px;">
     <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
       <span style="font-size: 0.84rem; color: var(--text-muted); font-weight: 600;">

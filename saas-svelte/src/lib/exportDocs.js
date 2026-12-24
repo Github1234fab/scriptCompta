@@ -58,16 +58,17 @@ export function csvField(value) {
 }
 
 /**
- * Construit le contenu du Fichier des Écritures Comptables (18 colonnes, norme DGFiP).
+ * Construit les lignes du Fichier des Écritures Comptables (18 colonnes, norme DGFiP).
  * Chaque opération bancaire génère une écriture équilibrée (compte de charge/produit ↔ 512 Banque).
  * Les opérations non classées sont reprises en compte d'attente 471.
  *
  * @param {any[]} txList Opérations de la période (déjà filtrées sur la structure).
  * @param {(code: string) => string} labelFor Fonction qui retourne l'intitulé d'un compte.
- * @returns {string}
+ * @returns {string[][]} Lignes de 18 cellules (valeurs brutes) — utilisées par l'aperçu et par l'export.
  */
-export function buildFecCsv(txList, labelFor) {
-  const lines = [FEC_COLUMNS.join(';')];
+export function buildFecRows(txList, labelFor) {
+  /** @type {string[][]} */
+  const rows = [];
   let idx = 1;
 
   for (const tx of txList || []) {
@@ -81,30 +82,16 @@ export function buildFecCsv(txList, labelFor) {
     const compteLib = labelFor(compte) || `Compte ${compte}`;
     const num = String(idx);
     const piece = `PIECE-${String(idx).padStart(4, '0')}`;
-    const libelle = fecField(tx.libelle || '');
+    const libelle = String(tx.libelle || '');
 
     /** @param {string} cpt @param {string} cptLib @param {string} deb @param {string} cre */
     const pushLine = (cpt, cptLib, deb, cre) => {
-      lines.push([
-        'JNL',            // JournalCode
-        'Journal General', // JournalLib
-        num,              // EcritureNum
-        date,             // EcritureDate (AAAAMMJJ)
-        cpt,              // CompteNum
-        fecField(cptLib), // CompteLib
-        '',               // CompAuxNum
-        '',               // CompAuxLib
-        piece,            // PieceRef
-        date,             // PieceDate
-        libelle,          // EcritureLib
-        '',               // EcritureLet
-        '',               // DateLet
-        '',               // ValidDate
-        '',               // Montantdevise
-        '',               // Idevise
-        deb,              // Debit
-        cre               // Credit
-      ].join(';'));
+      rows.push([
+        'JNL', 'Journal General', num, date, cpt, cptLib,
+        '', '', piece, date, libelle,
+        '', '', '', '', '',
+        deb, cre
+      ]);
     };
 
     if (debit > 0) {
@@ -117,6 +104,20 @@ export function buildFecCsv(txList, labelFor) {
     idx++;
   }
 
+  return rows;
+}
+
+/**
+ * Fichier FEC au format texte (18 colonnes séparées par « ; », valeurs nettoyées).
+ * @param {any[]} txList
+ * @param {(code: string) => string} labelFor
+ * @returns {string}
+ */
+export function buildFecCsv(txList, labelFor) {
+  const lines = [FEC_COLUMNS.join(';')];
+  for (const row of buildFecRows(txList, labelFor)) {
+    lines.push(row.map(fecField).join(';'));
+  }
   return lines.join('\n') + '\n';
 }
 

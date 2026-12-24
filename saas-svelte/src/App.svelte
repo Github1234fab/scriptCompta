@@ -125,8 +125,11 @@
 
   /** @type {Record<string, any>} */
   let lazyViews = $state({});
-  /** Anti-boucle : un composant en échec n'est pas ré-importé indéfiniment. */
+  /** @type {Record<string, boolean>} */
+  let lazyErrors = $state({});
+  /** Anti-doublon : évite de lancer deux imports simultanés pour la même vue. */
   const lazyRequested = new Set();
+  let lazyRetryTick = $state(0);
 
   /** Nom de la vue lourde requise par l'écran courant ('' si rien à charger). */
   const neededLazyView = $derived.by(() => {
@@ -149,17 +152,29 @@
   });
 
   $effect(() => {
+    lazyRetryTick; // dépendance : « Réessayer » relance l'import
     const name = neededLazyView;
-    if (!name || lazyRequested.has(name)) return;
+    if (!name || lazyRequested.has(name) || lazyViews[name]) return;
     lazyRequested.add(name);
+    lazyErrors[name] = false;
     LAZY_VIEW_LOADERS[name]()
       .then((mod) => {
         lazyViews[name] = mod.default;
       })
       .catch((err) => {
+        // Échec (chunk 404 après un déploiement, coupure réseau…) : on autorise un nouvel essai.
+        lazyRequested.delete(name);
+        lazyErrors[name] = true;
         console.error(`[Tito] Chargement de la vue « ${name} » impossible :`, err);
       });
   });
+
+  /** @param {string} name */
+  function retryLazyView(name) {
+    lazyRequested.delete(name);
+    lazyErrors[name] = false;
+    lazyRetryTick++;
+  }
 
   const CategorizeView = $derived(typeof lazyViews.categorize === 'function' ? lazyViews.categorize : null);
   const BooksView = $derived(typeof lazyViews.books === 'function' ? lazyViews.books : null);
@@ -378,6 +393,23 @@
   </div>
 {/snippet}
 
+<!-- Si le chunk d'une vue ne peut pas être chargé (mise à jour du site, réseau…) -->
+{#snippet viewLoadError(name = '')}
+  <div class="view-loading" role="alert" style="flex-direction: column; gap: 10px;">
+    <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.4rem; color: #f59e0b;" aria-hidden="true"></i>
+    <span style="text-align: center; max-width: 460px;">
+      Impossible de charger cette vue pour l’instant. Le site vient peut-être d’être mis à jour : réessayez ou rechargez la page.
+    </span>
+    <button
+      type="button"
+      onclick={() => retryLazyView(name)}
+      style="padding: 8px 16px; border-radius: 8px; border: none; background: var(--color-accent, #4f46e5); color: #ffffff; font-weight: 700; font-size: 0.84rem; cursor: pointer;"
+    >
+      Réessayer
+    </button>
+  </div>
+{/snippet}
+
 {#if !$authInitialized}
   <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--bg-main, #eef2f9); color: var(--text-main, #1e293b); font-family: inherit;">
     <div style="display: flex; flex-direction: column; align-items: center; gap: 14px;">
@@ -415,6 +447,8 @@
           {:else if $activeView === 'categorize' || $activeView === 'import' || $activeView === 'justificatifs' || $activeView === 'pieces' || $activeView === 'operations'}
             {#if CategorizeView}
               <CategorizeView initialTab={$activeView === 'operations' ? 'categorized' : 'pending'} />
+            {:else if lazyErrors[neededLazyView]}
+              {@render viewLoadError(neededLazyView)}
             {:else}
               {@render viewLoading()}
             {/if}
@@ -422,18 +456,24 @@
             {#if accountingModel === 'asso'}
               {#if EspaceAssoView}
                 <EspaceAssoView />
+              {:else if lazyErrors[neededLazyView]}
+                {@render viewLoadError(neededLazyView)}
               {:else}
                 {@render viewLoading()}
               {/if}
             {:else if accountingModel === 'micro'}
               {#if EspaceMicroView}
                 <EspaceMicroView />
+              {:else if lazyErrors[neededLazyView]}
+                {@render viewLoadError(neededLazyView)}
               {:else}
                 {@render viewLoading()}
               {/if}
             {:else}
               {#if EspaceTPEView}
                 <EspaceTPEView />
+              {:else if lazyErrors[neededLazyView]}
+                {@render viewLoadError(neededLazyView)}
               {:else}
                 {@render viewLoading()}
               {/if}
@@ -441,6 +481,8 @@
           {:else if $activeView === 'books' || $activeView === 'recettes'}
             {#if BooksView}
               <BooksView />
+            {:else if lazyErrors[neededLazyView]}
+              {@render viewLoadError(neededLazyView)}
             {:else}
               {@render viewLoading()}
             {/if}

@@ -103,7 +103,7 @@ export const DOCS_BY_MODEL = {
     },
     {
       id: 'fec',
-      view: 'journal',
+      view: 'fec',
       title: 'Fichier des écritures comptables (FEC)',
       badge: 'NORME DGFIP · ART. L. 47 A-1 LPF',
       desc: 'Requis si votre comptabilité est tenue sur un logiciel, en cas de contrôle.',
@@ -118,7 +118,7 @@ export const DOCS_BY_MODEL = {
   tpe: [
     {
       id: 'fec',
-      view: 'journal',
+      view: 'fec',
       title: 'Fichier des écritures comptables (FEC)',
       badge: 'NORME DGFIP · ART. L. 47 A-1 LPF',
       desc: 'Fichier informatique normé exigé par la DGFiP en cas de contrôle ou pour votre expert-comptable.',
@@ -407,7 +407,7 @@ export const DOCS_BY_MODEL = {
     },
     {
       id: 'fec',
-      view: 'journal',
+      view: 'fec',
       title: 'Fichier des écritures comptables (FEC)',
       badge: 'OPTION · EN CAS DE CONTRÔLE',
       desc: 'Utile si l’association tient une comptabilité informatisée et en cas de contrôle fiscal.',

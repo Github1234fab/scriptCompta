@@ -225,12 +225,12 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 8.7 | En compte payant, je télécharge chaque document de chaque structure | Le fichier n'est pas vide ; les titres, dates et montants sont lisibles et justes | 🔴 |
 | 8.8 | J'ouvre le fichier **FEC** dans un tableur | **18 colonnes** avec l'en-tête officiel (`JournalCode` … `Debit` ; `Credit`), 2 lignes équilibrées par opération, aucun point-virgule en trop dans les libellés | 🔴 |
 | 8.9 | Je change l'exercice (ex. 2024) puis je télécharge un document | Le nom du fichier se termine par la date de clôture de l'exercice (`…_20241231.csv`) ; le FEC suit le modèle `123456789FEC20241231.csv` | 🟠 |
-| 8.10 | Je laisse 2 ou 3 opérations non classées sur la période | Un bandeau orange « N opérations encore à classer » apparaît, avec un bouton « Classer » | 🟠 |
-| 8.11 | Pendant ce temps, j'ouvre le FEC, le journal ou le livre des recettes | Les opérations non classées y figurent en **compte 471 « Opérations à classer (compte d'attente) »** | 🟠 |
-| 8.12 | Je classe ces opérations puis je rouvre les documents | Le bandeau disparaît, les lignes passent sur les bons comptes, les totaux sont cohérents | 🟠 |
+| 8.10 | Dans « Import », je laisse **volontairement** 2 ou 3 opérations non classées (« À classer » > 0), puis j'ouvre « Mes documents » | En haut de la liste des documents, un **bandeau orange** dit « N opérations encore à classer », avec un bouton « Classer » | 🟠 |
+| 8.11 | Pendant que ces opérations sont non classées, je clique sur « Voir » d'un document (journal, livre des recettes, ou le **FEC** : 18 colonnes) | Les opérations non classées y figurent en **compte 471 « Opérations à classer (compte d'attente) »** (colonne CompteNum pour le FEC) | 🟠 |
+| 8.12 | Je classe ces opérations (bouton « Classer » du bandeau ou onglet Import) puis je rouvre le document | Le bandeau a disparu, les lignes sont passées sur les **bons comptes** et le compte 471 n'apparaît plus | 🟠 |
 | 8.13 | Je clique sur « Archive complète (ZIP 10 ans) » | Un fichier ZIP se télécharge avec le FEC, les registres, l'historique bancaire et un fichier `LISEZ_MOI_ARCHIVE_LEGALE.txt` | 🟠 |
 | 8.14 | Je change les dates de début et de fin | Les documents, les totaux et les noms de fichiers se recalculent sur la période | 🟠 |
-| 8.15 | Je compare les montants : tableau de bord, calcul rapide, documents | Les montants sont identiques au centime (tenir compte du compte 471 s'il reste des opérations à classer) | 🔴 |
+| 8.15 | Avec **0 opération à classer**, je note sur le tableau de bord le CA encaissé, les frais et le net (calcul rapide CA − Frais − URSSAF), puis j'ouvre le journal (ou le livre des recettes) dans « Mes documents » | Les totaux en bas du document (Recettes / Dépenses) et le CA du bandeau « Mes documents » sont **identiques au centime** à ceux du tableau de bord | 🔴 |
 | 8.16 | Association : j'ouvre « PV d'assemblée générale ». Micro : j'ouvre « Radar des échéances » | Le PV est lisible et son résultat correspond au bilan ; en micro, **taux et plafonds identiques** entre « Mes documents » et « Radar des échéances » | 🟡 |
 
 **Checklist de l'aperçu (« Voir ») — ce que tu contrôles exactement (pour 8.3 et 8.7)**
