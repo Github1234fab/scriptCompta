@@ -2,34 +2,13 @@
 
 > Pour préparer la bêta. Document de travail, à adapter. Mis à jour le 24 décembre 2026.
 > Tu n'as pas besoin d'être technique : chaque test dit **ce que tu fais** et **ce que tu dois voir**.
+> **Ce qui reste à faire est dans `TEST_RESTANTS.md`** — ce document-ci est le catalogue complet des tests (trace de tout ce qui a été fait).
 
 ---
 
-## 0. Ce qu'il reste à tester (mis à jour le 24/12/2026)
+## 0. Ce qu'il reste à tester
 
-> Le **§6 est le catalogue complet** des tests : il garde la trace de tout ce qui a été testé et validé — ce n'est **pas** une liste de choses à refaire.
-> Ici, au §0, il n'y a **que ce qui reste vraiment à faire**.
-
-### Reste à faire — facturation Stripe (6 tests, ≈ 5 min chacun, un vrai paiement + remboursement)
-
-| N° | Ce que je fais, simplement | Ce que je dois voir |
-|---|---|---|
-| 9.8 | Je rembourse un paiement **sans rouvrir Tito** (je reste dans Stripe) | Stripe → Workbench → Webhooks → Tito → « Événements envoyés » : `charge.refund.updated` (et/ou `charge.refunded`) en **200 OK** → dans Firebase `users/{uid}` : `plan: "free"` |
-| 9.9 | Stripe → Abonnements → **Annuler l'abonnement** (sans rembourser) | `customer.subscription.deleted` en **200 OK** → compte en gratuit après rafraîchissement de Tito |
-| 9.10 | Je fais un **remboursement partiel** (ex. 10 € sur 99,90 €) | Le compte est révoqué aussi (choix simple : tout remboursement révoque l'accès) |
-| 9.11 | Sans avoir payé, j'ouvre `https://app.tito-gestion.com/?payment=success` (sans `session_id`) | Rien ne s'active : le compte reste gratuit |
-| 9.12 | Paiement **Klarna** puis remboursement | Paiement → Illimité ; remboursement → gratuit. Si Stripe n'envoie que `refund.updated` (Klarna) : cocher cet événement dans la destination Tito et me le dire (1 ligne de code) |
-| 9.13 | Impayé au renouvellement (facultatif, difficile à provoquer en réel) | `invoice.payment_failed` en 200 → `subscriptionStatus: "past_due"`, l'accès reste actif (tolérance) ; puis si l'abonnement finit `canceled`/`unpaid` → compte en gratuit |
-
-### Déjà validé (ne pas refaire)
-
-- **Facturation Stripe — 24/12/2026** : paiement réel 99,90 € → page « Vérification de votre paiement… » puis « **Paiement confirmé — 99,90 € encaissés** » (texte seul, sans icône) → compte Illimité ; prix 9,99 € / mois · 99,90 € / an TTC · Klarna ; webhook `checkout.session.completed`, `invoice.paid`, `customer.subscription.created`, `charge.refunded` → **200 OK** ; remboursement → compte repassé en gratuit (`plan: "free"`, `subscriptionStatus: "refunded"`) ; lien Stripe au nouveau tarif + redirection `?payment=success&session_id={CHECKOUT_SESSION_ID}`.
-- **Tout le reste du cahier** (tests du §6 déjà passés) : compte et connexion, structures, import, classement et doublons, opérations, ventes / gestion et rapprochement, tableaux de bord, exports et documents, accueil et aide, responsive, libellés longs, exports Excel, caisse Association.
-- Les tests **🟡** que tu choisis de faire plus tard restent listés au §7 (« Ce que tu peux reporter après la bêta »).
-
-### Ensuite (rien de bloquant)
-
-- Refaire le **tour express** (§7) une dernière fois sur le **site en ligne** (Netlify), après publication.
+➡️ Voir **`TEST_RESTANTS.md`** (document séparé, court : les 6 tests de facturation restants).
 
 ---
 
