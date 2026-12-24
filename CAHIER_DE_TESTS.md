@@ -5,30 +5,12 @@
 
 ---
 
-## 0. Ce qu'il reste à tester — version simple (mise à jour le 24/12/2026)
+## 0. Ce qu'il reste à tester (mis à jour le 24/12/2026)
 
-> Tout ce qui suit est **déjà corrigé** : il ne reste qu'à vérifier à l'écran. Les tests déjà validés dans tes retours (8.8, 8.9, 8.11, 8.12, 8.15) et la facturation Stripe validée en réel le 24/12/2026 (voir §1 bis) ne sont pas rappelés : inutile de les refaire.
+> Le **§6 est le catalogue complet** des tests : il garde la trace de tout ce qui a été testé et validé — ce n'est **pas** une liste de choses à refaire.
+> Ici, au §0, il n'y a **que ce qui reste vraiment à faire**.
 
-### 1) À retester tout de suite (≈ 15 min)
-
-| N° | Ce que je fais | Ce que je dois voir |
-|---|---|---|
-| 8.10 | Onglet Import : laisser 2-3 opérations à classer, ouvrir « Mes documents » | Bandeau « N opérations encore à classer » avec un bouton **« Classer » orange** (icône étiquette) ; le clic mène à l'onglet « À classer » |
-| 8.13 | Bas de « Mes documents » | Le bouton **« Archive complète (ZIP 10 ans) »** est **à gauche**, visible (plus caché par le panneau Tito) |
-| 8.17 | « Voir » sur un document **FEC** | Aperçu dédié **18 colonnes** (JournalCode … Debit, Credit), tableau qui défile horizontalement |
-| 5.7 | Ouvrir l'onglet **Opérations** | Pastille dans l'en-tête : « 225 opérations » + « · N à classer » s'il en reste + « · N affichées » si un filtre ou une recherche est actif |
-| 10.5 | Accueil : compter les cartes, cliquer sur **Questions** | **6 cartes** ; « Questions » ouvre le chat Tito |
-
-### 1 bis) Facturation Stripe — **validé le 24/12/2026, ne pas refaire**
-
-| Ce qui a été testé en réel | Résultat |
-|---|---|
-| Paiement réel 99,90 € (lien Stripe) → page plein écran « Vérification de votre paiement… » puis « **Paiement confirmé — 99,90 € encaissés** » (texte seul, sans icône) → compte Illimité | ✅ OK |
-| Prix affichés : 9,99 € / mois, 99,90 € / an TTC, Klarna | ✅ OK |
-| Webhook Stripe (destination Tito, 9 événements) : `checkout.session.completed`, `invoice.paid`, `customer.subscription.created`, `charge.refunded` → **200 OK** | ✅ OK |
-| Remboursement dans Stripe → compte repassé en gratuit (`plan: "free"`, `subscriptionStatus: "refunded"`) | ✅ OK |
-
-### 2) Facturation Stripe — **reste à tester** (prochains jours, ≈ 5 min par test, un vrai paiement + remboursement à chaque fois)
+### Reste à faire — facturation Stripe (6 tests, ≈ 5 min chacun, un vrai paiement + remboursement)
 
 | N° | Ce que je fais, simplement | Ce que je dois voir |
 |---|---|---|
@@ -39,20 +21,15 @@
 | 9.12 | Paiement **Klarna** puis remboursement | Paiement → Illimité ; remboursement → gratuit. Si Stripe n'envoie que `refund.updated` (Klarna) : cocher cet événement dans la destination Tito et me le dire (1 ligne de code) |
 | 9.13 | Impayé au renouvellement (facultatif, difficile à provoquer en réel) | `invoice.payment_failed` en 200 → `subscriptionStatus: "past_due"`, l'accès reste actif (tolérance) ; puis si l'abonnement finit `canceled`/`unpaid` → compte en gratuit |
 
-### 3) Encore ouverts (déjà signalés, à confirmer)
+### Déjà validé (ne pas refaire)
 
-| Point | Quoi vérifier |
-|---|---|
-| Exports Excel (URSSAF, livre recettes-dépenses) | Ouvrir dans Excel : plus d'artefacts sur les montants (format français, virgule, 0,00) |
-| Imports de caisse — Association | L'onglet « Ventes » fonctionne-t-il pour une association ? (sinon envoyer une capture) |
-| Responsive | Écrans Import, Opérations, Gestion, Tableaux de bord à 375 px et 320 px : rien ne dépasse |
-| Libellés longs | Fluidité des cartes avec un libellé très long (1 ligne + « … ») |
+- **Facturation Stripe — 24/12/2026** : paiement réel 99,90 € → page « Vérification de votre paiement… » puis « **Paiement confirmé — 99,90 € encaissés** » (texte seul, sans icône) → compte Illimité ; prix 9,99 € / mois · 99,90 € / an TTC · Klarna ; webhook `checkout.session.completed`, `invoice.paid`, `customer.subscription.created`, `charge.refunded` → **200 OK** ; remboursement → compte repassé en gratuit (`plan: "free"`, `subscriptionStatus: "refunded"`) ; lien Stripe au nouveau tarif + redirection `?payment=success&session_id={CHECKOUT_SESSION_ID}`.
+- **Tout le reste du cahier** (tests du §6 déjà passés) : compte et connexion, structures, import, classement et doublons, opérations, ventes / gestion et rapprochement, tableaux de bord, exports et documents, accueil et aide, responsive, libellés longs, exports Excel, caisse Association.
+- Les tests **🟡** que tu choisis de faire plus tard restent listés au §7 (« Ce que tu peux reporter après la bêta »).
 
-### 4) Ensuite (quand tu peux, rien de bloquant)
+### Ensuite (rien de bloquant)
 
-- Refaire le **tour express** complet (§7) une dernière fois sur le **site en ligne** (Netlify), après publication.
-- Les tests **🟡** reportés après la bêta (liste au §7, « Ce que tu peux reporter après la bêta »).
-- ✅ **Fait le 24/12/2026** : lien Stripe au nouveau tarif (99,90 € / an), redirection `?payment=success&session_id={CHECKOUT_SESSION_ID}`, paiement réel validé.
+- Refaire le **tour express** (§7) une dernière fois sur le **site en ligne** (Netlify), après publication.
 
 ---
 
