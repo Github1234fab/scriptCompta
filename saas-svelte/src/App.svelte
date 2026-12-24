@@ -94,7 +94,7 @@
             if (result?.ok) {
               userProfile.update(p => ({ ...p, plan: 'premium', subscriptionStatus: 'active' }));
               paymentReturn = { status: 'success', amountTotal: result.amountTotal, currency: result.currency };
-              showToast('🎉 Félicitations ! Votre accès Illimité est désormais actif.');
+              showToast('Félicitations ! Votre accès Illimité est désormais actif.');
             } else {
               paymentReturn = { status: 'pending' };
               showToast("Paiement reçu. Votre accès Illimité s'active dans quelques secondes (contactez-nous si ce n'est pas le cas).");
