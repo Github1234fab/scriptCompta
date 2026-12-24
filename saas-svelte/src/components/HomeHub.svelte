@@ -3,7 +3,8 @@
     activeView,
     activeEntityId,
     entities,
-    transactions
+    transactions,
+    openTitoChat
   } from '../lib/store.js';
 
   let activeEntity = $derived(
@@ -73,6 +74,19 @@
       </div>
       <div class="hub-tile-label">Exporter les documents</div>
     </button>
+
+    <!-- 6. QUESTIONS (chat Tito) -->
+    <button
+      type="button"
+      class="hub-tile"
+      onclick={() => openTitoChat()}
+      title="Posez vos questions à Tito"
+    >
+      <div class="hub-tile-icon" style="color: #ec4899;">
+        <i class="fa-regular fa-comment-dots"></i>
+      </div>
+      <div class="hub-tile-label">Questions</div>
+    </button>
   </div>
 </div>
 
@@ -102,7 +116,7 @@
   .hub-tiles-grid {
     width: 100%;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 22px;
   }
 

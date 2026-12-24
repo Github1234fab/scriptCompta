@@ -2003,6 +2003,19 @@
         >
           <i class="fa-solid fa-question"></i>
         </button>
+        {#if activeTab === 'categorized'}
+          <span class="ops-total-pill" title="Total des opérations enregistrées pour cette structure">
+            <i class="fa-solid fa-list-check" aria-hidden="true"></i>
+            <span class="tito-num">{triees.length}</span>
+            <span>opération{triees.length > 1 ? 's' : ''}</span>
+            {#if nonTriees.length > 0}
+              <span class="ops-total-sub">· <span class="tito-num">{nonTriees.length}</span> à classer</span>
+            {/if}
+            {#if displayedCategorizedTxList.length !== triees.length}
+              <span class="ops-total-sub">· <span class="tito-num">{displayedCategorizedTxList.length}</span> affichée{displayedCategorizedTxList.length > 1 ? 's' : ''}</span>
+            {/if}
+          </span>
+        {/if}
         {#if lastStateTransactions}
           <button type="button" class="releve-undo-pill" onclick={annulerDerniereAction}>
             <i class="fa-solid fa-rotate-left"></i>
@@ -5204,6 +5217,34 @@
   .releve-mini-help:hover {
     box-shadow: var(--neu-raised);
     transform: translateY(-1px);
+  }
+
+  /* Compteur total d'opérations dans l'en-tête de l'onglet « Opérations » */
+  .ops-total-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-color);
+    box-shadow: var(--neu-raised-sm);
+    color: var(--text-main);
+    font-family: var(--font-title);
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+
+  .ops-total-pill > i {
+    color: var(--color-accent, #4f46e5);
+    font-size: 0.72rem;
+  }
+
+  .ops-total-sub {
+    color: var(--text-muted);
+    font-weight: 600;
   }
 
   .releve-undo-pill {

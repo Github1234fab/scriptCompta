@@ -1389,9 +1389,12 @@
         <div class="legal-doc-actions">
           <button
             type="button"
+            class="btn-classer-attente"
             onclick={() => activeView.set('categorize')}
+            title="Aller classer les opérations en attente"
             style="background: #f59e0b; color: #ffffff; border: none; padding: 8px 18px; font-weight: 700; border-radius: 8px; cursor: pointer; font-size: 0.86rem;"
           >
+            <i class="fa-solid fa-tag" aria-hidden="true"></i>
             Classer
           </button>
         </div>
@@ -2990,6 +2993,21 @@
 
   .books-docs-neu .legal-doc-actions button:last-child:hover {
     box-shadow: 0 5px 14px rgba(79, 70, 229, 0.36) !important;
+  }
+
+  /* CTA du bandeau « opérations encore à classer » : orange pour attirer l'attention
+     (prioritaire sur la règle :last-child des cartes documents) */
+  .books-docs-neu .legal-doc-actions button.btn-classer-attente {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 10px rgba(217, 119, 6, 0.30) !important;
+  }
+
+  .books-docs-neu .legal-doc-actions button.btn-classer-attente:hover {
+    box-shadow: 0 5px 14px rgba(217, 119, 6, 0.40) !important;
   }
 
   .desktop-consultation-table {

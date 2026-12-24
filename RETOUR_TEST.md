@@ -27,3 +27,20 @@
 | 8 | Similaires sur les lots (montants différents) | ✅ fait | `trouverOpérationsSimilaires` accepte désormais les **opérations « lot »** : valider une REMISE/BATCH propose les autres lots de **même libellé** (montants différents compris) pour tout valider au même compte en un clic. |
 | 9 | Icône Documents | ✅ fait | `fa-scale-balanced` → **`fa-file-lines`** dans le menu latéral et la barre du bas. |
 | 10 | Artefacts sur les montants (URSSAF, livre recettes/dépenses) | ✅ fait (à confirmer) | Tous les exports « humains » passent au **format français** : **virgule décimale**, zéros « 0,00 », **BOM UTF-8** (accents et € corrects dans Excel), montants du récap URSSAF sans « EUR » collé (unités dans le libellé). Le **FEC** garde son format technique (point décimal). ⚠️ Si les artefacts persistent, envoyer une capture de la cellule concernée. |
+
+
+---
+
+## Tests profonds 8.8 → 8.15 et suggestions (22/12/2026)
+
+| # | Point | Statut | Détail |
+|---|---|---|---|
+| 8.8 / 8.9 | Export FEC conforme (18 colonnes, écritures équilibrées) ; nom de fichier daté de la clôture d'exercice | ✔️ | Rien à corriger. |
+| 8.10 | Bandeau « opérations encore à classer » dans « Mes documents » | ✅ fait | Le bandeau (icône ⚠, fond ambré discret) est conservé tel quel ; le CTA **« Classer » passe en orange** (dégradé `#f59e0b → #d97706`, icône étiquette) pour attirer l'attention — il était écrasé en indigo par la règle `:last-child` des cartes documents (classe `.btn-classer-attente` prioritaire). |
+| 8.10 | Compteur d'opérations dans l'onglet « Opérations » | ✅ fait | Nouvelle pastille dans l'en-tête de la page **Opérations** : `225 opérations` (total classé de la structure), complétée par `· N à classer` s'il reste des opérations en attente et par `· N affichées` quand un filtre ou une recherche est actif. |
+| 8.11 | Opérations non classées en compte 471 (journal, livre des recettes, FEC) | ✔️ | Comportement confirmé. |
+| 8.12 | Après classement : bandeau disparu, lignes sur les bons comptes, plus de 471 | ✔️ | Comportement confirmé. |
+| 8.15 | Montants identiques tableau de bord / calcul rapide / documents | ✔️ | Comportement confirmé. |
+| 8.13 | Archive ZIP : CTA caché par la modale Tito | ✅ fait | Le bouton **« Archive complète (ZIP 10 ans) »** est déplacé **à gauche** sous la liste des documents. |
+| FEC — « Voir » | L'aperçu du FEC montrait le livre-journal (5 colonnes) | ✅ fait | Ajout d'un **aperçu FEC dédié aux 18 colonnes** (même constructeur `buildFecRows` que l'export → l'aperçu = le fichier), tableau défilable horizontalement, aperçu limité à 400 lignes à l'écran (l'export contient tout). Les Livres-journaux gardent leur aperçu. |
+| Suggestion | 6ᵉ carte « Questions » sur le hub d'accueil | ✅ fait | Nouvelle tuile **« Questions »** (icône bulle, rose) → ouvre le chat Tito. Le hub passe à **6 cartes**, la grille mobile 2×3 était déjà prévue. |

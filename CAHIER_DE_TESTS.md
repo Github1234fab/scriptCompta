@@ -159,7 +159,7 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 4.10 | Je supprime une opération (icône corbeille sur la carte) | Une confirmation est demandée ; l'opération disparaît ; « Annuler la dernière action » la remet | 🟠 |
 | 4.11 | Je valide une opération d'un « lot » (ex. REMISE EUROPRELEVEMENT) parmi d'autres lots du même libellé mais de montants différents | La fenêtre « opérations similaires » propose les autres lots ; je peux tout valider au même compte en un clic | 🟠 |
 
-### 6.5 Onglet Opérations (6 tests)
+### 6.5 Onglet Opérations (7 tests)
 
 | N° | Ce que je fais | Ce que je dois voir | Importance |
 |---|---|---|---|
@@ -169,6 +169,7 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 5.4 | Je cherche un mot, un montant, un numéro de compte | Les résultats sont justes ; s'il n'y en a pas, un message le dit | 🟠 |
 | 5.5 | Je modifie le compte d'une opération | La modification est immédiate et conservée | 🔴 |
 | 5.6 | J'ouvre « Règles apprises » depuis cet onglet | La fenêtre s'ouvre bien sur la liste des règles | 🟠 |
+| 5.7 | Je regarde l'en-tête de la page **Opérations** | Une pastille indique le nombre **total d'opérations classées** (ex. « 225 opérations »), complétée par « · N à classer » s'il en reste et par « · N affichées » quand un filtre ou une recherche est actif | 🟡 |
 
 ### 6.6 Gestion des ventes et rapprochement (14 tests)
 
@@ -201,7 +202,7 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 7.6 | Je regarde les dernières écritures | Dates, libellés et montants corrects, pas de doublon | 🟠 |
 | 7.7 | J'ouvre un tableau de bord avec 0 € | Des zéros propres, jamais « NaN » | 🟠 |
 
-### 6.8 Mes documents (16 tests)
+### 6.8 Mes documents (17 tests)
 
 **Ce que chaque structure doit proposer** dans « Mes documents » :
 
@@ -225,13 +226,14 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 8.7 | En compte payant, je télécharge chaque document de chaque structure | Le fichier n'est pas vide ; les titres, dates et montants sont lisibles et justes | 🔴 |
 | 8.8 | J'ouvre le fichier **FEC** dans un tableur | **18 colonnes** avec l'en-tête officiel (`JournalCode` … `Debit` ; `Credit`), 2 lignes équilibrées par opération, aucun point-virgule en trop dans les libellés | 🔴 |
 | 8.9 | Je change l'exercice (ex. 2024) puis je télécharge un document | Le nom du fichier se termine par la date de clôture de l'exercice (`…_20241231.csv`) ; le FEC suit le modèle `123456789FEC20241231.csv` | 🟠 |
-| 8.10 | Dans « Import », je laisse **volontairement** 2 ou 3 opérations non classées (« À classer » > 0), puis j'ouvre « Mes documents » | En haut de la liste des documents, un **bandeau orange** dit « N opérations encore à classer », avec un bouton « Classer » | 🟠 |
+| 8.10 | Dans « Import », je laisse **volontairement** 2 ou 3 opérations non classées (« À classer » > 0), puis j'ouvre « Mes documents » | En haut de la liste des documents, un **bandeau ambré** (icône ⚠) dit « N opérations encore à classer », avec un bouton **orange « Classer »** | 🟠 |
 | 8.11 | Pendant que ces opérations sont non classées, je clique sur « Voir » d'un document (journal, livre des recettes, ou le **FEC** : 18 colonnes) | Les opérations non classées y figurent en **compte 471 « Opérations à classer (compte d'attente) »** (colonne CompteNum pour le FEC) | 🟠 |
 | 8.12 | Je classe ces opérations (bouton « Classer » du bandeau ou onglet Import) puis je rouvre le document | Le bandeau a disparu, les lignes sont passées sur les **bons comptes** et le compte 471 n'apparaît plus | 🟠 |
-| 8.13 | Je clique sur « Archive complète (ZIP 10 ans) » | Un fichier ZIP se télécharge avec le FEC, les registres, l'historique bancaire et un fichier `LISEZ_MOI_ARCHIVE_LEGALE.txt` | 🟠 |
+| 8.13 | Je clique sur « Archive complète (ZIP 10 ans) » (bouton placé **à gauche** sous la liste des documents) | Un fichier ZIP se télécharge avec le FEC, les registres, l'historique bancaire et un fichier `LISEZ_MOI_ARCHIVE_LEGALE.txt` | 🟠 |
 | 8.14 | Je change les dates de début et de fin | Les documents, les totaux et les noms de fichiers se recalculent sur la période | 🟠 |
 | 8.15 | Avec **0 opération à classer**, je note sur le tableau de bord le CA encaissé, les frais et le net (calcul rapide CA − Frais − URSSAF), puis j'ouvre le journal (ou le livre des recettes) dans « Mes documents » | Les totaux en bas du document (Recettes / Dépenses) et le CA du bandeau « Mes documents » sont **identiques au centime** à ceux du tableau de bord | 🔴 |
 | 8.16 | Association : j'ouvre « PV d'assemblée générale ». Micro : j'ouvre « Radar des échéances » | Le PV est lisible et son résultat correspond au bilan ; en micro, **taux et plafonds identiques** entre « Mes documents » et « Radar des échéances » | 🟡 |
+| 8.17 | Je clique sur « Voir » d'un document **FEC** | Un aperçu dédié s'ouvre avec les **18 colonnes** de l'export (JournalCode … Debit, Credit), tableau défilable horizontalement, compteur de lignes affiché (aperçu limité à 400 lignes, l'export contient tout) | 🟠 |
 
 **Checklist de l'aperçu (« Voir ») — ce que tu contrôles exactement (pour 8.3 et 8.7)**
 
@@ -253,7 +255,7 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 9.4 | J'ouvre la fenêtre de résiliation | Le parcours est clair et le statut se met à jour | 🟡 |
 | 9.5 | Je me connecte avec mon compte administrateur | J'ai accès à tout (exports, plusieurs structures) | 🟡 |
 
-### 6.10 Accueil et aide (4 tests)
+### 6.10 Accueil et aide (5 tests)
 
 | N° | Ce que je fais | Ce que je dois voir | Importance |
 |---|---|---|---|
@@ -261,6 +263,7 @@ Les vrais paiements · les e-mails automatiques · les très gros fichiers (plus
 | 10.2 | Je lance la visite guidée | Les étapes s'enchaînent et je peux quitter à tout moment | 🟡 |
 | 10.3 | J'ouvre puis je ferme le glossaire, l'aide, les vidéos, le chat | Tout s'ouvre et se ferme, la touche Échap fonctionne | 🟡 |
 | 10.4 | Je ferme la fenêtre de bienvenue | Elle ne revient pas à chaque chargement | 🟡 |
+| 10.5 | Sur le hub d'accueil, je compte les cartes puis je clique sur **« Questions »** | Il y a bien **6 cartes** (Tableau de bord, Importer un relevé CSV, Opérations classées, Gérer les opérations, Exporter les documents, Questions) ; « Questions » ouvre le chat Tito | 🟡 |
 
 ### 6.11 Confort : mobile, sombre, clavier, vitesse (7 tests)
 
