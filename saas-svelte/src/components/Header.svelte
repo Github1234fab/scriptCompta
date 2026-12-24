@@ -250,7 +250,7 @@
         style="background: #2563eb; color: #ffffff; border: none; padding: 7px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 7px; box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28); transition: background 0.15s ease;"
         onmouseenter={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.background = '#1d4ed8'}
         onmouseleave={(e) => /** @type {HTMLElement} */ (e.currentTarget).style.background = '#2563eb'}
-        title="Passer en illimité (9,99 € / mois, facturé 99,99 € / an TTC)"
+        title="Passer en illimité (9,99 € / mois, facturé 99,90 € / an TTC)"
       >
         <span>Passer en illimité</span>
         <i class="fa-solid fa-arrow-right" style="font-size: 0.72rem;"></i>

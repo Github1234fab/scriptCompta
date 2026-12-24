@@ -5,7 +5,7 @@
 
   const stripeAnnualUrl = (import.meta.env.VITE_STRIPE_PAYMENT_LINK_ANNUAL && !import.meta.env.VITE_STRIPE_PAYMENT_LINK_ANNUAL.includes('test_'))
     ? import.meta.env.VITE_STRIPE_PAYMENT_LINK_ANNUAL
-    : 'https://buy.stripe.com/9B65kC2UzaUM8GR7CzfjG00';
+    : 'https://buy.stripe.com/5kQeVcgLpfb22it2iffjG02';
 
   function handleClose() {
     $showUpgradeModal = false;
@@ -334,10 +334,10 @@
           <span class="price-main">9,99 €</span>
           <span class="price-sub">/ mois</span>
         </div>
-        <span class="price-details">Facturé en une seule fois <strong>99,99 € / an TTC</strong> (2 mois offerts)</span>
+        <span class="price-details">Facturé en une seule fois <strong>99,90 € / an TTC</strong> (2 mois offerts)</span>
         <div class="split-payment-hint">
           <i class="fa-solid fa-credit-card"></i>
-          <span>Paiement en 3x ou 4x sans frais via Klarna (~33,33 € en 3x ou ~25,00 € en 4x)</span>
+          <span>Paiement en 3x ou 4x sans frais via Klarna (~33,30 € en 3x ou ~24,98 € en 4x)</span>
         </div>
       </div>
 
@@ -366,7 +366,7 @@
         class="upgrade-cta-btn"
         onclick={handleStartSubscription}
       >
-        <span>Activer la formule Annuelle (99,99 € / an)</span>
+        <span>Activer la formule Annuelle (99,90 € / an)</span>
         <i class="fa-solid fa-arrow-right" style="font-size: 0.85rem;"></i>
       </button>
 
