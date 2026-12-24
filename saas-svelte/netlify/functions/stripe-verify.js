@@ -108,7 +108,13 @@ export async function handler(event) {
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify({ ok: true, plan: 'premium', subscriptionStatus: 'active' })
+      body: JSON.stringify({
+        ok: true,
+        plan: 'premium',
+        subscriptionStatus: 'active',
+        amountTotal: typeof session.amount_total === 'number' ? session.amount_total : undefined,
+        currency: session.currency || 'eur'
+      })
     };
   } catch (err) {
     return {

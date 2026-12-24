@@ -50,6 +50,25 @@
   let entityNameInput = $state('');
   let entityModelInput = $state('all');
 
+  /**
+   * Confirmation de retour de paiement Stripe (modale plein écran).
+   * @type {{ status: 'verifying' | 'success' | 'pending', amountTotal?: number, currency?: string } | null}
+   */
+  let paymentReturn = $state(null);
+
+  /**
+   * Montant en centimes → texte « 99,90 € ».
+   * @param {number} cents
+   * @param {string} [currency]
+   */
+  function formatAmount(cents, currency = 'eur') {
+    try {
+      return (Number(cents) / 100).toLocaleString('fr-FR', { style: 'currency', currency: (currency || 'eur').toUpperCase() });
+    } catch {
+      return `${(Number(cents) / 100).toFixed(2)} €`;
+    }
+  }
+
   let isFirstLaunch = $derived($entities.length === 0);
 
   // Synchronisation utilisateur Firestore
@@ -64,14 +83,20 @@
       // réellement payée chez Stripe (le webhook Stripe révoque en cas de remboursement).
       if (typeof window !== 'undefined') {
         const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('payment') === 'success') {
-          const sessionId = urlParams.get('session_id') || '';
+        const paymentParam = urlParams.get('payment') || '';
+        const sessionId = urlParams.get('session_id') || '';
+        // Tolérant : accepte `payment=success` (même suivi d'une URL collée par erreur dans le lien Stripe)
+        // ou la seule présence d'un session_id Stripe.
+        if (paymentParam.startsWith('success') || sessionId) {
           window.history.replaceState({}, document.title, window.location.pathname);
+          paymentReturn = { status: 'verifying' };
           verifyStripePayment(sessionId).then((result) => {
             if (result?.ok) {
               userProfile.update(p => ({ ...p, plan: 'premium', subscriptionStatus: 'active' }));
+              paymentReturn = { status: 'success', amountTotal: result.amountTotal, currency: result.currency };
               showToast('🎉 Félicitations ! Votre accès Illimité est désormais actif.');
             } else {
+              paymentReturn = { status: 'pending' };
               showToast("Paiement reçu. Votre accès Illimité s'active dans quelques secondes (contactez-nous si ce n'est pas le cas).");
             }
           });
@@ -507,6 +532,47 @@
 <!-- MODAL : ONBOARDING "QUE GÉREZ-VOUS ?" (Création ou ajout de structure) -->
 {#if $currentUser && !isFirstLaunch}
   <OnboardingModal />
+{/if}
+
+<!-- CONFIRMATION DE RETOUR DE PAIEMENT STRIPE -->
+{#if paymentReturn}
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="payment-return-title"
+    style="position: fixed; inset: 0; z-index: 10000050; background: rgba(7, 12, 24, 0.82); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 20px;"
+  >
+    <div style="width: 100%; max-width: 460px; background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 22px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35); padding: 32px 26px; text-align: center; color: var(--text-main);">
+      {#if paymentReturn.status === 'verifying'}
+        <h2 id="payment-return-title" style="margin: 0 0 8px 0; font-family: var(--font-title); font-size: 1.3rem; font-weight: 800;">Vérification de votre paiement…</h2>
+        <p style="margin: 0; font-size: 0.88rem; color: var(--text-muted); line-height: 1.5;">
+          Nous confirmons votre paiement auprès de Stripe. Quelques secondes…
+        </p>
+      {:else if paymentReturn.status === 'success'}
+        <h2 id="payment-return-title" style="margin: 0 0 8px 0; font-family: var(--font-title); font-size: 1.35rem; font-weight: 800;">Paiement confirmé</h2>
+        <p style="margin: 0 0 6px 0; font-size: 0.92rem; color: var(--text-main); line-height: 1.5;">
+          Merci ! Votre abonnement <strong>Tito Illimité</strong> est actif{paymentReturn.amountTotal ? ` — ${formatAmount(paymentReturn.amountTotal, paymentReturn.currency)} encaissés` : ''}.
+        </p>
+        <p style="margin: 0 0 22px 0; font-size: 0.84rem; color: var(--text-muted); line-height: 1.5;">
+          Écritures illimitées, exports officiels et multi-structures sont débloqués.
+        </p>
+      {:else}
+        <h2 id="payment-return-title" style="margin: 0 0 8px 0; font-family: var(--font-title); font-size: 1.3rem; font-weight: 800;">Paiement reçu — activation en cours</h2>
+        <p style="margin: 0 0 22px 0; font-size: 0.9rem; color: var(--text-muted); line-height: 1.5;">
+          Votre paiement est bien arrivé. L'accès Illimité s'active automatiquement dans quelques secondes (rechargez la page si besoin).
+        </p>
+      {/if}
+      {#if paymentReturn.status !== 'verifying'}
+        <button
+          type="button"
+          onclick={() => (paymentReturn = null)}
+          style="background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; border: none; padding: 12px 26px; border-radius: 999px; font-family: var(--font-title); font-size: 0.92rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.32);"
+        >
+          {paymentReturn.status === 'success' ? 'Accéder à Tito' : 'Fermer'}
+        </button>
+      {/if}
+    </div>
+  </div>
 {/if}
 
 <!-- MODAL : SURCLASSEMENT VERS FORMULE ILLIMITÉE -->
