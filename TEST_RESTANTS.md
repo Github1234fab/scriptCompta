@@ -4,7 +4,7 @@ Mise à jour : 24/12/2026 — 6 tests, tous sur la facturation Stripe.
 
 | N° | À faire | Attendu |
 |---|---|---|
-| 9.11 | Ouvrir https://app.tito-gestion.com/?payment=success (sans `session_id`), sans avoir payé | Rien ne s'active : le compte reste gratuit |
+| 9.11 | Ouvrir https://app.tito-gestion.com/?payment=success (sans `session_id`), sans avoir payé | Rien ne s'affiche (ni modale ni message) et le compte reste gratuit |
 | 9.8 | Rembourser un paiement sans rouvrir Tito (rester dans Stripe) | Stripe → Webhooks → Tito → Événements envoyés : `charge.refund.updated` (ou `charge.refunded`) en 200 ; Firebase `users/{uid}` : `plan: "free"` |
 | 9.9 | Annuler l'abonnement dans Stripe (Stripe → Abonnements → Annuler), sans rembourser | `customer.subscription.deleted` en 200 ; compte en gratuit après rafraîchissement de Tito |
 | 9.10 | Remboursement partiel (ex. 10 € sur 99,90 €) | Le compte est révoqué aussi (tout remboursement révoque l'accès) |

@@ -89,6 +89,10 @@
         // ou la seule présence d'un session_id Stripe.
         if (paymentParam.startsWith('success') || sessionId) {
           window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        // Sans `session_id`, il n'y a rien à vérifier auprès de Stripe : aucune activation,
+        // aucun message (un `?payment=success` tapé à la main ne doit rien affirmer).
+        if (sessionId) {
           paymentReturn = { status: 'verifying' };
           verifyStripePayment(sessionId).then((result) => {
             if (result?.ok) {
